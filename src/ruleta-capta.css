@@ -141,8 +141,23 @@
   font-weight: 700;
 }
 
+/* La rueda de muestra del popup para registrarse: da vueltas sola, despacio. */
+.rl-disco-tranquila {
+  animation: rl-vuelta 22s linear infinite;
+}
+
+@keyframes rl-vuelta {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rl-disco {
     transition-duration: 500ms !important;
+  }
+
+  .rl-disco-tranquila {
+    animation: none;
   }
 }

@@ -1,0 +1,584 @@
+/* El popup "creá tu cuenta y girá la ruleta" de capta.ar (InvitacionRegistro.jsx). */
+.ir-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 2900;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(24, 14, 8, 0.62);
+  backdrop-filter: blur(3px);
+  animation: ir-aparece 0.25s ease-out both;
+}
+
+.ir-caja {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 440px;
+  max-height: 94dvh;
+  overflow: hidden auto;
+  border-radius: 28px 28px 0 0;
+  background: #fff;
+  color: #1c1917;
+  box-shadow: 0 -12px 50px rgba(0, 0, 0, 0.3);
+  font-family: 'Manrope', system-ui, sans-serif;
+  animation: ir-sube 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.05) both;
+  overscroll-behavior: contain;
+}
+
+@media (min-width: 640px) {
+  .ir-fondo {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .ir-caja {
+    border-radius: 28px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+    animation-name: ir-crece;
+  }
+}
+
+.ir-icono {
+  font-size: 1.15em;
+  line-height: 1;
+  vertical-align: -0.18em;
+}
+
+.ir-cerrar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.24);
+  color: #fff;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+
+.ir-cerrar:hover {
+  background: rgba(255, 255, 255, 0.36);
+}
+
+.ir-cerrar .ir-icono {
+  font-size: 22px;
+}
+
+/* ---------- la escena: fondo naranja con la ruleta ---------- */
+.ir-escena {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  height: 206px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 58%, rgba(255, 214, 140, 0.55), transparent 58%),
+    linear-gradient(160deg, #ff8a2a 0%, #f4511e 55%, #d9400f 100%);
+  transition: height 0.35s ease;
+}
+
+.ir-rayos {
+  position: absolute;
+  top: 58%;
+  left: 50%;
+  width: 640px;
+  height: 640px;
+  margin: -320px 0 0 -320px;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.11) 0deg 9deg, transparent 9deg 22.5deg);
+  border-radius: 50%;
+  animation: ir-rayos 60s linear infinite;
+  mask-image: radial-gradient(circle, #000 18%, transparent 62%);
+  -webkit-mask-image: radial-gradient(circle, #000 18%, transparent 62%);
+}
+
+.ir-papelito {
+  position: absolute;
+  width: 9px;
+  height: 14px;
+  border-radius: 2px;
+  opacity: 0.9;
+  transform: rotate(var(--giro, 0deg));
+  animation: ir-flota 4.2s ease-in-out infinite;
+}
+
+.ir-papelito:nth-child(odd) {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.ir-rueda.rl-rueda {
+  position: relative;
+  z-index: 1;
+  width: 162px;
+  margin: 4px 0 0;
+  filter: drop-shadow(0 16px 26px rgba(120, 30, 0, 0.45));
+  transition: width 0.35s ease, margin 0.35s ease;
+}
+
+.ir-rueda .rl-disco {
+  border-color: #fff;
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.28);
+}
+
+/* La rueda es chica: las etiquetas un poco mas grandes para que se lean. */
+.ir-rueda .rl-disco text {
+  font-size: 11px;
+}
+
+.ir-mascota {
+  position: relative;
+  z-index: 1;
+  width: 150px;
+  height: auto;
+  filter: drop-shadow(0 16px 22px rgba(120, 30, 0, 0.4));
+  animation: ir-flota-mascota 3.6s ease-in-out infinite;
+}
+
+.ir-sello {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #1c1917;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+  animation: ir-late 2.4s ease-in-out 1s infinite;
+}
+
+.ir-sello .ir-icono {
+  color: #ffc24a;
+  font-size: 18px;
+}
+
+/* Al escribir el celular la escena se achica: el teclado necesita lugar. */
+.ir-caja-ingresando .ir-escena {
+  height: 132px;
+}
+
+.ir-caja-ingresando .ir-rueda.rl-rueda {
+  width: 104px;
+  margin: 8px 0 0;
+}
+
+.ir-caja-ingresando .ir-mascota {
+  width: 92px;
+}
+
+.ir-caja-ingresando .ir-sello {
+  display: none;
+}
+
+/* ---------- el texto ---------- */
+.ir-cuerpo {
+  padding: 16px 20px calc(14px + env(safe-area-inset-bottom));
+  text-align: center;
+}
+
+.ir-etiqueta {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fff1e8;
+  color: #d9400f;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ir-cuerpo h2 {
+  margin: 0;
+  color: #1c1917;
+  font: 800 24px / 1.15 'Plus Jakarta Sans', 'Manrope', system-ui, sans-serif;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.ir-bajada {
+  margin: 8px auto 0;
+  max-width: 330px;
+  color: #6b5d55;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.ir-premios {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ir-premios li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 11px;
+  border: 1.5px solid #ffd2b8;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fff9f5, #fff1e8);
+  color: #b8360a;
+  font-size: 13.5px;
+  white-space: nowrap;
+  font-weight: 800;
+  animation: ir-ficha 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+.ir-premios .ir-icono {
+  font-size: 18px;
+}
+
+.ir-ventajas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 16px 0 0;
+  padding: 12px 8px;
+  border-radius: 18px;
+  background: #faf7f3;
+  list-style: none;
+}
+
+.ir-ventajas li {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.ir-ventaja-icono {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: #fff;
+  color: #f4511e;
+  box-shadow: 0 1px 3px rgba(28, 25, 23, 0.08);
+}
+
+.ir-ventaja-icono .ir-icono {
+  font-size: 19px;
+}
+
+.ir-ventajas li > span:last-child {
+  display: grid;
+  gap: 0;
+}
+
+.ir-ventajas strong {
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.ir-ventajas small {
+  color: #78716c;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.ir-principal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 54px;
+  margin-top: 16px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #ff6a1f, #f4511e);
+  color: #fff;
+  font: inherit;
+  font-size: 16.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 10px 22px rgba(244, 81, 30, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ir-principal:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 26px rgba(244, 81, 30, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.ir-principal:active {
+  transform: translateY(1px);
+}
+
+.ir-principal:focus-visible,
+.ir-despues:focus-visible,
+.ir-volver:focus-visible,
+.ir-cerrar:focus-visible {
+  outline: 3px solid #ffb38a;
+  outline-offset: 2px;
+}
+
+.ir-principal .ir-icono {
+  font-size: 20px;
+  transition: transform 0.15s ease;
+}
+
+.ir-principal:hover .ir-icono {
+  transform: translateX(3px);
+}
+
+.ir-despues {
+  margin-top: 6px;
+  padding: 10px 16px;
+  border: 0;
+  background: none;
+  color: #8a7a70;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ir-letra {
+  margin: 6px auto 0;
+  max-width: 340px;
+  color: #a1968e;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.ir-letra .ir-icono {
+  margin-right: 3px;
+  font-size: 13px;
+}
+
+/* ---------- paso 2: el celular ---------- */
+.ir-volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: -4px 0 10px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: #6b5d55;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ir-caja-ingresando .ir-cuerpo {
+  text-align: left;
+}
+
+.ir-caja-ingresando .ir-letra {
+  margin-top: 14px;
+  text-align: center;
+}
+
+.ir-oculto {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- la tarjeta del inicio (para abrirlo despues de "Ahora no") ---------- */
+.cd-giro-regalo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin: 6px 0 18px;
+  padding: 14px 16px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 20px;
+  background: linear-gradient(120deg, #ff8a2a, #f4511e 70%);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(244, 81, 30, 0.28);
+}
+
+.cd-giro-regalo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.28) 50%, transparent 60%);
+  transform: translateX(-100%);
+  animation: ir-brillo 4.5s ease-in-out 1.5s infinite;
+}
+
+.cd-giro-regalo .rl-rueda {
+  flex: 0 0 auto;
+  width: 58px;
+  margin: 0;
+}
+
+.cd-giro-regalo .rl-disco {
+  border-width: 3px;
+  border-color: #fff;
+  box-shadow: none;
+}
+
+.cd-giro-regalo .rl-flecha {
+  top: -5px;
+  border-width: 9px 6px 0;
+  border-right-width: 6px;
+  border-left-width: 6px;
+}
+
+.cd-giro-regalo .rl-disco text {
+  display: none;
+}
+
+.cd-giro-regalo .rl-centro {
+  padding: 2px;
+}
+
+.cd-giro-regalo-textos {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+}
+
+.cd-giro-regalo strong {
+  font-size: 15.5px;
+  font-weight: 800;
+}
+
+.cd-giro-regalo small {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.cd-giro-regalo-flecha {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* ---------- movimiento ---------- */
+@keyframes ir-aparece {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ir-sube {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes ir-crece {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+  }
+}
+
+@keyframes ir-rayos {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ir-flota {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--giro, 0deg));
+  }
+
+  50% {
+    transform: translateY(-9px) rotate(calc(var(--giro, 0deg) + 40deg));
+  }
+}
+
+@keyframes ir-flota-mascota {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes ir-late {
+  0%,
+  100% {
+    transform: translateX(-50%) scale(1);
+  }
+
+  50% {
+    transform: translateX(-50%) scale(1.06);
+  }
+}
+
+@keyframes ir-ficha {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+}
+
+@keyframes ir-brillo {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  35%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ir-fondo,
+  .ir-caja,
+  .ir-rayos,
+  .ir-papelito,
+  .ir-mascota,
+  .ir-sello,
+  .ir-premios li,
+  .cd-giro-regalo::after {
+    animation: none !important;
+  }
+}

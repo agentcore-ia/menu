@@ -8,9 +8,10 @@
 //   GET  (Authorization: Bearer <token>)              -> { cliente, pedidos }
 //   POST { accion: "actualizar" | "salir" } (con token)
 //   POST { accion: "ruleta" | "girar" } (con token)  -> la ruleta de bienvenida
+//   POST { accion: "ruleta_publica" }                 -> que se puede ganar, para invitar a registrarse
 import { getServerConfig } from './config.js'
 
-const ACCIONES = new Set(['pedir_codigo', 'verificar', 'invitacion', 'actualizar', 'salir', 'ruleta', 'girar'])
+const ACCIONES = new Set(['pedir_codigo', 'verificar', 'invitacion', 'actualizar', 'salir', 'ruleta', 'girar', 'ruleta_publica'])
 
 export async function cuenta(req, res) {
   res.setHeader('Cache-Control', 'no-store')

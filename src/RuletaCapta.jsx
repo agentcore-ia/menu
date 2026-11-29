@@ -17,15 +17,16 @@ function punto(grados, radio) {
   return [100 + radio * Math.sin(r), 100 - radio * Math.cos(r)]
 }
 
-function Rueda({ gajos, angulo, onFrenar }) {
+/** La rueda. `tranquila`: gira sola, despacio (la vidriera del popup para registrarse). */
+export function Rueda({ gajos, angulo = 0, onFrenar, tranquila = false, className = '' }) {
   const n = gajos.length
   const paso = 360 / n
   return (
-    <div className="rl-rueda">
+    <div className={`rl-rueda ${className}`.trim()}>
       <span className="rl-flecha" aria-hidden="true" />
       <svg
         viewBox="0 0 200 200"
-        className="rl-disco"
+        className={tranquila ? 'rl-disco rl-disco-tranquila' : 'rl-disco'}
         style={{ transform: `rotate(${angulo}deg)`, transitionDuration: `${DURACION_MS}ms` }}
         onTransitionEnd={onFrenar}
         role="img"

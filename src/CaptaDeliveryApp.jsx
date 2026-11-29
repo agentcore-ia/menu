@@ -40,7 +40,9 @@ import { Ingresar, NombreDeLaCuenta } from './CuentaCapta.jsx'
 import { borrarSesion, guardarBeneficioElegido, leerBeneficioElegido, leerSesion, pedirCuenta, tomarBienvenida } from './sesionCapta.js'
 import { capturarInvitacion, tomarRegalo } from './invitacionCapta.js'
 import { RegaloInvitacion } from './RegaloInvitacion.jsx'
-import { RuletaCapta } from './RuletaCapta.jsx'
+import { Rueda, RuletaCapta } from './RuletaCapta.jsx'
+import { InvitacionRegistro } from './InvitacionRegistro.jsx'
+import { ESPERA_MS, guardarCierreInvitacion, leerCierreInvitacion, puedeInvitar } from '../shared/invitarRegistro.js'
 import { leerUltimosPedidos, resumenDelPedido } from '../shared/volverAPedir.js'
 import { coincideConElRubro, normalizarTexto, palabrasDeLaBusqueda } from '../shared/busquedaProductos.js'
 import './CaptaDelivery.css'
@@ -1152,6 +1154,45 @@ export default function CaptaDeliveryApp() {
       vivo = false
     }
   }, [invitacionLink, sesion?.token])
+  // El popup "creá tu cuenta y girá la ruleta" (InvitacionRegistro.jsx), para quien entra sin cuenta.
+  // vidrieraRuleta: lo que se puede ganar; null mientras se pregunta (no se invita antes de saberlo).
+  const [vidrieraRuleta, setVidrieraRuleta] = useState(null)
+  const [invitarRegistro, setInvitarRegistro] = useState(false)
+  const invitoYa = useRef(false)
+  useEffect(() => {
+    if (sesion?.token) return undefined
+    let vivo = true
+    pedirCuenta('POST', { accion: 'ruleta_publica' })
+      .then((datos) => {
+        if (vivo) setVidrieraRuleta(datos?.activa ? datos : { activa: false })
+      })
+      .catch(() => {
+        if (vivo) setVidrieraRuleta({ activa: false })
+      })
+    return () => {
+      vivo = false
+    }
+  }, [sesion?.token])
+  // Salta solo una vez por visita, en el inicio, sin otra cosa abierta, y no si llego por una
+  // invitacion (esa ya tiene su propio cartel). Despues de "Ahora no" espera unos dias.
+  const puedeAbrirInvitacion =
+    !sesion?.token && vista === 'inicio' && !hoja && !regalo && !invitacionLink && !ofertaDeInvitacion && vidrieraRuleta !== null
+  useEffect(() => {
+    if (!puedeAbrirInvitacion || invitoYa.current) return undefined
+    if (!puedeInvitar(leerCierreInvitacion(almacenDelNavegador()))) {
+      invitoYa.current = true
+      return undefined
+    }
+    const t = setTimeout(() => {
+      invitoYa.current = true
+      setInvitarRegistro(true)
+    }, ESPERA_MS)
+    return () => clearTimeout(t)
+  }, [puedeAbrirInvitacion])
+  const cerrarInvitacion = useCallback(() => {
+    guardarCierreInvitacion(almacenDelNavegador())
+    setInvitarRegistro(false)
+  }, [])
   const [beneficioElegido, setBeneficioElegido] = useState(leerBeneficioElegido)
   const elegirBeneficio = (codigo) => {
     const elegido = beneficioElegido === codigo ? '' : codigo
@@ -1547,6 +1588,19 @@ export default function CaptaDeliveryApp() {
               </div>
             ) : null}
 
+            {!sesion?.token && !ofertaDeInvitacion && vidrieraRuleta?.activa && vidrieraRuleta.gajos?.length > 1 ? (
+              <button type="button" className="cd-giro-regalo" onClick={() => setInvitarRegistro(true)}>
+                <Rueda gajos={vidrieraRuleta.gajos} tranquila />
+                <span className="cd-giro-regalo-textos">
+                  <strong>Tenés un giro de regalo</strong>
+                  <small>Creá tu cuenta y girá la ruleta de bienvenida.</small>
+                </span>
+                <span className="cd-giro-regalo-flecha">
+                  <Icono nombre="arrow_forward" />
+                </span>
+              </button>
+            ) : null}
+
             {bienvenida.length ? (
               <div className="cd-bienvenida" role="status">
                 <strong>¡Bienvenido a Capta!</strong>
@@ -1717,6 +1771,20 @@ export default function CaptaDeliveryApp() {
 
       {/* La ruleta de bienvenida: despues del regalo de la invitacion, si lo hay. */}
       <RuletaCapta token={sesion?.token} activa={!regalo} onGano={() => setVueltaRuleta((v) => v + 1)} />
+
+      {/* Para quien entra sin cuenta: al crearla se cierra y aparece la ruleta de arriba para girar. */}
+      {invitarRegistro && !sesion?.token ? (
+        <InvitacionRegistro
+          vidriera={vidrieraRuleta}
+          onAhoraNo={cerrarInvitacion}
+          onEntro={(nueva, esNueva) => {
+            setInvitarRegistro(false)
+            setPedidosCuenta(null)
+            setSesion(nueva)
+            if (!esNueva) setAvisoCupon('¡Hola de nuevo! Ya entraste a tu cuenta.')
+          }}
+        />
+      ) : null}
 
       <RegaloInvitacion
         regalo={regalo}
