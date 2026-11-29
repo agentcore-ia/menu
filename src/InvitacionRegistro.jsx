@@ -34,7 +34,7 @@ const PAPELITOS = [
 const VENTAJAS = [
   { icono: 'stars', titulo: 'Sumás puntos', texto: 'en cada pedido' },
   { icono: 'sell', titulo: 'Cupones', texto: 'solo para vos' },
-  { icono: 'delivery_dining', titulo: 'Seguimiento', texto: 'en vivo' },
+  { icono: 'redeem', titulo: 'Regalos', texto: 'exclusivos' },
 ]
 
 /**
