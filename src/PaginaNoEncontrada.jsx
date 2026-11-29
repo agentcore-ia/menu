@@ -33,7 +33,7 @@ export function PaginaNoEncontrada() {
       <div className="pn-contenido">
         <div className="pn-escena" aria-hidden="true">
           <span className="pn-numero">404</span>
-          <img className="pn-mascota" src="/capta/marca/mascota.webp" alt="" width="190" height="190" />
+          <img className="pn-mascota" src="/capta/marca/mascota-perdida.webp" alt="" width="436" height="640" />
           <span className="pn-sombra" />
         </div>
 
