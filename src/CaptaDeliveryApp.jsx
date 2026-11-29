@@ -44,6 +44,7 @@ import { Rueda, RuletaCapta } from './RuletaCapta.jsx'
 import { InvitacionRegistro } from './InvitacionRegistro.jsx'
 import { ESPERA_MS, guardarCierreInvitacion, leerCierreInvitacion, puedeInvitar } from '../shared/invitarRegistro.js'
 import { leerVueltaDeRed } from '../shared/ingresoRedes.js'
+import { entradaVisible, vitrinaLista } from './splashCapta.js'
 import { leerUltimosPedidos, resumenDelPedido } from '../shared/volverAPedir.js'
 import { coincideConElRubro, normalizarTexto, palabrasDeLaBusqueda } from '../shared/busquedaProductos.js'
 import './CaptaDelivery.css'
@@ -1094,6 +1095,18 @@ function Perfil({ ciudad, sesion, onSesion, onSalir, onPuntos, onDatos, onCiudad
 
 export default function CaptaDeliveryApp() {
   const { cargando, error, locales, ciudades: ciudadesConLocales, recargar } = useVitrina()
+  // Con los comercios ya en pantalla se saca la entrada de capta.ar (pedi.html).
+  useEffect(() => {
+    if (!cargando) vitrinaLista()
+  }, [cargando])
+  // Lo que salta solo (el popup de registro) cuenta su espera desde que se ve la pagina.
+  const [entradaLista, setEntradaLista] = useState(() => !entradaVisible())
+  useEffect(() => {
+    if (entradaLista) return undefined
+    const listo = () => setEntradaLista(true)
+    window.addEventListener('capta-entrada-lista', listo)
+    return () => window.removeEventListener('capta-entrada-lista', listo)
+  }, [entradaLista])
   const mandados = useMandados()
   // La app todavia no se lanzo: se puede mirar, pero no pedir.
   const sinPedidos = useAppSinPedidos(true)
@@ -1179,7 +1192,7 @@ export default function CaptaDeliveryApp() {
   // Salta solo una vez por visita, en el inicio, sin otra cosa abierta, y no si llego por una
   // invitacion (esa ya tiene su propio cartel). Despues de "Ahora no" espera unos dias.
   const puedeAbrirInvitacion =
-    !sesion?.token && !volvioDeUnaRed && vista === 'inicio' && !hoja && !regalo && !invitacionLink && !ofertaDeInvitacion && vidrieraRuleta !== null
+    entradaLista && !sesion?.token && !volvioDeUnaRed && vista === 'inicio' && !hoja && !regalo && !invitacionLink && !ofertaDeInvitacion && vidrieraRuleta !== null
   useEffect(() => {
     if (!puedeAbrirInvitacion || invitoYa.current) return undefined
     if (!puedeInvitar(leerCierreInvitacion(almacenDelNavegador()))) {
@@ -1555,7 +1568,16 @@ export default function CaptaDeliveryApp() {
         {esInicio ? (
           <>
             {pedidoActivo ? <TarjetaPedidoActivo pedido={pedidoActivo} /> : null}
-            <Carrusel ciudad={ciudad} promos={conPromo} />
+            {/* Sin la configuracion todavia no se sabe que banners van: nada de banners de fabrica que despues cambian. */}
+            {cargando ? (
+              <section className="cd-carrusel-hero" aria-hidden="true">
+                <div className="cd-carrusel-pista cd-carrusel-esperando">
+                  <div className="cd-slide" />
+                </div>
+              </section>
+            ) : (
+              <Carrusel ciudad={ciudad} promos={conPromo} />
+            )}
 
             {seccionVitrina('categorias') ? <Categorias onElegir={abrirGrupo} onVerTodas={() => setHoja('categorias')} /> : null}
 

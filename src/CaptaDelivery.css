@@ -1522,7 +1522,12 @@ body {
   aspect-ratio: 1400 / 550;
   overflow: hidden;
   scroll-snap-align: start;
-  background: #1c1917;
+  /* Crema mientras baja la foto (antes era un recuadro negro que despues cambiaba). */
+  background: #f4eee7;
+}
+
+.cd-carrusel-esperando {
+  box-shadow: none;
 }
 
 .cd-slide > a {
