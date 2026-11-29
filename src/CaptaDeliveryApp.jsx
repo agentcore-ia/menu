@@ -36,13 +36,14 @@ import { useAppSinPedidos } from './estadoDeLaApp.js'
 import { MENSAJE_APP_SIN_LANZAR } from '../shared/appCapta.js'
 import { actualizarPedidos, consultarPedidoGuardado } from './pedidoActivo.js'
 import { cerrarPedidosVencidos } from '../shared/pedidoVencido.js'
-import { Ingresar, NombreDeLaCuenta } from './CuentaCapta.jsx'
+import { Ingresar, NombreDeLaCuenta, VueltaDeRedes } from './CuentaCapta.jsx'
 import { borrarSesion, guardarBeneficioElegido, leerBeneficioElegido, leerSesion, pedirCuenta, tomarBienvenida } from './sesionCapta.js'
 import { capturarInvitacion, tomarRegalo } from './invitacionCapta.js'
 import { RegaloInvitacion } from './RegaloInvitacion.jsx'
 import { Rueda, RuletaCapta } from './RuletaCapta.jsx'
 import { InvitacionRegistro } from './InvitacionRegistro.jsx'
 import { ESPERA_MS, guardarCierreInvitacion, leerCierreInvitacion, puedeInvitar } from '../shared/invitarRegistro.js'
+import { leerVueltaDeRed } from '../shared/ingresoRedes.js'
 import { leerUltimosPedidos, resumenDelPedido } from '../shared/volverAPedir.js'
 import { coincideConElRubro, normalizarTexto, palabrasDeLaBusqueda } from '../shared/busquedaProductos.js'
 import './CaptaDelivery.css'
@@ -1159,6 +1160,8 @@ export default function CaptaDeliveryApp() {
   const [vidrieraRuleta, setVidrieraRuleta] = useState(null)
   const [invitarRegistro, setInvitarRegistro] = useState(false)
   const invitoYa = useRef(false)
+  // Si vuelve de "Continuar con Google/Facebook" ya esta entrando: no se lo invita encima.
+  const [volvioDeUnaRed] = useState(() => Boolean(leerVueltaDeRed(window.location.hash)))
   useEffect(() => {
     if (sesion?.token) return undefined
     let vivo = true
@@ -1176,7 +1179,7 @@ export default function CaptaDeliveryApp() {
   // Salta solo una vez por visita, en el inicio, sin otra cosa abierta, y no si llego por una
   // invitacion (esa ya tiene su propio cartel). Despues de "Ahora no" espera unos dias.
   const puedeAbrirInvitacion =
-    !sesion?.token && vista === 'inicio' && !hoja && !regalo && !invitacionLink && !ofertaDeInvitacion && vidrieraRuleta !== null
+    !sesion?.token && !volvioDeUnaRed && vista === 'inicio' && !hoja && !regalo && !invitacionLink && !ofertaDeInvitacion && vidrieraRuleta !== null
   useEffect(() => {
     if (!puedeAbrirInvitacion || invitoYa.current) return undefined
     if (!puedeInvitar(leerCierreInvitacion(almacenDelNavegador()))) {
@@ -1287,6 +1290,14 @@ export default function CaptaDeliveryApp() {
   const pedidoActivo = token
     ? pedidosCuenta?.find((p) => !p.terminado && p.seguimiento)
     : pedidoGuardado
+
+  // Entro desde el popup de registro o volviendo de Google/Facebook. Una cuenta nueva ve la ruleta.
+  const entroConCuenta = (nueva, esNueva) => {
+    setInvitarRegistro(false)
+    setPedidosCuenta(null)
+    setSesion(nueva)
+    if (!esNueva) setAvisoCupon('¡Hola de nuevo! Ya entraste a tu cuenta.')
+  }
 
   const salir = () => {
     if (token) void pedirCuenta('POST', { accion: 'salir' }, token).catch(() => {})
@@ -1774,17 +1785,11 @@ export default function CaptaDeliveryApp() {
 
       {/* Para quien entra sin cuenta: al crearla se cierra y aparece la ruleta de arriba para girar. */}
       {invitarRegistro && !sesion?.token ? (
-        <InvitacionRegistro
-          vidriera={vidrieraRuleta}
-          onAhoraNo={cerrarInvitacion}
-          onEntro={(nueva, esNueva) => {
-            setInvitarRegistro(false)
-            setPedidosCuenta(null)
-            setSesion(nueva)
-            if (!esNueva) setAvisoCupon('¡Hola de nuevo! Ya entraste a tu cuenta.')
-          }}
-        />
+        <InvitacionRegistro vidriera={vidrieraRuleta} onAhoraNo={cerrarInvitacion} onEntro={entroConCuenta} />
       ) : null}
+
+      {/* La vuelta de "Continuar con Google / Facebook". */}
+      <VueltaDeRedes onListo={entroConCuenta} onAviso={setAvisoCupon} />
 
       <RegaloInvitacion
         regalo={regalo}

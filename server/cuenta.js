@@ -9,9 +9,14 @@
 //   POST { accion: "actualizar" | "salir" } (con token)
 //   POST { accion: "ruleta" | "girar" } (con token)  -> la ruleta de bienvenida
 //   POST { accion: "ruleta_publica" }                 -> que se puede ganar, para invitar a registrarse
+//   POST { accion: "proveedores" }                    -> que botones de Google/Facebook mostrar
+//   POST { accion: "oauth_canjear", vale }            -> canjea la vuelta de Google/Facebook
+//   GET  ?oauth=google|facebook&volver=<pagina>       -> manda a la red (pasando por el dashboard)
 import { getServerConfig } from './config.js'
 
-const ACCIONES = new Set(['pedir_codigo', 'verificar', 'invitacion', 'actualizar', 'salir', 'ruleta', 'girar', 'ruleta_publica'])
+const ACCIONES = new Set([
+  'pedir_codigo', 'verificar', 'invitacion', 'actualizar', 'salir', 'ruleta', 'girar', 'ruleta_publica', 'proveedores', 'oauth_canjear',
+])
 
 export async function cuenta(req, res) {
   res.setHeader('Cache-Control', 'no-store')
@@ -20,6 +25,17 @@ export async function cuenta(req, res) {
   if (!base) {
     res.status(503).json({ message: 'Las cuentas no están disponibles en este momento.' })
     return
+  }
+
+  // Entrar con Google o Facebook: el dashboard hace todo el ida y vuelta con la red.
+  if (req.method === 'GET') {
+    const q = new URL(req.url || '/', 'http://local').searchParams
+    const red = q.get('oauth')
+    if (red === 'google' || red === 'facebook') {
+      res.setHeader('Location', `${base}/api/public/cuenta/oauth/${red}?${new URLSearchParams({ volver: q.get('volver') || '' })}`)
+      res.status(302).end()
+      return
+    }
   }
 
   const autorizacion = String(req.headers?.authorization || '')
@@ -37,7 +53,8 @@ export async function cuenta(req, res) {
       accion: b.accion,
       telefono: b.telefono,
       codigo: b.codigo,
-      ...(b.accion === 'verificar' ? { invitacion: b.invitacion } : {}),
+      ...(b.accion === 'verificar' ? { invitacion: b.invitacion, vinculo: b.vinculo } : {}),
+      ...(b.accion === 'oauth_canjear' ? { vale: b.vale } : {}),
       ...(b.accion === 'actualizar'
         ? Object.fromEntries(['nombre', 'direccion', 'barrio', 'ciudad'].filter((k) => k in b).map((k) => [k, b[k]]))
         : {}),

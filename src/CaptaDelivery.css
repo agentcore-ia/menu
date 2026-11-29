@@ -2279,6 +2279,80 @@ body {
   height: 22px;
 }
 
+/* ---------- cuenta: entrar con Google / Facebook (src/CuentaCapta.jsx) ---------- */
+.cd-redes {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.cd-red {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 48px;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cd-red:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.cd-red-google {
+  border: 1px solid #dadce0;
+  background: #fff;
+  color: #1f1f1f;
+}
+
+.cd-red-google:hover:not(:disabled) {
+  background: #f8f9fa;
+  box-shadow: 0 1px 3px rgba(60, 64, 67, 0.18);
+}
+
+.cd-red-facebook {
+  border: 0;
+  background: #1877f2;
+  color: #fff;
+}
+
+.cd-red-facebook:hover:not(:disabled) {
+  background: #166fe0;
+}
+
+.cd-redes-o {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 0 -4px;
+  color: var(--cd-gris);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.cd-redes-o::before,
+.cd-redes-o::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #ebe4dc;
+}
+
+.vr-bajada {
+  margin-bottom: 14px !important;
+}
+
+.ir-caja-ingresando .vr-cancelar {
+  display: block;
+  margin: 8px auto 0;
+}
+
 /* ---------- cuenta: entrar con el celular (src/CuentaCapta.jsx) ---------- */
 .cd-tarjeta-ingresar {
   margin: 4px 0 14px;
