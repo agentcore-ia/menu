@@ -90,7 +90,11 @@ export function InvitacionRegistro({ vidriera, onAhoraNo, onEntro }) {
           ))}
           {conRuleta ? <Rueda gajos={vidriera.gajos} tranquila className="ir-rueda" /> : null}
           {/* La mascota con el regalo: con ruleta, abajo a la izquierda señalandola; sin ruleta, sola al medio. */}
-          <img className="ir-mascota" src="/capta/marca/mascota-regalo.webp" alt="" width="475" height="560" />
+          {/* Animada (WebP con transparencia); quieta si el celular pide menos movimiento. */}
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcSet="/capta/marca/mascota-regalo.webp" />
+            <img className="ir-mascota" src="/capta/marca/mascota-regalo-animada.webp" alt="" width="242" height="304" />
+          </picture>
           {conRuleta ? (
             <span className="ir-sello">
               <Icono nombre="featured_seasonal_and_gifts" /> 1 giro gratis

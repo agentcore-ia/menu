@@ -142,8 +142,7 @@
   height: 176px;
   margin-top: 8px;
   filter: drop-shadow(0 12px 18px rgba(120, 30, 0, 0.38));
-  transform-origin: 50% 100%;
-  animation: ir-salta 2.6s ease-in-out infinite;
+  /* El movimiento ya viene en la imagen animada: no se le suma otro. */
 }
 
 /* Con la ruleta: la rueda se corre a la derecha y la mascota la señala desde abajo a la izquierda. */
@@ -555,27 +554,6 @@
 
   50% {
     transform: translateY(-9px) rotate(calc(var(--giro, 0deg) + 40deg));
-  }
-}
-
-/* Saltitos de contento: sube, se estira un poco y vuelve. */
-@keyframes ir-salta {
-  0%,
-  60%,
-  100% {
-    transform: translateY(0) scale(1, 1);
-  }
-
-  68% {
-    transform: translateY(0) scale(1.04, 0.96);
-  }
-
-  78% {
-    transform: translateY(-9px) scale(0.98, 1.03);
-  }
-
-  88% {
-    transform: translateY(0) scale(1.02, 0.98);
   }
 }
 
