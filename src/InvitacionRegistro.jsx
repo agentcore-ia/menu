@@ -34,7 +34,7 @@ const PAPELITOS = [
 const VENTAJAS = [
   { icono: 'stars', titulo: 'Sumás puntos', texto: 'en cada pedido' },
   { icono: 'sell', titulo: 'Cupones', texto: 'solo para vos' },
-  { icono: 'redeem', titulo: 'Regalos', texto: 'exclusivos' },
+  { icono: 'redeem', titulo: 'Promos de estreno', texto: 'solo estos días' },
 ]
 
 /**
@@ -105,7 +105,7 @@ export function InvitacionRegistro({ vidriera, onAhoraNo, onEntro }) {
         <div className="ir-cuerpo">
           {paso === 'invitar' ? (
             <>
-              <span className="ir-etiqueta">Solo para cuentas nuevas</span>
+              <span className="ir-etiqueta">Lanzamiento Capta · Chivilcoy</span>
               <h2 id="ir-titulo">{conRuleta ? 'Tu regalo de bienvenida te espera' : 'Sumate a Capta y ganá beneficios'}</h2>
               <p className="ir-bajada">
                 {conRuleta
