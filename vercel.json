@@ -25,6 +25,8 @@
     }
   ],
   "rewrites": [
+    { "source": "/privacidad", "destination": "/capta/privacidad.html" },
+    { "source": "/eliminar-datos", "destination": "/capta/eliminar-datos.html" },
     {
       "source": "/",
       "has": [{ "type": "host", "value": "dolce.capta.ar" }],
