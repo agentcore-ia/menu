@@ -79,7 +79,7 @@ export function InvitacionRegistro({ vidriera, onAhoraNo, onEntro }) {
           <Icono nombre="close" />
         </button>
 
-        <div className="ir-escena" aria-hidden="true">
+        <div className={conRuleta ? 'ir-escena ir-escena-con-rueda' : 'ir-escena'} aria-hidden="true">
           <span className="ir-rayos" />
           {PAPELITOS.map((p, i) => (
             <span
@@ -88,11 +88,9 @@ export function InvitacionRegistro({ vidriera, onAhoraNo, onEntro }) {
               style={{ left: `${p.x}%`, top: `${p.y}%`, background: p.c, animationDelay: `${p.d}s`, '--giro': `${p.r}deg` }}
             />
           ))}
-          {conRuleta ? (
-            <Rueda gajos={vidriera.gajos} tranquila className="ir-rueda" />
-          ) : (
-            <img className="ir-mascota" src="/capta/marca/mascota.webp" alt="" width="140" height="140" />
-          )}
+          {conRuleta ? <Rueda gajos={vidriera.gajos} tranquila className="ir-rueda" /> : null}
+          {/* La mascota con el regalo: con ruleta, abajo a la izquierda señalandola; sin ruleta, sola al medio. */}
+          <img className="ir-mascota" src="/capta/marca/mascota-regalo.webp" alt="" width="475" height="560" />
           {conRuleta ? (
             <span className="ir-sello">
               <Icono nombre="featured_seasonal_and_gifts" /> 1 giro gratis

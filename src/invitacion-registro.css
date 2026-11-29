@@ -137,11 +137,30 @@
 
 .ir-mascota {
   position: relative;
-  z-index: 1;
-  width: 150px;
-  height: auto;
-  filter: drop-shadow(0 16px 22px rgba(120, 30, 0, 0.4));
-  animation: ir-flota-mascota 3.6s ease-in-out infinite;
+  z-index: 2;
+  width: auto;
+  height: 176px;
+  margin-top: 8px;
+  filter: drop-shadow(0 12px 18px rgba(120, 30, 0, 0.38));
+  transform-origin: 50% 100%;
+  animation: ir-salta 2.6s ease-in-out infinite;
+}
+
+/* Con la ruleta: la rueda se corre a la derecha y la mascota la señala desde abajo a la izquierda. */
+.ir-escena-con-rueda .ir-rueda.rl-rueda {
+  transform: translateX(46px);
+}
+
+.ir-escena-con-rueda .ir-mascota {
+  position: absolute;
+  bottom: 4px;
+  left: max(6px, calc(50% - 168px));
+  height: 150px;
+  margin: 0;
+}
+
+.ir-escena-con-rueda .ir-sello {
+  left: calc(50% + 46px);
 }
 
 .ir-sello {
@@ -181,7 +200,16 @@
 }
 
 .ir-caja-ingresando .ir-mascota {
-  width: 92px;
+  height: 112px;
+}
+
+.ir-caja-ingresando .ir-escena-con-rueda .ir-mascota {
+  height: 104px;
+  left: max(10px, calc(50% - 130px));
+}
+
+.ir-caja-ingresando .ir-escena-con-rueda .ir-rueda.rl-rueda {
+  transform: translateX(30px);
 }
 
 .ir-caja-ingresando .ir-sello {
@@ -530,14 +558,24 @@
   }
 }
 
-@keyframes ir-flota-mascota {
+/* Saltitos de contento: sube, se estira un poco y vuelve. */
+@keyframes ir-salta {
   0%,
+  60%,
   100% {
-    transform: translateY(0);
+    transform: translateY(0) scale(1, 1);
   }
 
-  50% {
-    transform: translateY(-8px);
+  68% {
+    transform: translateY(0) scale(1.04, 0.96);
+  }
+
+  78% {
+    transform: translateY(-9px) scale(0.98, 1.03);
+  }
+
+  88% {
+    transform: translateY(0) scale(1.02, 0.98);
   }
 }
 
