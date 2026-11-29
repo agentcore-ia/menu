@@ -44,6 +44,7 @@ import { nombreDeMesa, opcionesMesaQr } from '../shared/mesaQr.js'
 import QRBill from './QRBill.jsx'
 import QRFeedback from './QRFeedback.jsx'
 import { PaginaNoEncontrada } from './PaginaNoEncontrada.jsx'
+import { CargandoCapta } from './CargandoCapta.jsx'
 
 const emptyCategories = []
 
@@ -5422,6 +5423,9 @@ function MenuLoadingScreen({ accountId }) {
       </div>
     )
   }
+
+  // Un local sin pantalla de carga propia: la de Capta Delivery.
+  if (loadingTemplate === 'default') return <CargandoCapta />
 
   return (
     <div className="app-shell">
