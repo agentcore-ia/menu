@@ -43,6 +43,7 @@ import { coloresDeMesa, useLlamadoDeMesa } from './llamadoDeMesa.js'
 import { nombreDeMesa, opcionesMesaQr } from '../shared/mesaQr.js'
 import QRBill from './QRBill.jsx'
 import QRFeedback from './QRFeedback.jsx'
+import { PaginaNoEncontrada } from './PaginaNoEncontrada.jsx'
 
 const emptyCategories = []
 
@@ -8793,6 +8794,12 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
         const response = await fetch(`/api/accounts/${accountId}/menu`, { cache: 'no-store' })
         const payload = await response.json()
 
+        // Una direccion que no es de ningun local (capta.ar/asd): la pagina de "no encontramos".
+        if (response.status === 404 && payload?.error === 'MENU_NOT_FOUND') {
+          if (!cancelled) setStatus('no-encontrado')
+          return
+        }
+
         if (!response.ok) {
           throw new Error(payload.message ?? 'No se pudo cargar el menu.')
         }
@@ -11278,6 +11285,8 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
       )
     }
   }
+
+  if (status === 'no-encontrado') return <PaginaNoEncontrada />
 
   return (
     <>
