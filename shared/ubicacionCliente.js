@@ -15,7 +15,8 @@
  * cliente. NO es la direccion de nadie: si un pedido llega con este punto es
  * porque se confirmo el pin sin moverlo.
  */
-export const CENTRO_POR_DEFECTO = { lat: -34.8948, lng: -60.0065 }
+// El medio de la plaza principal de Chivilcoy (Plaza 25 de Mayo). Antes era Av. Guemes 324.
+export const CENTRO_POR_DEFECTO = { lat: -34.896867, lng: -60.019029 }
 
 /** Si el punto es el de arranque del mapa (con unos 30 m de margen). */
 export function esElCentroPorDefecto(punto) {
