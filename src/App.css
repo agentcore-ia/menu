@@ -1,3 +1,14 @@
+/* Nombres de productos largos sin espacios ("DOBLE CARNE,DOBLE CHEDDAR,TOMATE"): que corten de linea
+   en vez de salirse de la pantalla. Vale para todas las plantillas. */
+#root :is(h1, h2, h3, h4, p, strong, span) {
+  overflow-wrap: break-word;
+}
+
+/* El bloque del titulo del detalle no se estira con un nombre largo. */
+.detail-head > * {
+  min-width: 0;
+}
+
 .app-shell {
   min-height: 100vh;
   min-height: 100dvh;

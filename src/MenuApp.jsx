@@ -46,6 +46,14 @@ import QRFeedback from './QRFeedback.jsx'
 import { PaginaNoEncontrada } from './PaginaNoEncontrada.jsx'
 import { CargandoCapta } from './CargandoCapta.jsx'
 
+/**
+ * El nombre de un producto con un corte posible despues de cada coma: "DOBLE CARNE,DOBLE CHEDDAR,TOMATE"
+ * sin espacios es una sola palabra larguisima y rompia el diseño. Solo para mostrar (el pedido lleva el nombre tal cual).
+ */
+function conCortes(nombre) {
+  return typeof nombre === 'string' ? nombre.replace(/,(?=\S)/g, ',\u200B') : nombre
+}
+
 const emptyCategories = []
 
 const defaultPresentation = {
@@ -2867,7 +2875,7 @@ function WeeklyPlanDetail({
         </button>
         <div className="weekly-plan-headline">
           <span className="weekly-plan-eyebrow">Arma tu semana</span>
-          <h2>{dish.name}</h2>
+          <h2>{conCortes(dish.name)}</h2>
         </div>
       </header>
 
@@ -6223,7 +6231,7 @@ function TemplateMenuCollection({
         ) : null}
         <div className="pan-card-cuerpo">
           <button type="button" className="pan-card-copy" onClick={() => onOpenDish(item)}>
-            <h3>{item.name}</h3>
+            <h3>{conCortes(item.name)}</h3>
             {item.description ? <p>{item.description}</p> : null}
           </button>
           <div className="pan-card-pie">
@@ -6433,7 +6441,7 @@ function TemplateMenuCollection({
                           className="kika-product-copy"
                           onClick={() => onOpenDish(item)}
                         >
-                          <h3>{item.name}</h3>
+                          <h3>{conCortes(item.name)}</h3>
                           {hasProductPoints ? (
                             <span className="kika-product-points">
                               +{productPoints} {pointsName}
@@ -6585,7 +6593,7 @@ function TemplateMenuCollection({
                       className="almendra-product-copy"
                       onClick={() => onOpenDish(item)}
                     >
-                      <h3>{item.name}</h3>
+                      <h3>{conCortes(item.name)}</h3>
                       {item.description ? <p>{item.description}</p> : <p>Preparado con dedicacion.</p>}
                     </button>
 
@@ -6668,7 +6676,7 @@ function TemplateMenuCollection({
                     className="florian-product-copy"
                     onClick={() => onOpenDish(item)}
                   >
-                    <h3>{item.name}</h3>
+                    <h3>{conCortes(item.name)}</h3>
                     {item.description ? <p>{item.description}</p> : null}
                   </button>
                   <div className="florian-product-footer">
@@ -6866,7 +6874,7 @@ function TemplateMenuCollection({
                   className="pampa-product-copy"
                   onClick={() => onOpenDish(item)}
                 >
-                  <h3>{item.name}</h3>
+                  <h3>{conCortes(item.name)}</h3>
                   {item.categoryLabel ? (
                     <span className="pampa-product-category">{item.categoryLabel}</span>
                   ) : null}
@@ -6979,7 +6987,7 @@ function TemplateMenuCollection({
                       className="pampa-featured-copy"
                       onClick={() => onOpenDish(item)}
                     >
-                      <h3>{item.name}</h3>
+                      <h3>{conCortes(item.name)}</h3>
                       {item.categoryLabel ? (
                         <span className="pampa-product-category">{item.categoryLabel}</span>
                       ) : null}
@@ -7864,7 +7872,7 @@ function TemplateMenuCollection({
             <div className="bistro-feature-body">
               <span className="bistro-feature-badge">DESTACADO</span>
               <button type="button" className="dish-main" onClick={() => onOpenDish(featuredItem)}>
-                <h3>{featuredItem.name}</h3>
+                <h3>{conCortes(featuredItem.name)}</h3>
                 {featuredItem.description ? <p>{featuredItem.description}</p> : null}
               </button>
               <div className="dish-footer">
@@ -7886,7 +7894,7 @@ function TemplateMenuCollection({
           {secondaryItems.map((item) => (
             <article key={item.id} className="bistro-stack-card">
               <button type="button" className="bistro-stack-main" onClick={() => onOpenDish(item)}>
-                <h3>{item.name}</h3>
+                <h3>{conCortes(item.name)}</h3>
                 {/* Sin descripcion el parrafo vacio igual ocupa una linea y
                     empuja el nombre por debajo del precio. */}
                 {item.description ? <p>{item.description}</p> : null}
@@ -7932,7 +7940,7 @@ function TemplateMenuCollection({
               </button>
               <div className="luxe-card-body">
                 <button type="button" className="dish-main" onClick={() => onOpenDish(item)}>
-                  <h3>{item.name}</h3>
+                  <h3>{conCortes(item.name)}</h3>
                   <p>{item.description}</p>
                 </button>
                 <div className="dish-footer">
@@ -7995,7 +8003,7 @@ function TemplateMenuCollection({
 
               <div className="dish-body">
                 <button type="button" className="dish-main" onClick={() => onOpenDish(item)}>
-                  <h3>{item.name}</h3>
+                  <h3>{conCortes(item.name)}</h3>
                   <p>{item.description}</p>
                 </button>
 
@@ -8100,7 +8108,7 @@ function CaptaHeladeria({ gelatoFormats, gelatoSizeOptions, configHeladeria, onO
               return (
                 <article key={size.id} className="cu-fila">
                   <button type="button" className="cu-fila-texto" onClick={() => onOpenGelatoBuilder('kilo', 3, size.id)}>
-                    <h3>{size.name}</h3>
+                    <h3>{conCortes(size.name)}</h3>
                     <p>Hasta {topeDeSabores(size, configHeladeria)} sabores</p>
                     <strong>{size.price}</strong>
                     {sello ? <em className="cu-etiqueta">{sello}</em> : null}
@@ -8260,7 +8268,7 @@ function CaptaFila({ item, onOpenDish, onAddItem, renderProductMedia }) {
   return (
     <article className={`cu-fila ${sinStock ? 'sin-stock' : ''}`}>
       <button type="button" className="cu-fila-texto" onClick={() => onOpenDish(item)}>
-        <h3>{item.name}</h3>
+        <h3>{conCortes(item.name)}</h3>
         {item.description ? <p>{item.description}</p> : null}
         <strong>{item.price}</strong>
         {item.destacado ? <em className="cu-etiqueta">Más pedido</em> : null}
@@ -11762,7 +11770,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
             <section className="checkout-sheet sabor-picker">
               <div className="checkout-head">
                 <div>
-                  <h2>{saborPicker.item.name}</h2>
+                  <h2>{conCortes(saborPicker.item.name)}</h2>
                   <p>
                     {saborPicker.elegidos.length
                       ? saborPicker.elegidos.join(' · ')
@@ -12302,7 +12310,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                       <strong>KIKA</strong>
                       <small>CAFÉ</small>
                     </span>
-                    <h2>{selectedDish.name}</h2>
+                    <h2>{conCortes(selectedDish.name)}</h2>
                     <p>{selectedDish.description || getKikaDetailDescription(selectedDish)}</p>
                     <strong className="kika-detail-price">
                       {formatPrice(
@@ -12713,7 +12721,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
 
                   <div className="detail-head">
                     <div>
-                      <h2>{selectedDish.name}</h2>
+                      <h2>{conCortes(selectedDish.name)}</h2>
                       <strong>
                         {formatPrice(
                           selectedDish.unitPrice ?? toNumericPrice(selectedDish.price),
