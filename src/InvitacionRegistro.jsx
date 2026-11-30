@@ -65,7 +65,7 @@ export function InvitacionRegistro({ vidriera, onAhoraNo, onEntro }) {
   // eso abre el teclado de golpe y tapa la ventana (y los botones de Google/Facebook). Lo abre quien toca.
   useEffect(() => {
     if (paso === 'invitar') caja.current?.querySelector('.ir-principal')?.focus({ preventScroll: true })
-    else caja.current?.querySelector('.ir-volver')?.focus({ preventScroll: true })
+    else document.activeElement?.blur?.()
   }, [paso])
 
   // Con el teclado abierto, la ventana se acomoda en lo que queda de pantalla (visualViewport) y se
