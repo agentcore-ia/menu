@@ -61,12 +61,43 @@ export function InvitacionRegistro({ vidriera, onAhoraNo, onEntro }) {
     }
   }, [onAhoraNo])
 
+  // Al invitar, el foco va al boton. Al pasar a crear la cuenta NO se enfoca el celular: en el telefono
+  // eso abre el teclado de golpe y tapa la ventana (y los botones de Google/Facebook). Lo abre quien toca.
   useEffect(() => {
-    caja.current?.querySelector('.ir-principal, .cd-ingresar input')?.focus({ preventScroll: true })
+    if (paso === 'invitar') caja.current?.querySelector('.ir-principal')?.focus({ preventScroll: true })
+    else caja.current?.querySelector('.ir-volver')?.focus({ preventScroll: true })
   }, [paso])
 
+  // Con el teclado abierto, la ventana se acomoda en lo que queda de pantalla (visualViewport) y se
+  // esconde la escena de arriba, para que el campo y el boton queden a la vista.
+  const fondo = useRef(null)
+  const [conTeclado, setConTeclado] = useState(false)
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return undefined
+    const acomodar = () => {
+      const el = fondo.current
+      if (!el) return
+      const teclado = vv.height < window.innerHeight * 0.8
+      setConTeclado(teclado)
+      el.style.height = teclado ? `${vv.height}px` : ''
+      el.style.top = teclado ? `${vv.offsetTop}px` : ''
+      el.style.bottom = teclado ? 'auto' : ''
+      if (teclado) {
+        const activo = document.activeElement
+        if (activo && caja.current?.contains(activo)) activo.scrollIntoView({ block: 'center' })
+      }
+    }
+    vv.addEventListener('resize', acomodar)
+    vv.addEventListener('scroll', acomodar)
+    return () => {
+      vv.removeEventListener('resize', acomodar)
+      vv.removeEventListener('scroll', acomodar)
+    }
+  }, [])
+
   return (
-    <div className="ir-fondo" onClick={onAhoraNo}>
+    <div ref={fondo} className={conTeclado ? 'ir-fondo ir-con-teclado' : 'ir-fondo'} onClick={onAhoraNo}>
       <div
         ref={caja}
         className={paso === 'ingresar' ? 'ir-caja ir-caja-ingresando' : 'ir-caja'}

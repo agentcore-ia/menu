@@ -215,6 +215,20 @@
   display: none;
 }
 
+/* Teclado abierto: la ventana ocupa lo que queda arriba del teclado, sin la escena. */
+.ir-con-teclado .ir-caja {
+  max-height: 100%;
+}
+
+.ir-con-teclado .ir-escena {
+  display: none;
+}
+
+.ir-con-teclado .ir-cerrar {
+  background: rgba(28, 25, 23, 0.08);
+  color: #1c1917;
+}
+
 /* ---------- el texto ---------- */
 .ir-cuerpo {
   padding: 16px 20px calc(14px + env(safe-area-inset-bottom));
