@@ -43,13 +43,23 @@
   aspect-ratio: 1;
 }
 
+/* La sombra va en la rueda (quieta), no en el disco: si no, gira con el disco y se ve torcida. */
+.rl-rueda::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 12px 30px rgba(244, 81, 30, 0.32);
+  pointer-events: none;
+}
+
 .rl-disco {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
   border: 6px solid #ff6a00;
   border-radius: 50%;
-  box-shadow: 0 12px 30px rgba(244, 81, 30, 0.32);
   transition-property: transform;
   transition-timing-function: cubic-bezier(0.12, 0.7, 0.08, 1);
 }

@@ -612,3 +612,9 @@
     animation: none !important;
   }
 }
+
+/* Estas ruedas ya tienen su propio contorno: sin la sombra general de la ruleta. */
+.ir-rueda.rl-rueda::before,
+.cd-giro-regalo .rl-rueda::before {
+  display: none;
+}
