@@ -55,7 +55,10 @@ export function iniciarAvisosDeLaApp() {
       // Tocar el aviso: abre el seguimiento del pedido.
       await push.addListener('pushNotificationActionPerformed', (accion) => {
         const url = String(accion?.notification?.data?.url || '')
-        if (/^https:\/\/(seguimiento\.capta\.ar|capta\.ar)\//.test(url)) window.location.href = url
+        // El seguimiento se abre en el visor de la vitrina, asi la barra de abajo sigue a la vista.
+        const seguimiento = url.match(/^https:\/\/seguimiento\.capta\.ar\/seguimiento\/([a-f0-9-]{36})/i)
+        if (seguimiento) window.location.href = `https://capta.ar/pedi?vista=pedidos&seguir=${seguimiento[1]}`
+        else if (/^https:\/\/capta\.ar\//.test(url)) window.location.href = url
       })
       if (cap.getPlatform?.() === 'android') {
         await push.createChannel?.({ id: 'pedidos', name: 'Tus pedidos', description: 'Cuándo lo preparan, cuándo va en camino y cuándo llega', importance: 5, sound: 'default', vibration: true }).catch(() => {})

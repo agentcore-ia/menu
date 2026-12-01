@@ -35,8 +35,10 @@ export function abrirSeguimientoDelPedido({ id, trackingToken } = {}) {
   } catch {
     // Todavía se puede usar el enlace que devolvió el pedido.
   }
+  // En la app el seguimiento se abre adentro de la vitrina (visor), con la barra de abajo a la vista.
+  const enLaApp = Boolean(window.Capacitor?.isNativePlatform?.())
   window.location.replace(TOKEN_PEDIDO.test(token)
-    ? `https://seguimiento.capta.ar/seguimiento/${token}`
+    ? (enLaApp ? `https://capta.ar/pedi?vista=pedidos&seguir=${token}` : `https://seguimiento.capta.ar/seguimiento/${token}`)
     : 'https://capta.ar/pedi?vista=pedidos')
 }
 

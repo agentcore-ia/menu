@@ -45,6 +45,28 @@ export function VisorSeguimiento() {
     return () => document.removeEventListener('click', alTocar)
   }, [])
 
+  // ?seguir=<codigo>: la app (al tocar un aviso o despues de pedir) abre el seguimiento aca, con la barra a la vista.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const codigo = params.get('seguir') || ''
+    if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(codigo)) return undefined
+    params.delete('seguir')
+    const limpia = `${window.location.pathname}${params.toString() ? `?${params}` : ''}${window.location.hash}`
+    try {
+      window.history.replaceState(window.history.state, '', limpia)
+      window.history.pushState({ seguimiento: true }, '')
+    } catch {
+      // sin historial: se cierra igual con el boton
+    }
+    // La barra se dibuja en el mismo render: se mide en el cuadro siguiente.
+    const cuadro = window.requestAnimationFrame(() => {
+      const barra = document.querySelector('.cd-barra-inferior')
+      setAltoBarra(barra ? Math.round(barra.getBoundingClientRect().height) : 0)
+      setUrl(`https://${HOST_SEGUIMIENTO}/seguimiento/${codigo}`)
+    })
+    return () => window.cancelAnimationFrame(cuadro)
+  }, [])
+
   // "Atras" del celular y Escape cierran el visor, no la pagina.
   useEffect(() => {
     if (!url) return undefined

@@ -21,7 +21,7 @@ import BarraCapta from './BarraCapta.jsx'
 import { turnosParaProgramar } from '../shared/pedidoProgramado.js'
 import { guardarUltimoPedido, rearmarCarrito, ultimoPedidoDe } from '../shared/volverAPedir.js'
 import { guardarBeneficioElegido, leerBeneficioElegido, leerSesion } from './sesionCapta.js'
-import { avisarDelPedido } from './avisosApp.js'
+import { avisarDelPedido, enLaApp } from './avisosApp.js'
 import { normalizarCodigoLocal } from '../shared/codigoDescuento.js'
 import { abrirSeguimientoDelPedido, guardarSeguimientoDePago, guardarSeguimientoPedido } from './pedidoActivo.js'
 import { VerificarCelular } from './VerificarCelular.jsx'
@@ -9435,7 +9435,8 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
     desdeLaVitrina &&
     status === 'ready' &&
     !isTableOrder &&
-    (!vistaCapta || (!selectedDish && !isCartOpen && !isCheckoutOpen && !gelatoBuilderOpen)) &&
+    // En la app de las tiendas la barra va en TODAS las pantallas (pedido del dueño, 1/12).
+    (!vistaCapta || enLaApp() || (!selectedDish && !isCartOpen && !isCheckoutOpen && !gelatoBuilderOpen)) &&
     !['burger', 'blue-burger', 'host', 'kika', 'almendra', 'florian'].includes(templateId)
   useEffect(() => {
     document.body.classList.toggle('cb-activo', mostrarBarraCapta)

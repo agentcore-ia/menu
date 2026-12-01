@@ -10,6 +10,8 @@
 const CLAVE = 'capta-vino-de-la-vitrina'
 
 export function vinoDeLaVitrina() {
+  // Adentro de la app de las tiendas TODO es la vitrina: la barra de abajo se ve en cualquier menu.
+  if (typeof window !== 'undefined' && window.Capacitor?.isNativePlatform?.()) return true
   try {
     const params = new URLSearchParams(window.location.search)
     if (params.get('vitrina') === '1') {
