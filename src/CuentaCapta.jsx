@@ -59,6 +59,9 @@ function BotonesDeRedes() {
       vivo = false
     }
   }, [])
+  // Dentro de la app de las tiendas (Capacitor) Google bloquea el ingreso en la vista web embebida:
+  // ahi se entra con el celular hasta que el ingreso con redes pase por el navegador del sistema.
+  if (typeof window !== 'undefined' && window.Capacitor?.isNativePlatform?.()) return null
   if (!redes || (!redes.google && !redes.facebook)) return null
   const ir = (red) => {
     setYendo(red)
