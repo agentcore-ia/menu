@@ -68,6 +68,12 @@ export function guardarSesion(sesion) {
   if (c?.telefono) {
     guardarDatos(almacenDelNavegador(), { name: c.nombre || '', phone: c.telefono }, { esMesa: true })
   }
+  // La app de las tiendas escucha esto para anotar el celular en la cuenta (src/avisosApp.js).
+  try {
+    window.dispatchEvent(new Event('capta-sesion-guardada'))
+  } catch {
+    // sin ventana (tests)
+  }
 }
 
 export function borrarSesion() {

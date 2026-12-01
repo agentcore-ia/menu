@@ -12,10 +12,12 @@
 //   POST { accion: "proveedores" }                    -> que botones de Google/Facebook mostrar
 //   POST { accion: "oauth_canjear", vale }            -> canjea la vuelta de Google/Facebook
 //   GET  ?oauth=google|facebook&volver=<pagina>       -> manda a la red (pasando por el dashboard)
+//   POST { accion: "registrar_dispositivo", dispositivo, plataforma, pedidoId?, trackingToken? } -> avisos de la app
 import { getServerConfig } from './config.js'
 
 const ACCIONES = new Set([
   'pedir_codigo', 'verificar', 'invitacion', 'actualizar', 'salir', 'ruleta', 'girar', 'ruleta_publica', 'proveedores', 'oauth_canjear',
+  'registrar_dispositivo',
 ])
 
 export async function cuenta(req, res) {
@@ -55,6 +57,10 @@ export async function cuenta(req, res) {
       codigo: b.codigo,
       ...(b.accion === 'verificar' ? { invitacion: b.invitacion, vinculo: b.vinculo } : {}),
       ...(b.accion === 'oauth_canjear' ? { vale: b.vale } : {}),
+      ...(b.accion === 'registrar_dispositivo'
+        ? { dispositivo: b.dispositivo, plataforma: b.plataforma, pedidoId: b.pedidoId, trackingToken: b.trackingToken }
+        : {}),
+      ...(b.accion === 'salir' && b.dispositivo ? { dispositivo: b.dispositivo } : {}),
       ...(b.accion === 'actualizar'
         ? Object.fromEntries(['nombre', 'direccion', 'barrio', 'ciudad'].filter((k) => k in b).map((k) => [k, b[k]]))
         : {}),

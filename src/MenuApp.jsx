@@ -21,6 +21,7 @@ import BarraCapta from './BarraCapta.jsx'
 import { turnosParaProgramar } from '../shared/pedidoProgramado.js'
 import { guardarUltimoPedido, rearmarCarrito, ultimoPedidoDe } from '../shared/volverAPedir.js'
 import { guardarBeneficioElegido, leerBeneficioElegido, leerSesion } from './sesionCapta.js'
+import { avisarDelPedido } from './avisosApp.js'
 import { normalizarCodigoLocal } from '../shared/codigoDescuento.js'
 import { abrirSeguimientoDelPedido, guardarSeguimientoDePago, guardarSeguimientoPedido } from './pedidoActivo.js'
 import { VerificarCelular } from './VerificarCelular.jsx'
@@ -10971,6 +10972,8 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
       if (abrirSeguimiento && !sesionCapta?.token) {
         guardarSeguimientoPedido(result.trackingToken)
       }
+      // En la app de las tiendas: los avisos de este pedido llegan a este celular.
+      avisarDelPedido(result.id, result.trackingToken)
 
       if (shouldRedirectToMercadoPago && !result.paymentLink && (!abrirSeguimiento || result.status === 'pendiente_pago')) {
         throw new Error(

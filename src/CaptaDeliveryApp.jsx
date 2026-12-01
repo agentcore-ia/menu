@@ -38,6 +38,7 @@ import { actualizarPedidos, consultarPedidoGuardado } from './pedidoActivo.js'
 import { cerrarPedidosVencidos } from '../shared/pedidoVencido.js'
 import { Ingresar, NombreDeLaCuenta, VueltaDeRedes } from './CuentaCapta.jsx'
 import { borrarSesion, guardarBeneficioElegido, leerBeneficioElegido, leerSesion, pedirCuenta, tomarBienvenida } from './sesionCapta.js'
+import { tokenDeAvisos } from './avisosApp.js'
 import { capturarInvitacion, tomarRegalo } from './invitacionCapta.js'
 import { RegaloInvitacion } from './RegaloInvitacion.jsx'
 import { Rueda, RuletaCapta } from './RuletaCapta.jsx'
@@ -1313,7 +1314,8 @@ export default function CaptaDeliveryApp() {
   }
 
   const salir = () => {
-    if (token) void pedirCuenta('POST', { accion: 'salir' }, token).catch(() => {})
+    // En la app: el celular deja de recibir los avisos de esta cuenta.
+    if (token) void pedirCuenta('POST', { accion: 'salir', dispositivo: tokenDeAvisos() || undefined }, token).catch(() => {})
     borrarSesion()
     setSesion(null)
     setPedidosCuenta(null)
