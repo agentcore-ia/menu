@@ -81,12 +81,21 @@ export function VisorSeguimiento() {
     const alTeclear = (evento) => {
       if (evento.key === 'Escape') window.history.back()
     }
+    // En la app: el visor arranca con una franja blanca, asi que la hora y la bateria van en oscuro
+    // mientras esta abierto (despues vuelven como estaban).
+    const barraDelCelular = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.StatusBar : null
+    let estiloAnterior = null
+    if (barraDelCelular) {
+      barraDelCelular.getInfo?.().then((info) => { estiloAnterior = info?.style || null }).catch(() => {})
+      barraDelCelular.setStyle?.({ style: 'LIGHT' })?.catch?.(() => {})
+    }
     const overflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     window.addEventListener('popstate', alVolver)
     window.addEventListener('keydown', alTeclear)
     document.addEventListener('click', alTocarBarra)
     return () => {
+      if (barraDelCelular) barraDelCelular.setStyle?.({ style: estiloAnterior && estiloAnterior !== 'LIGHT' ? estiloAnterior : 'DARK' })?.catch?.(() => {})
       document.body.style.overflow = overflow
       window.removeEventListener('popstate', alVolver)
       window.removeEventListener('keydown', alTeclear)
