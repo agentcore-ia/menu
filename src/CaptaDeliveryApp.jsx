@@ -1052,14 +1052,57 @@ function MisPedidos({ locales, ultimos, mandadoEnCurso, sesion, pedidosCuenta, o
   )
 }
 
+/**
+ * Iconos de linea del Perfil: un solo trazo y un solo color, como los de las apps grandes de delivery
+ * (los de Material en un cuadradito de color se veian improvisados).
+ */
+const TRAZOS_PERFIL = {
+  // Moneda con estrella: los puntos.
+  puntos: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m12 7.6 1.36 2.76 3.04.44-2.2 2.14.52 3.03L12 14.54l-2.72 1.43.52-3.03-2.2-2.14 3.04-.44Z" />
+    </>
+  ),
+  // Persona: los datos.
+  datos: (
+    <>
+      <circle cx="12" cy="8" r="3.6" />
+      <path d="M4.8 20c.7-3.6 3.6-5.6 7.2-5.6s6.5 2 7.2 5.6" />
+    </>
+  ),
+  // Pin: la ciudad.
+  ciudad: (
+    <>
+      <path d="M12 21s-6.6-5.9-6.6-11.2a6.6 6.6 0 0 1 13.2 0C18.6 15.1 12 21 12 21Z" />
+      <circle cx="12" cy="9.8" r="2.4" />
+    </>
+  ),
+  // Bolsa: los mandados.
+  mandado: (
+    <>
+      <path d="M5.2 8h13.6l-1 12H6.2Z" />
+      <path d="M9 10.5V7a3 3 0 0 1 6 0v3.5" />
+    </>
+  ),
+}
+
+function IconoPerfil({ nombre }) {
+  return (
+    <svg className="cd-perfil-svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {TRAZOS_PERFIL[nombre]}
+    </svg>
+  )
+}
+
 /** Perfil: su cuenta (o entrar), sus puntos, sus datos, la ciudad y los mandados. */
 function Perfil({ ciudad, sesion, onSesion, onSalir, onCuentaBorrada, onPuntos, onDatos, onCiudad, onMandado }) {
   const datos = leerDatos(almacenDelNavegador())
   const filas = [
-    { id: 'puntos', icono: 'stars', titulo: 'Mis puntos', detalle: 'Lo que juntaste pidiendo por Capta', accion: onPuntos },
-    { id: 'datos', icono: 'badge', titulo: 'Mis datos', detalle: datos?.address || 'Todavía no guardaste una dirección', accion: onDatos },
-    { id: 'ciudad', icono: 'location_on', titulo: 'Mi ciudad', detalle: ciudad || 'Elegí tu ciudad', accion: onCiudad },
-    onMandado ? { id: 'mandado', icono: 'directions_bike', titulo: 'Pedir un mandado', detalle: 'Te compramos o llevamos lo que necesites', accion: onMandado } : null,
+    { id: 'puntos', titulo: 'Mis puntos', detalle: 'Lo que juntaste pidiendo por Capta', accion: onPuntos },
+    { id: 'datos', titulo: 'Mis datos', detalle: datos?.address || 'Todavía no guardaste una dirección', accion: onDatos },
+    { id: 'ciudad', titulo: 'Mi ciudad', detalle: ciudad || 'Elegí tu ciudad', accion: onCiudad },
+    onMandado ? { id: 'mandado', titulo: 'Pedir un mandado', detalle: 'Te compramos o llevamos lo que necesites', accion: onMandado } : null,
   ].filter(Boolean)
   return (
     <section className="cd-pagina">
@@ -1074,14 +1117,14 @@ function Perfil({ ciudad, sesion, onSesion, onSalir, onCuentaBorrada, onPuntos, 
       <div className="cd-perfil-lista">
         {filas.map((fila) => (
           <button key={fila.id} type="button" className="cd-perfil-fila" onClick={fila.accion}>
-            <span className="cd-perfil-icono">
-              <Icono nombre={fila.icono} />
-            </span>
+            <IconoPerfil nombre={fila.id} />
             <span className="cd-pedido-textos">
               <strong>{fila.titulo}</strong>
               <small>{fila.detalle}</small>
             </span>
-            <Icono nombre="chevron_right" />
+            <svg className="cd-perfil-flecha" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m9 6 6 6-6 6" />
+            </svg>
           </button>
         ))}
       </div>

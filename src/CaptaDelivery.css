@@ -3560,3 +3560,38 @@ body {
 .cd-app {
   padding-bottom: calc(118px + env(safe-area-inset-bottom));
 }
+
+/* Perfil: una sola lista con separadores e iconos de linea (estilo de las apps de delivery grandes). */
+.cd-perfil-lista {
+  overflow: hidden;
+  border: 1px solid #efe9e1;
+  border-radius: 18px;
+  background: #fff;
+}
+
+.cd-perfil-lista .cd-perfil-fila {
+  gap: 16px;
+  margin: 0;
+  padding: 16px 16px 16px 18px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.cd-perfil-lista .cd-perfil-fila + .cd-perfil-fila {
+  border-top: 1px solid #f1ece6;
+}
+
+.cd-perfil-lista .cd-perfil-fila:active {
+  background: #faf7f3;
+}
+
+.cd-perfil-svg {
+  flex: 0 0 auto;
+  color: var(--cd-tinta);
+}
+
+.cd-perfil-flecha {
+  flex: 0 0 auto;
+  color: #b8b0a8;
+}
