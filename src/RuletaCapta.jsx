@@ -55,7 +55,7 @@ export function Rueda({ gajos, angulo = 0, onFrenar, tranquila = false, classNam
           )
         })}
       </svg>
-      <img className="rl-centro" src="/capta/marca/mascota.webp" alt="" width="52" height="52" />
+      <img className="rl-centro" src="/capta/marca/mascota-v2.webp" alt="" width="52" height="52" />
     </div>
   )
 }

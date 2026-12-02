@@ -11,7 +11,7 @@ export function CargandoCapta() {
         <div className="cc-anillo" aria-hidden="true">
           <span className="cc-giro" />
           <span className="cc-plato">
-            <img src="/capta/marca/mascota.webp" alt="" width="96" height="96" />
+            <img src="/capta/marca/mascota-v2.webp" alt="" width="96" height="96" />
           </span>
         </div>
         <p className="cc-marca">
