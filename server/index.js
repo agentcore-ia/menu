@@ -189,7 +189,7 @@ app.get('/api/accounts/:accountId/menu', async (req, res) => {
     if (!menu) {
       res.status(404).json({
         error: 'MENU_NOT_FOUND',
-        message: 'No se encontro un menu para esa cuenta.',
+        message: 'No se encontró un menú para esa cuenta.',
       })
       return
     }
@@ -216,7 +216,7 @@ app.get('/api/accounts/:accountId/manifest.webmanifest', async (req, res) => {
     if (!menu) {
       res.status(404).json({
         error: 'MENU_NOT_FOUND',
-        message: 'No se encontro un menu para esa cuenta.',
+        message: 'No se encontró un menú para esa cuenta.',
       })
       return
     }
@@ -240,7 +240,7 @@ app.get('/api/accounts/:accountId/delivery-zone', async (req, res) => {
     const { reverseGeocodeDelivery } = await import('./deliveryZones.js')
     const resultado = await reverseGeocodeDelivery({ lat: req.query.lat, lng: req.query.lng })
     if (!resultado) {
-      res.status(400).json({ error: 'INVALID_POINT', message: 'Ese punto no es valido.' })
+      res.status(400).json({ error: 'INVALID_POINT', message: 'Ese punto no es válido.' })
       return
     }
     res.json(resultado)
@@ -253,7 +253,7 @@ app.get('/api/accounts/:accountId/delivery-zone', async (req, res) => {
     if (!menu) {
       res.status(404).json({
         error: 'ACCOUNT_NOT_FOUND',
-        message: 'No se encontro la cuenta para calcular el envio.',
+        message: 'No se encontró la cuenta para calcular el envío.',
       })
       return
     }
@@ -334,7 +334,7 @@ app.post('/api/accounts/:accountId/orders', async (req, res) => {
     if (!order) {
       res.status(404).json({
         error: 'ACCOUNT_NOT_FOUND',
-        message: 'No se encontro la cuenta para crear el pedido.',
+        message: 'No se encontró la cuenta para crear el pedido.',
       })
       return
     }
@@ -401,7 +401,7 @@ app.get('/api/accounts/:accountId/loyalty', async (req, res) => {
     if (!loyalty) {
       res.status(404).json({
         error: 'ACCOUNT_NOT_FOUND',
-        message: 'No se encontro la cuenta para consultar puntos.',
+        message: 'No se encontró la cuenta para consultar puntos.',
       })
       return
     }
@@ -422,7 +422,7 @@ app.post('/api/accounts/:accountId/loyalty', async (req, res) => {
     if (!member) {
       res.status(404).json({
         error: 'ACCOUNT_NOT_FOUND',
-        message: 'No se encontro la cuenta para sumarte a la comunidad.',
+        message: 'No se encontró la cuenta para sumarte a la comunidad.',
       })
       return
     }

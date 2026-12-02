@@ -55,7 +55,7 @@ export class SupabaseLoyaltyRepository {
     const normalizedPhone = normalizePhone(member.phone)
 
     if (!normalizedPhone) {
-      throw new Error('Ingresa un celular valido.')
+      throw new Error('Ingresá un celular válido.')
     }
 
     const customerName = String(member.name ?? '').trim()

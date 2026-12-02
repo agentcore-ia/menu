@@ -15,7 +15,7 @@ export async function pagarConTarjeta(req, res) {
   const serviceKey = config.internalServiceKey || config.supabaseWriteApiKey
 
   if (!baseUrl || !serviceKey) {
-    res.status(503).json({ message: 'El pago con tarjeta no esta disponible en este momento.' })
+    res.status(503).json({ message: 'El pago con tarjeta no está disponible en este momento.' })
     return
   }
 

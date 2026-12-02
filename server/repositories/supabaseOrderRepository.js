@@ -234,7 +234,7 @@ export class SupabaseOrderRepository {
       : null
 
     if (shouldChargeDelivery && deliveryQuote?.allowed === false) {
-      const error = new Error(deliveryQuote.message || 'La direccion esta fuera del area de entrega.')
+      const error = new Error(deliveryQuote.message || 'La dirección está fuera del área de entrega.')
       error.code = 'DELIVERY_OUT_OF_AREA'
       error.statusCode = 422
       error.deliveryQuote = deliveryQuote
@@ -899,7 +899,7 @@ export class SupabaseOrderRepository {
     const account = await this.fetchLoyaltyAccountByPhone(restaurant.id, customer.phone)
 
     if (!account) {
-      throw new Error('El numero todavia no tiene puntos acumulados para canjear.')
+      throw new Error('El número todavía no tiene puntos acumulados para canjear.')
     }
 
     const rewardsById = new Map(rewards.map((reward) => [reward.id, reward]))
@@ -1178,7 +1178,7 @@ export class SupabaseOrderRepository {
       }))
     } catch (error) {
       if (isMissingSupabaseRelationError(error, 'restaurant_loyalty_rewards')) {
-        throw new Error('El programa de puntos todavia no esta configurado para este restaurante.', {
+        throw new Error('El programa de puntos todavía no está configurado para este local.', {
           cause: error,
         })
       }

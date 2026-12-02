@@ -652,7 +652,7 @@ function buildQuoteForCoordinates({ coordinates, settings, aproximada = false })
       zone: null,
       coordinates,
       ...(aproximada ? { aproximada: true } : {}),
-      message: 'La direccion esta fuera del area de entrega del local.',
+      message: 'La dirección está fuera del área de entrega del local.',
     }
   }
 
@@ -769,7 +769,7 @@ export async function resolveDeliveryQuote({
       coordinates: null,
       candidates: [],
       needsConfirmation: false,
-      message: 'No pudimos ubicar esa direccion. Proba escribir calle y altura, sin ciudad.',
+      message: 'No pudimos ubicar esa dirección. Probá escribir calle y altura, sin ciudad.',
     }
   }
 

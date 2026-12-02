@@ -2932,7 +2932,7 @@ function WeeklyPlanDetail({
             {activeGroup.required
               ? 'Elegi la vianda de este dia'
               : activeIsMultiple
-                ? 'Dia opcional: podes sumar mas de una vianda'
+                ? 'Día opcional: podés sumar más de una vianda'
                 : 'Dia opcional: sumalo solo si lo necesitas'}
           </p>
         </div>
@@ -3198,11 +3198,11 @@ function getDetailNote(dish) {
   const text = `${dish.categoryLabel ?? ''} ${dish.name ?? ''} ${dish.description ?? ''}`.toLowerCase()
 
   if (/(bucket|box|combo|duo|familiar|individual|maxi)/.test(text)) {
-    return 'Vamos a enviar tu combo con la guarnicion y las salsas que elijas.'
+    return 'Vamos a enviar tu combo con la guarnición y las salsas que elijas.'
   }
 
   if (kind === 'carne') {
-    return 'Vamos a enviar tu punto de coccion y acompanamientos tal como los elegiste.'
+    return 'Vamos a enviar tu punto de cocción y los acompañamientos tal como los elegiste.'
   }
 
   if (kind === 'hamburguesa') {
@@ -3214,11 +3214,11 @@ function getDetailNote(dish) {
   }
 
   if (kind === 'pizza') {
-    return 'Vamos a preparar tu pizza con el tamano, masa y extras que elegiste.'
+    return 'Vamos a preparar tu pizza con el tamaño, la masa y extras que elegiste.'
   }
 
   if (kind === 'empanada') {
-    return 'Vamos a enviar tus empanadas con la salsa y coccion elegidas.'
+    return 'Vamos a enviar tus empanadas con la salsa y cocción elegidas.'
   }
 
   return 'Las preferencias que elijas se guardan en el detalle del pedido.'
@@ -9655,7 +9655,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
         enabled: true,
         allowed: false,
         fee: 0,
-        message: 'Ingresa calle y altura para calcular el envio.',
+        message: 'Ingresá calle y altura para calcular el envío.',
       }
     }
 
@@ -9681,7 +9681,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
     const payload = await response.json().catch(() => null)
 
     if (!response.ok) {
-      throw new Error(payload?.message || 'No pudimos calcular el envio para esa direccion.')
+      throw new Error(payload?.message || 'No pudimos calcular el envío para esa dirección.')
     }
 
     return payload
@@ -9723,7 +9723,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
             enabled: true,
             allowed: false,
             fee: 0,
-            message: 'Ingresa calle y altura para calcular el envio.',
+            message: 'Ingresá calle y altura para calcular el envío.',
           })
           setDeliveryQuoteStatus('idle')
         }
@@ -9744,7 +9744,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
             enabled: true,
             allowed: false,
             fee: 0,
-            message: error instanceof Error ? error.message : 'No pudimos calcular el envio.',
+            message: error instanceof Error ? error.message : 'No pudimos calcular el envío.',
           })
           setDeliveryQuoteStatus('error')
         }
@@ -10506,7 +10506,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
         enabled: true,
         allowed: false,
         fee: 0,
-        message: error instanceof Error ? error.message : 'No pudimos calcular el envio.',
+        message: error instanceof Error ? error.message : 'No pudimos calcular el envío.',
       })
       setDeliveryQuoteStatus('error')
     }
@@ -10535,7 +10535,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
         enabled: true,
         allowed: false,
         fee: 0,
-        message: error instanceof Error ? error.message : 'No pudimos calcular el envio.',
+        message: error instanceof Error ? error.message : 'No pudimos calcular el envío.',
       })
       setDeliveryQuoteStatus('error')
     }
@@ -10762,7 +10762,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
 
     if (!phone) {
       setLoyaltyStatus('error')
-      setLoyaltyMessage('Ingresa tu numero de celular para consultar tus puntos.')
+      setLoyaltyMessage('Ingresá tu número de celular para consultar tus puntos.')
       return
     }
 
@@ -10833,7 +10833,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
 
     if (!isTableOrder && orderForm.deliveryType === 'delivery' && !orderForm.address.trim()) {
       setCheckoutStatus('error')
-      setCheckoutMessage('Si eliges delivery, debes ingresar la direccion.')
+      setCheckoutMessage('Si elegís delivery, tenés que poner la dirección.')
       return
     }
 
@@ -10856,7 +10856,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
           setDeliveryQuoteStatus(confirmedDeliveryQuote?.allowed ? 'ready' : 'error')
         } catch (error) {
           setCheckoutStatus('error')
-          setCheckoutMessage(error instanceof Error ? error.message : 'No pudimos calcular el envio.')
+          setCheckoutMessage(error instanceof Error ? error.message : 'No pudimos calcular el envío.')
           return
         }
       }
@@ -10865,8 +10865,8 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
         setCheckoutStatus('error')
         setCheckoutMessage(
           confirmedDeliveryQuote?.needsConfirmation
-            ? 'Confirma una direccion de la lista para calcular el envio.'
-            : confirmedDeliveryQuote?.message || 'La direccion esta fuera del area de entrega.',
+            ? 'Confirmá una dirección de la lista para calcular el envío.'
+            : confirmedDeliveryQuote?.message || 'La dirección está fuera del área de entrega.',
         )
         return
       }
@@ -12914,7 +12914,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                   )}
 
                   <div className="option-group recommendation-group">
-                    <h3>Tambien te puede gustar</h3>
+                    <h3>También te puede gustar</h3>
                     <div className="recommendation-row">
                       {recommendations.map((item) => (
                         <article
@@ -13495,12 +13495,12 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                                 ? 'Calculando zona de entrega...'
                                 : deliveryQuote?.allowed
                                   ? `${deliveryQuote.zone?.name || 'Zona habilitada'} - ${menu?.envioGratis ? 'Envío gratis' : `Envio ${formatPrice(Number(deliveryQuote.fee || 0), currencySymbol)}`}`
-                                  : deliveryQuote?.message || 'Ingresa tu direccion para validar el area de entrega.'}
+                                  : deliveryQuote?.message || 'Ingresá tu dirección para validar el área de entrega.'}
                             </strong>
                             <span>
                               {deliveryQuote?.allowed
                                 ? 'El pedido esta dentro del area de entrega.'
-                                : 'Si queda fuera de zona, podes elegir retiro por el local.'}
+                                : 'Si queda fuera de zona, podés elegir retiro por el local.'}
                             </span>
                             {deliveryQuote?.allowed && deliveryQuote?.zonaDudosa && !ubicacionElegida ? (
                               <span className="delivery-zone-duda">
@@ -14008,7 +14008,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                         <small>
                           {loyaltyData.customer
                             ? `Numero asociado: ${loyaltyData.customer.phone}`
-                            : 'Todavia no habia puntos asociados a este numero.'}
+                            : 'Todavía no había puntos asociados a este número.'}
                         </small>
                       </div>
 
