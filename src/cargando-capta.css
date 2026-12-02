@@ -248,3 +248,62 @@
     animation: none;
   }
 }
+
+/* La mascota en moto (gif animado sin fondo) sobre una calle que pasa: reemplaza al anillo que giraba. */
+.cc-moto {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 200px;
+}
+
+.cc-moto img {
+  position: relative;
+  z-index: 1;
+  width: 180px;
+  height: 180px;
+  animation: cc-traquetea 0.45s ease-in-out infinite;
+}
+
+.cc-calle {
+  width: 200px;
+  height: 4px;
+  margin-top: -12px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(90deg, #f4511e 0 24px, transparent 24px 40px);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+  opacity: 0.55;
+  animation: cc-avanza 0.6s linear infinite;
+}
+
+.cc-sombra {
+  width: 136px;
+  height: 12px;
+  margin-top: -20px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(120, 50, 10, 0.22), transparent);
+}
+
+@keyframes cc-avanza {
+  to {
+    background-position: -40px 0;
+  }
+}
+
+@keyframes cc-traquetea {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-moto img,
+  .cc-calle {
+    animation: none;
+  }
+}

@@ -8,11 +8,10 @@ export function CargandoCapta() {
     <main className="cc-pagina">
       <div className="cc-luz" aria-hidden="true" />
       <div className="cc-centro" role="status" aria-live="polite" aria-label="Cargando el menú">
-        <div className="cc-anillo" aria-hidden="true">
-          <span className="cc-giro" />
-          <span className="cc-plato">
-            <img src="/capta/marca/mascota-v2.webp" alt="" width="96" height="96" />
-          </span>
+        <div className="cc-moto" aria-hidden="true">
+          <img src="/capta/marca/mascota-moto.webp" alt="" width="180" height="180" />
+          <span className="cc-sombra" />
+          <span className="cc-calle" />
         </div>
         <p className="cc-marca">
           Capta <b>Delivery</b>
