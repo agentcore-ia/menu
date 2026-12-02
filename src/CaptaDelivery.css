@@ -3490,3 +3490,66 @@ body {
   box-shadow: none;
   filter: drop-shadow(0 0 1px rgba(110, 55, 20, 0.4)) drop-shadow(0 3px 5px rgba(110, 55, 20, 0.25));
 }
+
+/* ---------- eliminar la cuenta (Google Play lo pide dentro de la app) ---------- */
+.cd-eliminar-cuenta-link {
+  display: block;
+  margin: 14px auto 0;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: #8a7f78;
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.cd-eliminar-cuenta {
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid #fecaca;
+  border-radius: 16px;
+  background: #fff;
+  display: grid;
+  gap: 10px;
+}
+.cd-eliminar-cuenta p {
+  margin: 0;
+  color: #6b5f58;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+.cd-eliminar-cuenta label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+.cd-eliminar-cuenta input {
+  padding: 12px;
+  border: 1px solid #e7ddd6;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 16px;
+}
+.cd-eliminar-cuenta-error {
+  color: #b91c1c !important;
+}
+.cd-eliminar-cuenta-botones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.cd-eliminar-cuenta-si {
+  padding: 13px;
+  border: 0;
+  border-radius: 14px;
+  background: #b91c1c;
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.cd-eliminar-cuenta-si:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

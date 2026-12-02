@@ -1053,7 +1053,7 @@ function MisPedidos({ locales, ultimos, mandadoEnCurso, sesion, pedidosCuenta, o
 }
 
 /** Perfil: su cuenta (o entrar), sus puntos, sus datos, la ciudad y los mandados. */
-function Perfil({ ciudad, sesion, onSesion, onSalir, onPuntos, onDatos, onCiudad, onMandado }) {
+function Perfil({ ciudad, sesion, onSesion, onSalir, onCuentaBorrada, onPuntos, onDatos, onCiudad, onMandado }) {
   const datos = leerDatos(almacenDelNavegador())
   const filas = [
     { id: 'puntos', icono: 'stars', titulo: 'Mis puntos', detalle: 'Lo que juntaste pidiendo por Capta', accion: onPuntos },
@@ -1090,7 +1090,58 @@ function Perfil({ ciudad, sesion, onSesion, onSalir, onPuntos, onDatos, onCiudad
           Cerrar sesión
         </button>
       ) : null}
+      {sesion ? <EliminarCuenta sesion={sesion} onBorrada={onCuentaBorrada} /> : null}
     </section>
+  )
+}
+
+/** "Eliminar mi cuenta": Google Play exige poder borrarla desde la app. Pide escribir ELIMINAR. */
+function EliminarCuenta({ sesion, onBorrada }) {
+  const [abierto, setAbierto] = useState(false)
+  const [texto, setTexto] = useState('')
+  const [trabajando, setTrabajando] = useState(false)
+  const [error, setError] = useState('')
+  if (!abierto) {
+    return (
+      <button type="button" className="cd-eliminar-cuenta-link" onClick={() => setAbierto(true)}>
+        Eliminar mi cuenta
+      </button>
+    )
+  }
+  const confirmado = texto.trim().toUpperCase() === 'ELIMINAR'
+  const borrar = async () => {
+    if (!confirmado || trabajando) return
+    setTrabajando(true)
+    setError('')
+    try {
+      await pedirCuenta('POST', { accion: 'eliminar_cuenta', confirmo: 'ELIMINAR' }, sesion.token)
+      onBorrada()
+    } catch (e) {
+      setError(e.message)
+      setTrabajando(false)
+    }
+  }
+  return (
+    <div className="cd-eliminar-cuenta" role="region" aria-label="Eliminar mi cuenta">
+      <strong>¿Eliminar tu cuenta?</strong>
+      <p>
+        Se borran tu cuenta, tus datos, tus puntos y tus cupones sin usar, y lo que recibimos si entraste con Google o
+        Facebook. No se puede deshacer. Los pedidos que ya hiciste los guardamos solo lo que pide la ley.
+      </p>
+      <label>
+        Escribí <b>ELIMINAR</b> para confirmar
+        <input value={texto} onChange={(e) => setTexto(e.target.value)} autoComplete="off" autoCapitalize="characters" />
+      </label>
+      {error ? <p className="cd-eliminar-cuenta-error">{error}</p> : null}
+      <div className="cd-eliminar-cuenta-botones">
+        <button type="button" className="cd-boton-borrar" onClick={() => { setAbierto(false); setTexto(''); setError('') }} disabled={trabajando}>
+          Cancelar
+        </button>
+        <button type="button" className="cd-eliminar-cuenta-si" onClick={borrar} disabled={!confirmado || trabajando}>
+          {trabajando ? 'Eliminando…' : 'Eliminar mi cuenta'}
+        </button>
+      </div>
+    </div>
   )
 }
 
@@ -1311,6 +1362,14 @@ export default function CaptaDeliveryApp() {
     setPedidosCuenta(null)
     setSesion(nueva)
     if (!esNueva) setAvisoCupon('¡Hola de nuevo! Ya entraste a tu cuenta.')
+  }
+
+  // Despues de borrar la cuenta: como cerrar sesion, sin avisarle nada mas al servidor.
+  const cuentaBorrada = () => {
+    borrarSesion()
+    setSesion(null)
+    setPedidosCuenta(null)
+    setAvisoCupon('Listo: borramos tu cuenta y tus datos.')
   }
 
   const salir = () => {
@@ -1792,6 +1851,7 @@ export default function CaptaDeliveryApp() {
               setSesion(nueva)
             }}
             onSalir={salir}
+            onCuentaBorrada={cuentaBorrada}
             onPuntos={() => setHoja('puntos')}
             onDatos={() => setHoja('datos')}
             onCiudad={() => setHoja('ciudad')}
