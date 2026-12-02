@@ -221,3 +221,9 @@ body.cb-activo .gelato-builder-footer {
   margin-top: -3px;
   font-size: 10.5px;
 }
+
+/* Con un cartel de pantalla completa abierto (el mapa para marcar la puerta, etc.) la barra se esconde:
+ * si no, en la app (donde la barra esta siempre) tapaba el boton de confirmar del cartel. */
+body:has([aria-modal='true']) .cb-barra {
+  display: none;
+}
