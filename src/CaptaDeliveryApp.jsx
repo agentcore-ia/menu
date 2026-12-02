@@ -50,6 +50,11 @@ import { leerUltimosPedidos, resumenDelPedido } from '../shared/volverAPedir.js'
 import { coincideConElRubro, normalizarTexto, palabrasDeLaBusqueda } from '../shared/busquedaProductos.js'
 import './CaptaDelivery.css'
 
+// "Elegí tu ciudad": las que no se ofrecen aunque haya un local cargado ahí (pedido del usuario, 2/12:
+// Chacabuco), y las que se anuncian sin poder elegirse todavía.
+const CIUDADES_OCULTAS = new Set([ciudadPareja('Chacabuco')])
+const CIUDADES_PROXIMAMENTE = ['Junín', 'Necochea']
+
 const CLAVE_CIUDAD = 'capta-vitrina-ciudad'
 const CLAVE_FAVORITOS = 'capta-vitrina-favoritos'
 const CLAVE_CELULAR = 'capta-vitrina-celular'
@@ -1609,7 +1614,7 @@ export default function CaptaDeliveryApp() {
     const soloMandados = mandados
       .filter((m) => !ciudadesConLocales.some((c) => ciudadPareja(c.nombre) === ciudadPareja(m.ciudad)))
       .map((m) => ({ nombre: m.ciudad, locales: 0 }))
-    return [...ciudadesConLocales, ...soloMandados]
+    return [...ciudadesConLocales, ...soloMandados].filter((c) => !CIUDADES_OCULTAS.has(ciudadPareja(c.nombre)))
   }, [ciudadesConLocales, mandados])
 
   // La ciudad que se esta mirando: la que eligio la vez pasada, si todavia
@@ -2131,6 +2136,14 @@ export default function CaptaDeliveryApp() {
                 >
                   <span>{c.nombre}</span>
                   <small>{c.locales ? `${c.locales} local${c.locales === 1 ? '' : 'es'}` : 'Mandados'}</small>
+                </button>
+              </li>
+            ))}
+            {CIUDADES_PROXIMAMENTE.filter((n) => !ciudades.some((c) => ciudadPareja(c.nombre) === ciudadPareja(n))).map((nombre) => (
+              <li key={nombre}>
+                <button type="button" className="cd-ciudad-proxima" disabled>
+                  <span>{nombre}</span>
+                  <small>Próximamente</small>
                 </button>
               </li>
             ))}

@@ -718,6 +718,20 @@ body {
   color: var(--cd-gris);
 }
 
+.cd-lista-ciudades .cd-ciudad-proxima {
+  background: #faf8f5;
+  color: #a8a29e;
+  cursor: default;
+}
+
+.cd-ciudad-proxima small {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #fff1e6;
+  color: #c2410c;
+  font-weight: 700;
+}
+
 .cd-ciudad-elegida {
   border-color: var(--cd-naranja);
   background: #fff7ed;
