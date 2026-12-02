@@ -3553,3 +3553,9 @@ body {
   opacity: 0.45;
   cursor: default;
 }
+
+/* La barra con el boton de "Mis puntos" mide unos 100px con el bulto: el final de la pagina (los links de
+ * Privacidad y Eliminar mis datos) tiene que quedar por encima. */
+.cd-app {
+  padding-bottom: calc(118px + env(safe-area-inset-bottom));
+}
