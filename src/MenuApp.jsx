@@ -11084,6 +11084,9 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
           link: result.paymentLink,
           recienHecho: true,
         })
+        // Al cerrar el checkout, la guardia del historial hace "atras" y eso CANCELA una navegacion en curso:
+        // nos vamos de la pagina, asi que la guardia ya no tiene que consumirse.
+        overlayGuardRef.current = false
         window.location.assign(result.paymentLink)
       } else if (!abrirSeguimiento && !isTableOrder) {
         openWhatsappOrderChat(result.customerWhatsapp?.url, whatsappWindow)
@@ -11110,8 +11113,12 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
       // Con Mercado Pago (tarjeta o link) la confirmacion recien va con el pago
       // aprobado.
       if (!vaAPagarConTarjeta && !quedaEsperandoPago) {
-        if (abrirSeguimiento) abrirSeguimientoDelPedido(result)
-        else setShowConfirmation(true)
+        if (abrirSeguimiento) {
+          // Sin esto, el "atras" de la guardia del historial (al cerrar el checkout) cancelaba la ida al
+          // seguimiento: el cliente quedaba en el menu con el carrito vacio y sin saber si se hizo el pedido.
+          overlayGuardRef.current = false
+          abrirSeguimientoDelPedido(result)
+        } else setShowConfirmation(true)
       }
     } catch (error) {
       if (whatsappWindow && !whatsappWindow.closed) {
