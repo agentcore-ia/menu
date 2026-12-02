@@ -70,10 +70,37 @@ function escucharVueltaDeRedes(cap) {
   app.getLaunchUrl?.()?.then?.((r) => abrirVueltaDeRed(r?.url))?.catch?.(() => {})
 }
 
+let escuchandoAtras = false
+
+/**
+ * El boton "atras" de Android: primero cierra lo que este abierto encima (los carteles cierran con Escape),
+ * despues vuelve una pagina, y en la primera pagina deja la app en segundo plano (como las demas apps).
+ */
+function escucharAtras(cap) {
+  const app = cap?.Plugins?.App
+  if (!app || escuchandoAtras || cap.getPlatform?.() !== 'android') return
+  escuchandoAtras = true
+  const abierto = () => document.querySelector('[role="dialog"][aria-modal="true"]')
+  app.addListener?.('backButton', (e) => {
+    const cartel = abierto()
+    if (cartel) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      // Si el cartel no cierra con Escape, se prueba con el historial.
+      window.setTimeout(() => {
+        if (abierto() === cartel && e?.canGoBack) window.history.back()
+      }, 250)
+      return
+    }
+    if (e?.canGoBack) window.history.back()
+    else app.minimizeApp?.()?.catch?.(() => {})
+  })?.catch?.(() => {})
+}
+
 /** Arranca una sola vez, al abrir la app: permiso, token y que hacer al tocar un aviso. */
 export function iniciarAvisosDeLaApp() {
   const cap = capacitor()
   escucharVueltaDeRedes(cap)
+  escucharAtras(cap)
   const push = cap?.Plugins?.PushNotifications
   if (!push || esperando) return esperando
   esperando = (async () => {

@@ -10902,7 +10902,8 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
     // abria una pestaña en blanco y se cerraba sola cuando volvia el pedido.
     const puedeAbrirWhatsapp = menu?.tieneWhatsappDelLocal === true
     const whatsappWindow =
-      abrirSeguimiento || isTableOrder || shouldRedirectToMercadoPago || !puedeAbrirWhatsapp
+      // En la app no hay pestañas: una en blanco reemplazaria la pagina.
+      abrirSeguimiento || isTableOrder || shouldRedirectToMercadoPago || !puedeAbrirWhatsapp || enLaApp()
         ? null
         : window.open('', '_blank')
 
@@ -13362,7 +13363,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                         </option>
                       ))}
                     </select>
-                    <small>Lo preparamos para esa hora. Te avisamos por WhatsApp.</small>
+                    <small>Lo preparamos para esa hora. {enLaApp() ? "Te avisamos con una notificación." : "Te avisamos por WhatsApp."}</small>
                   </label>
                 ) : null}
 
@@ -14344,7 +14345,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
               {lastOrder.status === 'por_aceptar'
                 ? (pedidoEnLaMesa
                     ? 'El local está revisando tu pedido. Enseguida lo empiezan a preparar.'
-                    : 'El local está revisando tu pedido. En unos minutos te confirmamos por WhatsApp con la demora.')
+                    : enLaApp() ? 'El local está revisando tu pedido. Te avisamos con una notificación cuando lo acepte.' : 'El local está revisando tu pedido. En unos minutos te confirmamos por WhatsApp con la demora.')
                 : pedidoEnLaMesa
                 ? `¡Listo! Tu pedido ya está en la cocina y te lo llevamos a ${aLaMesa}. La cuenta la pagás al final.`
                 : templateId === 'sabor-pampa'
@@ -14355,7 +14356,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                     : 'Ya recibimos tu pedido. Lo preparamos con el sabor de casa y te contactamos para coordinarlo.')
                 : templateId === 'kika' || templateId === 'almendra'
                   ? 'Gracias. Tu pedido ya quedó registrado para prepararlo en el local.'
-                : 'Ya recibimos tu pedido y vamos a seguir informandote por WhatsApp.'}
+                : enLaApp() ? 'Ya recibimos tu pedido. Te avisamos con una notificación cuando cambie.' : 'Ya recibimos tu pedido y vamos a seguir informandote por WhatsApp.'}
             </p>
             {lastOrder.programado?.texto ? (
               <p className="confirmation-programado">
