@@ -3504,6 +3504,8 @@ body {
   border-radius: 0;
   box-shadow: none;
   filter: drop-shadow(0 0 1px rgba(110, 55, 20, 0.4)) drop-shadow(0 3px 5px rgba(110, 55, 20, 0.25));
+  /* Espejada: mira hacia el nombre (pedido del usuario, 2/12). */
+  transform: scaleX(-1);
 }
 
 /* ---------- eliminar la cuenta (Google Play lo pide dentro de la app) ---------- */
