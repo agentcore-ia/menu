@@ -3595,3 +3595,147 @@ body {
   flex: 0 0 auto;
   color: #b8b0a8;
 }
+
+.cd-perfil-subtitulo {
+  margin: 22px 2px 10px;
+  color: var(--cd-tinta);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* "Sumá tu negocio" / "Quiero ser repartidor" */
+.cd-sumate-form {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 6px;
+}
+
+.cd-sumate-form .cd-hoja-texto {
+  margin: 0 0 2px;
+}
+
+.cd-sumate-form label,
+.cd-sumate-opciones {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cd-sumate-form label > span,
+.cd-sumate-opciones legend {
+  padding: 0;
+  color: #514841;
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.cd-sumate-form em {
+  color: var(--cd-gris);
+  font-style: normal;
+  font-weight: 500;
+}
+
+.cd-sumate-form input,
+.cd-sumate-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid #e7e0d7;
+  border-radius: 14px;
+  background: #fbf9f6;
+  color: var(--cd-tinta);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+
+.cd-sumate-form input {
+  height: 48px;
+}
+
+.cd-sumate-form textarea {
+  padding: 12px 14px;
+  resize: vertical;
+}
+
+.cd-sumate-form input:focus,
+.cd-sumate-form textarea:focus {
+  border-color: var(--cd-naranja);
+  background: #fff;
+}
+
+.cd-sumate-opciones div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cd-sumate-opcion {
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid #e7e0d7;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--cd-tinta);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.cd-sumate-opcion-activa {
+  border-color: var(--cd-tinta);
+  background: var(--cd-tinta);
+  color: #fff;
+}
+
+.cd-sumate-enviar {
+  height: 50px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--cd-naranja);
+  color: #fff;
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.cd-sumate-enviar:disabled {
+  opacity: 0.5;
+}
+
+.cd-sumate-listo {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 18px 4px 4px;
+  text-align: center;
+}
+
+.cd-sumate-listo-icono {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: #e8f7ee;
+  color: #1f8f4e;
+}
+
+.cd-sumate-listo strong {
+  font-size: 18px;
+}
+
+.cd-sumate-listo p {
+  margin: 0 0 8px;
+  color: var(--cd-gris);
+  line-height: 1.45;
+}
+
+.cd-sumate-listo .cd-sumate-enviar {
+  width: 100%;
+}

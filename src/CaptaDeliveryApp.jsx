@@ -37,7 +37,7 @@ import { MENSAJE_APP_SIN_LANZAR } from '../shared/appCapta.js'
 import { actualizarPedidos, consultarPedidoGuardado } from './pedidoActivo.js'
 import { cerrarPedidosVencidos } from '../shared/pedidoVencido.js'
 import { Ingresar, NombreDeLaCuenta, VueltaDeRedes } from './CuentaCapta.jsx'
-import { borrarSesion, guardarBeneficioElegido, leerBeneficioElegido, leerSesion, pedirCuenta, tomarBienvenida } from './sesionCapta.js'
+import { borrarSesion, celularLindo, guardarBeneficioElegido, leerBeneficioElegido, leerSesion, pedirCuenta, tomarBienvenida } from './sesionCapta.js'
 import { tokenDeAvisos } from './avisosApp.js'
 import { capturarInvitacion, tomarRegalo } from './invitacionCapta.js'
 import { RegaloInvitacion } from './RegaloInvitacion.jsx'
@@ -1078,6 +1078,24 @@ const TRAZOS_PERFIL = {
       <circle cx="12" cy="9.8" r="2.4" />
     </>
   ),
+  // Local con toldo: sumar un negocio.
+  negocio: (
+    <>
+      <path d="M4 9.5V20h16V9.5" />
+      <path d="M3 9.5 4.6 4h14.8L21 9.5a2.6 2.6 0 0 1-4.5 1.6 2.9 2.9 0 0 1-4.5 0 2.9 2.9 0 0 1-4.5 0A2.6 2.6 0 0 1 3 9.5Z" />
+      <path d="M9.5 20v-5h5v5" />
+    </>
+  ),
+  // Moto: ser repartidor.
+  repartidor: (
+    <>
+      <circle cx="6" cy="17" r="2.6" />
+      <circle cx="18" cy="17" r="2.6" />
+      <path d="M8.6 17h6.8l2-6.5H13" />
+      <path d="M15 6.5h2.2l1.3 4" />
+      <path d="M3.5 12.5h5.2l2.2 4.5" />
+    </>
+  ),
   // Bolsa: los mandados.
   mandado: (
     <>
@@ -1098,6 +1116,11 @@ function IconoPerfil({ nombre }) {
 /** Perfil: su cuenta (o entrar), sus puntos, sus datos, la ciudad y los mandados. */
 function Perfil({ ciudad, sesion, onSesion, onSalir, onCuentaBorrada, onPuntos, onDatos, onCiudad, onMandado }) {
   const datos = leerDatos(almacenDelNavegador())
+  const [sumarse, setSumarse] = useState('')
+  const sumate = [
+    { id: 'negocio', titulo: 'Sumá tu negocio', detalle: 'Vendé por delivery con Capta' },
+    { id: 'repartidor', titulo: 'Quiero ser repartidor', detalle: 'Repartí con Capta Delivery' },
+  ]
   const filas = [
     { id: 'puntos', titulo: 'Mis puntos', detalle: 'Lo que juntaste pidiendo por Capta', accion: onPuntos },
     { id: 'datos', titulo: 'Mis datos', detalle: datos?.address || 'Todavía no guardaste una dirección', accion: onDatos },
@@ -1128,6 +1151,22 @@ function Perfil({ ciudad, sesion, onSesion, onSalir, onCuentaBorrada, onPuntos, 
           </button>
         ))}
       </div>
+      <h2 className="cd-perfil-subtitulo">Trabajá con Capta</h2>
+      <div className="cd-perfil-lista">
+        {sumate.map((fila) => (
+          <button key={fila.id} type="button" className="cd-perfil-fila" onClick={() => setSumarse(fila.id)}>
+            <IconoPerfil nombre={fila.id} />
+            <span className="cd-pedido-textos">
+              <strong>{fila.titulo}</strong>
+              <small>{fila.detalle}</small>
+            </span>
+            <svg className="cd-perfil-flecha" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m9 6 6 6-6 6" />
+            </svg>
+          </button>
+        ))}
+      </div>
+      {sumarse ? <Sumarse tipo={sumarse} ciudad={ciudad} sesion={sesion} onCerrar={() => setSumarse('')} /> : null}
       {sesion ? (
         <button type="button" className="cd-boton-borrar" onClick={onSalir}>
           Cerrar sesión
@@ -1135,6 +1174,143 @@ function Perfil({ ciudad, sesion, onSesion, onSalir, onCuentaBorrada, onPuntos, 
       ) : null}
       {sesion ? <EliminarCuenta sesion={sesion} onBorrada={onCuentaBorrada} /> : null}
     </section>
+  )
+}
+
+const VEHICULOS = ['Moto', 'Bici', 'Auto', 'A pie']
+
+/**
+ * "Sumá tu negocio" / "Quiero ser repartidor": un formulario corto. Queda en el panel de Capta
+ * (Capta Delivery > Solicitudes) y le llega un WhatsApp al admin.
+ */
+function Sumarse({ tipo, ciudad, sesion, onCerrar }) {
+  const esNegocio = tipo === 'negocio'
+  const [f, setF] = useState(() => {
+    const guardados = leerDatos(almacenDelNavegador())
+    return {
+      nombre: sesion?.cliente?.nombre || guardados?.name || '',
+      telefono: sesion?.cliente?.telefono ? celularLindo(sesion.cliente.telefono) : guardados?.phone || '',
+      ciudad: ciudad || '',
+      negocio: '',
+      rubro: '',
+      vehiculo: '',
+      mensaje: '',
+    }
+  })
+  const [enviando, setEnviando] = useState(false)
+  const [error, setError] = useState('')
+  const [listo, setListo] = useState(false)
+  const campo = (k) => ({ value: f[k], onChange: (e) => setF((x) => ({ ...x, [k]: e.target.value })) })
+
+  const enviar = async (e) => {
+    e.preventDefault()
+    setError('')
+    if (!celularValido(f.telefono)) {
+      setError('Escribí tu celular con característica, por ejemplo 2346 587122.')
+      return
+    }
+    if (!esNegocio && !f.vehiculo) {
+      setError('Elegí con qué repartirías.')
+      return
+    }
+    setEnviando(true)
+    try {
+      await pedirCuenta('POST', {
+        accion: 'solicitud',
+        tipo,
+        nombre: f.nombre,
+        telefono: f.telefono,
+        ciudad: f.ciudad,
+        ...(esNegocio ? { negocio: f.negocio, rubro: f.rubro } : { vehiculo: f.vehiculo }),
+        mensaje: f.mensaje,
+      })
+      setListo(true)
+    } catch (err) {
+      setError(err.message || 'No pudimos enviar tu solicitud. Probá de nuevo.')
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  return (
+    <Hoja titulo={esNegocio ? 'Sumá tu negocio' : 'Quiero ser repartidor'} onCerrar={onCerrar}>
+      {listo ? (
+        <div className="cd-sumate-listo">
+          <span className="cd-sumate-listo-icono" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m5 12.5 4.5 4.5L19 7.5" />
+            </svg>
+          </span>
+          <strong>¡Recibimos tus datos!</strong>
+          <p>Te vamos a escribir por WhatsApp al {celularLindo(normalizarCelular(f.telefono))} para contarte cómo seguir.</p>
+          <button type="button" className="cd-sumate-enviar" onClick={onCerrar}>
+            Listo
+          </button>
+        </div>
+      ) : (
+        <form className="cd-sumate-form" onSubmit={enviar}>
+          <p className="cd-hoja-texto">
+            {esNegocio
+              ? 'Recibí pedidos por Capta y nosotros nos encargamos del envío. Dejanos tus datos y te contactamos.'
+              : 'Sumate al equipo de repartidores de Capta en tu ciudad. Dejanos tus datos y te contactamos.'}
+          </p>
+          {esNegocio ? (
+            <>
+              <label>
+                <span>Nombre del negocio</span>
+                <input required maxLength={80} autoComplete="organization" placeholder="Ej. La Esquina" {...campo('negocio')} />
+              </label>
+              <label>
+                <span>
+                  Rubro <em>(opcional)</em>
+                </span>
+                <input maxLength={60} placeholder="Ej. Pizzería, heladería, almacén" {...campo('rubro')} />
+              </label>
+            </>
+          ) : null}
+          <label>
+            <span>{esNegocio ? 'Tu nombre' : 'Nombre y apellido'}</span>
+            <input required maxLength={80} autoComplete="name" {...campo('nombre')} />
+          </label>
+          <label>
+            <span>Celular con característica</span>
+            <input required type="tel" inputMode="tel" autoComplete="tel" placeholder="Ej. 2346 587122" {...campo('telefono')} />
+          </label>
+          <label>
+            <span>Ciudad</span>
+            <input required maxLength={60} autoComplete="address-level2" {...campo('ciudad')} />
+          </label>
+          {!esNegocio ? (
+            <fieldset className="cd-sumate-opciones">
+              <legend>¿Con qué repartirías?</legend>
+              <div>
+                {VEHICULOS.map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    aria-pressed={f.vehiculo === v}
+                    className={f.vehiculo === v ? 'cd-sumate-opcion cd-sumate-opcion-activa' : 'cd-sumate-opcion'}
+                    onClick={() => setF((x) => ({ ...x, vehiculo: v }))}
+                  >
+                    {v}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          ) : null}
+          <label>
+            <span>
+              ¿Algo más que quieras contarnos? <em>(opcional)</em>
+            </span>
+            <textarea rows={3} maxLength={400} {...campo('mensaje')} />
+          </label>
+          {error ? <p className="cd-puntos-error">{error}</p> : null}
+          <button type="submit" className="cd-sumate-enviar" disabled={enviando}>
+            {enviando ? 'Enviando…' : 'Enviar'}
+          </button>
+        </form>
+      )}
+    </Hoja>
   )
 }
 

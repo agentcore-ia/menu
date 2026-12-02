@@ -14,11 +14,12 @@
 //   GET  ?oauth=google|facebook&volver=<pagina>       -> manda a la red (pasando por el dashboard)
 //   POST { accion: "registrar_dispositivo", dispositivo, plataforma, pedidoId?, trackingToken? } -> avisos de la app
 //   POST { accion: "eliminar_cuenta", confirmo: "ELIMINAR" } (con token) -> borra la cuenta
+//   POST { accion: "solicitud", tipo, nombre, telefono, ciudad, ... } -> sumar un negocio / ser repartidor
 import { getServerConfig } from './config.js'
 
 const ACCIONES = new Set([
   'pedir_codigo', 'verificar', 'invitacion', 'actualizar', 'salir', 'ruleta', 'girar', 'ruleta_publica', 'proveedores', 'oauth_canjear',
-  'registrar_dispositivo', 'eliminar_cuenta',
+  'registrar_dispositivo', 'eliminar_cuenta', 'solicitud',
 ])
 
 export async function cuenta(req, res) {
@@ -63,6 +64,10 @@ export async function cuenta(req, res) {
         : {}),
       ...(b.accion === 'salir' && b.dispositivo ? { dispositivo: b.dispositivo } : {}),
       ...(b.accion === 'eliminar_cuenta' ? { confirmo: b.confirmo } : {}),
+      // "Quiero sumar mi negocio" / "Quiero ser repartidor" (Perfil).
+      ...(b.accion === 'solicitud'
+        ? Object.fromEntries(['tipo', 'nombre', 'ciudad', 'negocio', 'rubro', 'vehiculo', 'mensaje'].filter((k) => k in b).map((k) => [k, b[k]]))
+        : {}),
       ...(b.accion === 'actualizar'
         ? Object.fromEntries(['nombre', 'direccion', 'barrio', 'ciudad'].filter((k) => k in b).map((k) => [k, b[k]]))
         : {}),
