@@ -8,6 +8,7 @@ import { celularValido, MENSAJE_CELULAR_INVALIDO, normalizarCelular } from '../s
 import { celularLindo, guardarSesion, pedirCuenta } from './sesionCapta.js'
 import { leerInvitacion, registrarResultadoDeInvitacion } from './invitacionCapta.js'
 import { leerVueltaDeRed, mensajeDeErrorDeRed, urlParaEntrarCon } from '../shared/ingresoRedes.js'
+import { enLaApp } from './avisosApp.js'
 import './invitacion-registro.css'
 
 function Icono({ nombre }) {
@@ -59,12 +60,19 @@ function BotonesDeRedes() {
       vivo = false
     }
   }, [])
-  // Dentro de la app de las tiendas (Capacitor) Google bloquea el ingreso en la vista web embebida:
-  // ahi se entra con el celular hasta que el ingreso con redes pase por el navegador del sistema.
-  if (typeof window !== 'undefined' && window.Capacitor?.isNativePlatform?.()) return null
   if (!redes || (!redes.google && !redes.facebook)) return null
+  // Dentro de la app de las tiendas Google bloquea el ingreso en la vista embebida: se entra en el navegador
+  // del celular, que vuelve a la app por /capta/vuelta-app.html (ver escucharVueltaDeRedes en avisosApp.js).
+  const navegador = enLaApp() ? window.Capacitor.Plugins?.Browser : null
   const ir = (red) => {
     setYendo(red)
+    if (navegador) {
+      const url = `${window.location.origin}${urlParaEntrarCon(red, `${window.location.origin}/capta/vuelta-app.html`)}`
+      navegador.open({ url, toolbarColor: '#fff7f0' }).catch(() => window.location.assign(url))
+      // Si cierra el navegador sin entrar, el boton vuelve a estar listo.
+      window.setTimeout(() => setYendo(''), 3000)
+      return
+    }
     window.location.assign(urlParaEntrarCon(red, window.location.href))
   }
   return (

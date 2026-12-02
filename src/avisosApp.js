@@ -39,9 +39,41 @@ async function anotar(extra = {}) {
   }
 }
 
+let escuchandoRedes = false
+
+/** Lleva el vale de Google/Facebook a la vitrina, donde VueltaDeRedes lo canjea (como en la web). */
+function abrirVueltaDeRed(url) {
+  const m = String(url || '').match(/^ar\.capta\.delivery:\/\/oauth\/?\?(capta_oauth(?:_error)?=[\w-]{2,80})$/)
+  if (!m) return
+  // Un mismo link una sola vez (el link de arranque sigue ahi despues de recargar).
+  try {
+    if (window.sessionStorage.getItem('capta_vuelta_red') === m[1]) return
+    window.sessionStorage.setItem('capta_vuelta_red', m[1])
+  } catch {
+    // sin almacenamiento: sigue igual
+  }
+  window.Capacitor?.Plugins?.Browser?.close?.()?.catch?.(() => {})
+  const enLaVitrina = Boolean(document.querySelector('.cd-barra-inferior')) || /^\/(pedi)?$/.test(window.location.pathname)
+  const base = enLaVitrina ? `${window.location.pathname}${window.location.search}` : '/pedi'
+  window.location.replace(`${base}#${m[1]}`)
+  // Si solo cambio el "#" el navegador no recarga: VueltaDeRedes lee el vale al montar.
+  if (enLaVitrina) window.location.reload()
+}
+
+/** "Continuar con Google/Facebook" en la app: se entra en el navegador del celular y vuelve por aca. */
+function escucharVueltaDeRedes(cap) {
+  const app = cap?.Plugins?.App
+  if (!app || escuchandoRedes) return
+  escuchandoRedes = true
+  app.addListener?.('appUrlOpen', (e) => abrirVueltaDeRed(e?.url))?.catch?.(() => {})
+  // Si Android cerro la app mientras estaba en el navegador, vuelve abriendola con el link.
+  app.getLaunchUrl?.()?.then?.((r) => abrirVueltaDeRed(r?.url))?.catch?.(() => {})
+}
+
 /** Arranca una sola vez, al abrir la app: permiso, token y que hacer al tocar un aviso. */
 export function iniciarAvisosDeLaApp() {
   const cap = capacitor()
+  escucharVueltaDeRedes(cap)
   const push = cap?.Plugins?.PushNotifications
   if (!push || esperando) return esperando
   esperando = (async () => {

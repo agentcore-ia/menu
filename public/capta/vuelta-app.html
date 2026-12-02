@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Volviendo a Capta Delivery</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #fff7f0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #1f1a17; text-align: center; }
+  main { padding: 24px; max-width: 360px; }
+  img { width: 96px; height: 96px; }
+  h1 { font-size: 1.3rem; margin: 16px 0 8px; }
+  p { color: #6b5f58; margin: 0 0 24px; }
+  a { display: inline-block; background: #f4511e; color: #fff; text-decoration: none; font-weight: 700; padding: 14px 28px; border-radius: 999px; }
+</style>
+</head>
+<body>
+<main>
+  <img src="/capta/marca/icono-192.png" alt="" />
+  <h1>¡Listo!</h1>
+  <p>Volvé a la app de Capta Delivery para seguir.</p>
+  <a id="volver" href="#">Volver a la app</a>
+</main>
+<script>
+  // Vuelta de "Continuar con Google/Facebook" desde la app de las tiendas: Google y Facebook no dejan
+  // entrar dentro de la app, asi que se entra en el navegador del celular y aca se devuelve el vale a la app.
+  // El intent lleva el paquete: solo la app de Capta lo puede recibir.
+  (function () {
+    var q = new URLSearchParams(location.hash.replace(/^#/, ''))
+    var vale = q.get('capta_oauth')
+    var error = q.get('capta_oauth_error')
+    var datos = vale && /^[\w-]{20,80}$/.test(vale) ? 'capta_oauth=' + vale : 'capta_oauth_error=' + (/^[a-z]{2,20}$/.test(error || '') ? error : 'fallo')
+    history.replaceState(null, '', location.pathname)
+    var destino = 'intent://oauth?' + datos + '#Intent;scheme=ar.capta.delivery;package=ar.capta.delivery;end'
+    document.getElementById('volver').href = destino
+    location.href = destino
+  })()
+</script>
+</body>
+</html>
