@@ -2135,7 +2135,7 @@ export default function CaptaDeliveryApp() {
                   onClick={() => elegirCiudad(c.nombre)}
                 >
                   <span>{c.nombre}</span>
-                  <small>{c.locales ? `${c.locales} local${c.locales === 1 ? '' : 'es'}` : 'Mandados'}</small>
+                  <small>{c.locales ? `${c.locales} comercio${c.locales === 1 ? '' : 's'}` : 'Mandados'}</small>
                 </button>
               </li>
             ))}
