@@ -102,7 +102,11 @@ function BotonesDeRedes() {
  */
 export function Ingresar({ onListo, titulo = 'Entrá con tu celular', bajada = '', vinculo = '' }) {
   const [paso, setPaso] = useState('celular')
-  const [celular, setCelular] = useState(() => leerDatos(almacenDelNavegador())?.phone || '')
+  const [celular, setCelular] = useState(() => {
+    // Guardado como 549..., se muestra como lo escribe la gente (2346 58-7122).
+    const guardado = leerDatos(almacenDelNavegador())?.phone || ''
+    return /^549\d{10}$/.test(guardado) ? celularLindo(guardado) : guardado
+  })
   const [codigo, setCodigo] = useState('')
   const [trabajando, setTrabajando] = useState(false)
   const [error, setError] = useState('')

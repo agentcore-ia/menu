@@ -1129,7 +1129,9 @@ function EliminarCuenta({ sesion, onBorrada }) {
         Facebook. No se puede deshacer. Los pedidos que ya hiciste los guardamos solo lo que pide la ley.
       </p>
       <label>
-        Escribí <b>ELIMINAR</b> para confirmar
+        <span>
+          Escribí <b>ELIMINAR</b> para confirmar
+        </span>
         <input value={texto} onChange={(e) => setTexto(e.target.value)} autoComplete="off" autoCapitalize="characters" />
       </label>
       {error ? <p className="cd-eliminar-cuenta-error">{error}</p> : null}
@@ -1367,6 +1369,8 @@ export default function CaptaDeliveryApp() {
   // Despues de borrar la cuenta: como cerrar sesion, sin avisarle nada mas al servidor.
   const cuentaBorrada = () => {
     borrarSesion()
+    // Tambien lo guardado en este celular (nombre, telefono, direccion).
+    olvidarDatos(almacenDelNavegador())
     setSesion(null)
     setPedidosCuenta(null)
     setAvisoCupon('Listo: borramos tu cuenta y tus datos.')
