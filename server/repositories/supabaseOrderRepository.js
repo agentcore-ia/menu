@@ -2103,6 +2103,17 @@ export class SupabaseOrderRepository {
         : [],
     ])
 
+    // Un premio "solo para quien lo recibe" (ruleta, bienvenida, invitacion, regalo): saber el codigo no
+    // alcanza, ese celular lo tiene que tener en su cuenta. Sin celular verificado no se puede saber de quien es.
+    if (cupon.exclusivo === true && (!billetera?.[0] || !cuentaVerificada)) {
+      return {
+        ok: false,
+        motivo: billetera?.[0]
+          ? 'Para usar este cupón entrá a tu cuenta con tu celular.'
+          : 'Este cupón es un premio: solo lo puede usar quien lo recibió.',
+      }
+    }
+
     // Un cupon que se le regalo a esta cuenta tiene su propio vencimiento.
     const venceEnBilletera = billetera?.[0]?.vence_at
     if (venceEnBilletera && Date.parse(venceEnBilletera) < Date.now()) {
@@ -2178,6 +2189,8 @@ export class SupabaseOrderRepository {
       (await this.request('/capta_cupones?activo=eq.true&visible=eq.true&select=*&order=creado_at.desc&limit=30')) ?? []
     )
       .filter(vigentes)
+      // Un premio exclusivo nunca es una oferta para todos (aunque haya quedado marcado como visible).
+      .filter((c) => c.exclusivo !== true)
       .map((c) => cuponParaElCliente(c))
 
     let billetera = []
