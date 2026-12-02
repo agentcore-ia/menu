@@ -48,18 +48,8 @@ function LogoFacebook() {
 }
 
 /** Los botones "Continuar con Google / Facebook", solo los de las redes prendidas. */
-function BotonesDeRedes() {
-  const [redes, setRedes] = useState(null)
+function BotonesDeRedes({ redes }) {
   const [yendo, setYendo] = useState('')
-  useEffect(() => {
-    let vivo = true
-    pedirRedes().then((r) => {
-      if (vivo) setRedes(r || {})
-    })
-    return () => {
-      vivo = false
-    }
-  }, [])
   if (!redes || (!redes.google && !redes.facebook)) return null
   // Dentro de la app de las tiendas Google bloquea el ingreso en la vista embebida: se entra en el navegador
   // del celular, que vuelve a la app por /capta/vuelta-app.html (ver escucharVueltaDeRedes en avisosApp.js).
@@ -111,6 +101,22 @@ export function Ingresar({ onListo, titulo = 'Entrá con tu celular', bajada = '
   const [trabajando, setTrabajando] = useState(false)
   const [error, setError] = useState('')
   const [esperar, setEsperar] = useState(0)
+  const [redes, setRedes] = useState(null)
+
+  // Google/Facebook (no cuando ya entro con una red y falta confirmar el celular).
+  useEffect(() => {
+    if (vinculo) return undefined
+    let vivo = true
+    pedirRedes().then((r) => {
+      if (vivo) setRedes(r || {})
+    })
+    return () => {
+      vivo = false
+    }
+  }, [vinculo])
+  // Con redes, la cabeza habla de entrar en general y lo del codigo por WhatsApp va con el celular, abajo.
+  const conRedes = paso === 'celular' && !vinculo && Boolean(redes?.google || redes?.facebook)
+  const tituloVisible = conRedes ? titulo.replace(/\s+con tu celular$/i, '').replace(/^Entrá$/, 'Entrá a tu cuenta') : titulo
 
   // La cuenta regresiva para poder pedir otro codigo.
   useEffect(() => {
@@ -174,19 +180,21 @@ export function Ingresar({ onListo, titulo = 'Entrá con tu celular', bajada = '
     <div className="cd-ingresar">
       <div className="cd-ingresar-cabeza">
         <span className="cd-ingresar-icono">
-          <Icono nombre={paso === 'celular' ? 'smartphone' : 'sms'} />
+          <Icono nombre={conRedes ? 'person' : paso === 'celular' ? 'smartphone' : 'sms'} />
         </span>
         <div>
-          <strong>{paso === 'celular' ? titulo : 'Escribí el código'}</strong>
+          <strong>{paso === 'celular' ? tituloVisible : 'Escribí el código'}</strong>
           <small>
-            {paso === 'celular'
-              ? bajada || 'Te mandamos un código por WhatsApp. Sin contraseñas.'
-              : `Te lo mandamos por WhatsApp al ${celularLindo(normalizarCelular(celular))}.`}
+            {conRedes
+              ? 'Elegí cómo querés entrar.'
+              : paso === 'celular'
+                ? bajada || 'Te mandamos un código por WhatsApp. Sin contraseñas.'
+                : `Te lo mandamos por WhatsApp al ${celularLindo(normalizarCelular(celular))}.`}
           </small>
         </div>
       </div>
 
-      {paso === 'celular' && !vinculo ? <BotonesDeRedes /> : null}
+      {conRedes ? <BotonesDeRedes redes={redes} /> : null}
 
       {paso === 'celular' ? (
         <form
@@ -207,6 +215,7 @@ export function Ingresar({ onListo, titulo = 'Entrá con tu celular', bajada = '
               placeholder="Ej. 2346 587122"
             />
           </label>
+          {conRedes ? <small className="cd-ingresar-nota">Te mandamos un código por WhatsApp. Sin contraseñas.</small> : null}
           <button type="submit" disabled={trabajando}>
             {trabajando ? 'Enviando…' : 'Recibir código por WhatsApp'}
           </button>
