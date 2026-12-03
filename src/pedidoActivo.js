@@ -1,3 +1,4 @@
+import { vinoDeLaVitrina } from './vitrinaDelCliente.js'
 import { almacenDelNavegador } from '../shared/datosDelCliente.js'
 
 const CLAVE = 'capta-pedidos-seguimiento'
@@ -35,11 +36,14 @@ export function abrirSeguimientoDelPedido({ id, trackingToken } = {}) {
   } catch {
     // Todavía se puede usar el enlace que devolvió el pedido.
   }
-  // En la app el seguimiento se abre adentro de la vitrina (visor), con la barra de abajo a la vista.
+  // Si el pedido se hizo desde capta.ar (web o app), el seguimiento se abre ADENTRO de la vitrina (visor), con
+  // la barra de abajo a la vista: no se manda al cliente a otra pagina. Solo el menu propio del local (sin
+  // vitrina) va a la pagina de seguimiento.
   const enLaApp = Boolean(window.Capacitor?.isNativePlatform?.())
+  const vitrina = vinoDeLaVitrina() && !enLaApp && /^https:/.test(window.location.origin) ? `${window.location.origin}/pedi` : 'https://capta.ar/pedi'
   window.location.replace(TOKEN_PEDIDO.test(token)
-    ? (enLaApp ? `https://capta.ar/pedi?vista=pedidos&seguir=${token}` : `https://seguimiento.capta.ar/seguimiento/${token}`)
-    : 'https://capta.ar/pedi?vista=pedidos')
+    ? (vinoDeLaVitrina() ? `${vitrina}?vista=pedidos&seguir=${token}` : `https://seguimiento.capta.ar/seguimiento/${token}`)
+    : `${vitrina}?vista=pedidos`)
 }
 
 function leerPedidosGuardados() {

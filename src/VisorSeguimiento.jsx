@@ -20,7 +20,9 @@ function linkDeSeguimiento(href) {
 
 export function VisorSeguimiento() {
   const [url, setUrl] = useState(null)
-  // Alto de la barra de abajo: el visor termina justo arriba de ella, que sigue a la vista.
+  // Lo que ocupa la barra de abajo (desde su borde de arriba hasta el fondo de la pantalla): el seguimiento
+  // termina ahi, y el visor sigue blanco por detras de la barra. Antes el visor terminaba arriba de la barra y
+  // por la barra (semitransparente, y en pantallas anchas flotando separada del borde) se asomaba el inicio.
   const [altoBarra, setAltoBarra] = useState(0)
 
   // Cualquier click en un link de seguimiento lo abre aca adentro (salvo ctrl/cmd/shift o boton del medio,
@@ -38,7 +40,7 @@ export function VisorSeguimiento() {
         // sin historial: se cierra igual con el boton
       }
       const barra = document.querySelector('.cd-barra-inferior')
-      setAltoBarra(barra ? Math.round(barra.getBoundingClientRect().height) : 0)
+      setAltoBarra(barra ? Math.max(0, Math.round(window.innerHeight - barra.getBoundingClientRect().top)) : 0)
       setUrl(destino)
     }
     document.addEventListener('click', alTocar)
@@ -61,7 +63,7 @@ export function VisorSeguimiento() {
     // La barra se dibuja en el mismo render: se mide en el cuadro siguiente.
     const cuadro = window.requestAnimationFrame(() => {
       const barra = document.querySelector('.cd-barra-inferior')
-      setAltoBarra(barra ? Math.round(barra.getBoundingClientRect().height) : 0)
+      setAltoBarra(barra ? Math.max(0, Math.round(window.innerHeight - barra.getBoundingClientRect().top)) : 0)
       setUrl(`https://${HOST_SEGUIMIENTO}/seguimiento/${codigo}`)
     })
     return () => window.cancelAnimationFrame(cuadro)
@@ -103,7 +105,7 @@ export function VisorSeguimiento() {
   }
 
   return (
-    <div className="cd-visor" style={{ bottom: altoBarra }} role="dialog" aria-modal="true" aria-label="Seguimiento de tu pedido">
+    <div className="cd-visor" style={{ paddingBottom: altoBarra }} role="dialog" aria-modal="true" aria-label="Seguimiento de tu pedido">
       <div className="cd-visor-barra">
         <button type="button" className="cd-visor-volver" onClick={cerrar}>
           <span className="material-symbols-outlined" aria-hidden="true">
