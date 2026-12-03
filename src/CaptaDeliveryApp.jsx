@@ -71,11 +71,6 @@ function Icono({ nombre, relleno = false }) {
   )
 }
 
-/** "Hoy abre a las 17:00" no entra en una tarjeta: "Hoy abre 17:00" si. */
-function cuandoAbre(texto) {
-  return String(texto ?? '').replace(' a las ', ' ')
-}
-
 function pesos(valor) {
   return new Intl.NumberFormat('es-AR', {
     style: 'currency',
@@ -242,8 +237,8 @@ function MiniLogo({ local }) {
 /** Que puede hacer ahora con ese local, en pocas palabras. */
 function estadoCorto(local) {
   if (local.abierto) return local.tiempo ? `Abierto · ${local.tiempo}` : 'Abierto'
-  if (local.programable) return 'Cerrado · podés programar'
-  return cuandoAbre(local.proximaApertura) || 'Cerrado ahora'
+  // Cerrado es "Cerrado", sin mas (decision del usuario, 3/12): ni horario ni "podés programar".
+  return 'Cerrado'
 }
 
 /**
@@ -821,13 +816,9 @@ function LineaDeEstado({ local }) {
       <Icono nombre="star" relleno /> {local.calificacion.promedio.toFixed(1)}
     </span>
   ) : null
-  // Cerrado: cuando abre (entra en un renglon). Que se puede programar se ve
+  // Cerrado: solo "Cerrado" (decision del usuario). Que se puede programar se ve
   // al entrar al menu, que es donde se elige la hora.
-  const texto = local.abierto
-    ? local.tiempo || 'Abierto'
-    : local.pausado
-      ? 'No toma pedidos'
-      : cuandoAbre(local.proximaApertura) || 'Cerrado ahora'
+  const texto = local.abierto ? local.tiempo || 'Abierto' : 'Cerrado'
   return (
     <p className={`cd-linea-estado ${local.abierto ? '' : 'cd-linea-cerrado'}`}>
       {estrellas}
@@ -901,11 +892,7 @@ function ListaDeLocales({ locales, favoritos, onFavorito }) {
 function ProductoEncontrado({ p }) {
   const [sinFoto, setSinFoto] = useState(false)
   const local = p.local
-  const estado = local.abierto
-    ? local.tiempo || 'Abierto'
-    : local.programable
-      ? 'Cerrado · podés programar'
-      : cuandoAbre(local.proximaApertura) || 'Cerrado ahora'
+  const estado = local.abierto ? local.tiempo || 'Abierto' : 'Cerrado'
   return (
     <a
       className={`cd-producto ${local.abierto ? '' : 'cd-producto-cerrado'}`}

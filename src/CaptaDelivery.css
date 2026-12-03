@@ -317,9 +317,6 @@ body {
   font-weight: 800;
 }
 
-.cd-tarjeta-cerrada .cd-portada {
-  filter: grayscale(0.85) brightness(0.92);
-}
 
 .cd-cartel-cerrado {
   position: absolute;
@@ -1333,10 +1330,6 @@ body {
   scroll-snap-align: start;
 }
 
-.cd-promo-cerrada {
-  filter: saturate(0.55);
-  opacity: 0.85;
-}
 
 .cd-promo-icono {
   display: grid;
@@ -1855,9 +1848,6 @@ body {
   border-radius: 18px 18px 0 0;
 }
 
-.cd-cerca-cerrado .cd-cerca-foto .cd-portada {
-  filter: grayscale(0.35) brightness(0.92);
-}
 
 .cd-cerca-pie-foto {
   position: absolute;
@@ -2635,9 +2625,6 @@ body {
   text-decoration: none;
 }
 
-.cd-producto-cerrado {
-  opacity: 0.8;
-}
 
 .cd-producto-foto {
   flex: 0 0 auto;
@@ -3487,7 +3474,7 @@ body {
 .cd-explora-local > span:last-child { display: grid; min-width: 0; }
 .cd-explora-local b { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cd-explora-local small { font-size: 11.5px; opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cd-explora-cerrado .cd-explora-foto { filter: saturate(0.6); }
+
 
 /* El logo es redondo y con fondo transparente: la sombra tiene que seguir el circulo. */
 .cd-banner-logo,
