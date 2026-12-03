@@ -6,6 +6,8 @@
   /* Debajo de la barra de abajo (z-index 30): sigue a la vista. */
   z-index: 25;
   overflow-y: auto;
+  /* Nada puede ensanchar la pagina: con un texto largo aparecia scroll de costado. */
+  overflow-x: hidden;
   padding: calc(14px + env(safe-area-inset-top)) 16px calc(130px + env(safe-area-inset-bottom));
   background: linear-gradient(180deg, #fffaf6 0%, #fff6ef 100%);
   font-family: 'Manrope', system-ui, sans-serif;
@@ -148,6 +150,11 @@
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+
+/* Los numeros largos (10.000 o mas) se achican para no meterse debajo de la mascota. */
+.cp-numero-largo {
+  font-size: 40px !important;
 }
 
 .cp-numero {
@@ -397,6 +404,8 @@
 
 .cp-movimientos {
   display: grid;
+  /* Sin esto la fila mide lo que su texto (que no corta renglon) y se sale de la tarjeta. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   margin: 0;
   padding: 0;
@@ -404,6 +413,7 @@
 }
 
 .cp-movimientos li {
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 12px;

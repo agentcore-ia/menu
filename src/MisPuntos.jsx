@@ -208,7 +208,7 @@ export default function MisPuntos({
           </span>
           <div>
             <p className="cp-etiqueta">Tus puntos</p>
-            <p className="cp-numero">{conSaldo ? contados : '—'}</p>
+            <p className={`cp-numero${conSaldo && puntos >= 10000 ? ' cp-numero-largo' : ''}`}>{conSaldo ? Number(contados || 0).toLocaleString('es-AR') : '—'}</p>
           </div>
         </div>
         <p className="cp-pesos">{conSaldo ? `= ${pesos(consultado.pesos)} para usar` : 'Ingresá tu celular'}</p>
