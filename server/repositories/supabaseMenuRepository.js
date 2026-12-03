@@ -31,6 +31,8 @@ let productosDeLaVitrina = { at: 0, datos: null }
 // La configuracion de capta.ar que se edita desde el panel (tabla capta_vitrina_config), un minuto en
 // memoria. Si la base no responde se sigue con la ultima conocida (o con lo de fabrica).
 let configDeLaVitrina = { at: 0, valor: null }
+// Los productos que el admin fijo en "Explora" (capta_ajustes 'vitrina_destacados'), un minuto.
+let destacadosDeLaVitrina = { at: 0, valor: null }
 
 /**
  * Cuanto tarda cada local de verdad (lo mide el dashboard con las entregas de
@@ -600,6 +602,19 @@ export class SupabaseMenuRepository {
     return configDeLaVitrina.valor
   }
 
+  /** Los productos que eligio el admin para "Explora" (capta_ajustes 'vitrina_destacados'), un minuto en memoria. */
+  async cargarDestacadosVitrina() {
+    if (destacadosDeLaVitrina.valor && Date.now() - destacadosDeLaVitrina.at < 60 * 1000) return destacadosDeLaVitrina.valor
+    try {
+      const filas = await this.request('/capta_ajustes?clave=eq.vitrina_destacados&select=valor')
+      const ids = filas?.[0]?.valor?.productos
+      destacadosDeLaVitrina = { at: Date.now(), valor: Array.isArray(ids) ? ids.map(String).slice(0, 30) : [] }
+    } catch {
+      destacadosDeLaVitrina = { at: Date.now() - 50 * 1000, valor: destacadosDeLaVitrina.valor ?? [] }
+    }
+    return destacadosDeLaVitrina.valor
+  }
+
   async listarVitrinaCapta() {
     // Antes de armar la lista: los nombres de las categorias salen de la configuracion.
     const config = await this.cargarConfigVitrina()
@@ -845,11 +860,24 @@ export class SupabaseMenuRepository {
       (a, b) =>
         Number(localPorId.get(b).abierto) - Number(localPorId.get(a).abierto) || mezcla(dia + a) - mezcla(dia + b),
     )
-    const elegidos = []
-    for (let ronda = 0; elegidos.length < limite && ronda < 3; ronda++) {
+    // Los que eligio el admin (Capta Delivery > Destacados), en su orden. Si alcanzan para la
+    // seccion (3) salen solo ellos; si no, se completan con los automaticos para que no desaparezca.
+    const fijos = []
+    const idsDelAdmin = await this.cargarDestacadosVitrina()
+    if (idsDelAdmin.length) {
+      const porId = new Map(candidatos.map((p) => [String(p.id), p]))
+      for (const id of idsDelAdmin) {
+        const p = porId.get(id)
+        if (p) fijos.push(p)
+      }
+    }
+    if (fijos.length >= 3) limite = Math.max(limite, fijos.length)
+    const elegidos = [...fijos]
+    const yaEstan = new Set(fijos.map((p) => p.id))
+    for (let ronda = 0; fijos.length < 3 && elegidos.length < limite && ronda < 3; ronda++) {
       for (const id of locales) {
         const p = porLocal.get(id)[ronda]
-        if (!p) continue
+        if (!p || yaEstan.has(p.id)) continue
         if (ronda === 2 && p.destacado !== true) continue
         elegidos.push(p)
         if (elegidos.length >= limite) break
