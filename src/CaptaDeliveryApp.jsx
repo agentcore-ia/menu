@@ -2108,8 +2108,6 @@ export default function CaptaDeliveryApp() {
         ) : null}
 
         <p className="cd-pie">
-          Los pedidos los toma cada local en su menú. Los reparte Capta Delivery.
-          <br />
           <a href="/privacidad">Privacidad</a> · <a href="/eliminar-datos">Eliminar mis datos</a>
         </p>
       </main>
