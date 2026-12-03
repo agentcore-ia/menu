@@ -18,6 +18,18 @@ function linkDeSeguimiento(href) {
   }
 }
 
+/**
+ * Lo que tapa la barra de abajo: desde su borde de arriba hasta el fondo de la pantalla. Solo si esta
+ * abajo de todo (en la computadora es "sticky" y con poco contenido queda a mitad de pantalla: ahi el
+ * seguimiento ocupa todo).
+ */
+function espacioDeLaBarra(barra) {
+  if (!barra) return 0
+  const caja = barra.getBoundingClientRect()
+  if (caja.height === 0 || caja.bottom < window.innerHeight - 40) return 0
+  return Math.max(0, Math.round(window.innerHeight - caja.top))
+}
+
 export function VisorSeguimiento() {
   const [url, setUrl] = useState(null)
   // Lo que ocupa la barra de abajo (desde su borde de arriba hasta el fondo de la pantalla): el seguimiento
@@ -40,7 +52,7 @@ export function VisorSeguimiento() {
         // sin historial: se cierra igual con el boton
       }
       const barra = document.querySelector('.cd-barra-inferior')
-      setAltoBarra(barra ? Math.max(0, Math.round(window.innerHeight - barra.getBoundingClientRect().top)) : 0)
+      setAltoBarra(espacioDeLaBarra(barra))
       setUrl(destino)
     }
     document.addEventListener('click', alTocar)
@@ -63,7 +75,7 @@ export function VisorSeguimiento() {
     // La barra se dibuja en el mismo render: se mide en el cuadro siguiente.
     const cuadro = window.requestAnimationFrame(() => {
       const barra = document.querySelector('.cd-barra-inferior')
-      setAltoBarra(barra ? Math.max(0, Math.round(window.innerHeight - barra.getBoundingClientRect().top)) : 0)
+      setAltoBarra(espacioDeLaBarra(barra))
       setUrl(`https://${HOST_SEGUIMIENTO}/seguimiento/${codigo}`)
     })
     return () => window.cancelAnimationFrame(cuadro)
