@@ -296,7 +296,7 @@ export default function MisPuntos({
             <Icono nombre="suma" />
           </span>
           <strong>Sumá</strong>
-          <small>{config ? `1 punto cada ${pesos(config.pesosPorPunto)}` : 'puntos'}</small>
+          <small>{config ? `${String(config.porcentajeDevolucion ?? '').replace('.', ',')}% de cada pedido` : 'puntos'}</small>
           <i className="cp-flecha">
             <Icono nombre="mas" tamano={18} />
           </i>

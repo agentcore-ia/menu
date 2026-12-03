@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  canjeElegido, canjePosible, configDePuntos, enPesos, loQueGanaCapta, porQueNoEntraTodo,
+  canjeElegido, canjePosible, configDePuntos, enPesos, porQueNoEntraTodo,
 } from './puntosCapta.js'
 
 const config = (extra = {}) =>
@@ -18,16 +18,17 @@ test('la config entra en las dos formas de escribirla', () => {
   assert.equal(configDePuntos(null).activo, false)
 })
 
-test('Capta nunca pone mas de lo que gana en ese pedido', () => {
-  assert.equal(loQueGanaCapta(10000, 2700), 3200)
-
+test('el tope por pedido es el del admin, no lo que gana Capta en ese pedido', () => {
   const r = canjePosible({ puntos: 5000, comida: 10000, envio: 2700 }, config())
   assert.equal(r.pesos, 3000, 'manda el tope por pedido')
   assert.equal(r.motivo, 'tope_pedido')
+  const nueve = canjePosible({ puntos: 5000, comida: 10000, envio: 2700 }, config({ tope_por_pedido: 9000 }))
+  assert.equal(nueve.pesos, 9000)
+})
 
-  const sinTope = canjePosible({ puntos: 5000, comida: 10000, envio: 2700 }, config({ tope_por_pedido: 0 }))
-  assert.equal(sinTope.pesos, 3200)
-  assert.equal(sinTope.motivo, 'tope_capta')
+test('el porcentaje de devolucion: 7,5% y, sin el dato, el de la config vieja', () => {
+  assert.equal(configDePuntos({ porcentaje_devolucion: 7.5, valor_del_punto: 1 }).porcentajeDevolucion, 7.5)
+  assert.equal(configDePuntos({ pesos_por_punto: 100, valor_del_punto: 2 }).porcentajeDevolucion, 2)
 })
 
 test('hace falta el minimo y el programa prendido', () => {
@@ -37,7 +38,7 @@ test('hace falta el minimo y el programa prendido', () => {
 })
 
 test('el canje va en puntos enteros y no se lleva la comida gratis', () => {
-  const r = canjePosible({ puntos: 301, comida: 6000, envio: 1200 }, config({ tope_por_pedido: 0 }))
+  const r = canjePosible({ puntos: 301, comida: 6000, envio: 1200 }, config({ tope_por_pedido: 1502 }))
   assert.equal(r.pesos, 1500)
   assert.equal(r.puntos, 300)
 

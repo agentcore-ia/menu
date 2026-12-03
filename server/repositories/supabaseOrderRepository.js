@@ -1829,6 +1829,7 @@ export class SupabaseOrderRepository {
       config: {
         activo: config.activo,
         pesosPorPunto: config.pesosPorPunto,
+        porcentajeDevolucion: config.porcentajeDevolucion,
         valorDelPunto: config.valorDelPunto,
         minimoParaCanjear: config.minimoParaCanjear,
         topePorPedido: config.topePorPedido,

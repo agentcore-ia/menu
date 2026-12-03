@@ -17,6 +17,7 @@ export const TASA_COMISION = 0.05
 export const CONFIG_POR_DEFECTO = {
   activo: false,
   pesosPorPunto: 100,
+  porcentajeDevolucion: 2,
   valorDelPunto: 2,
   minimoParaCanjear: 250,
   topePorPedido: 3000,
@@ -39,10 +40,17 @@ export function configDePuntos(cruda) {
     return valor === undefined ? porDefecto : valor
   }
 
+  const pesosPorPunto = Math.max(1, Math.round(num(tomar('pesosPorPunto', 'pesos_por_punto'), CONFIG_POR_DEFECTO.pesosPorPunto)))
+  const valorDelPunto = Math.max(1, Math.round(num(tomar('valorDelPunto', 'valor_del_punto'), CONFIG_POR_DEFECTO.valorDelPunto)))
+  // Lo que se devuelve en puntos (% de la comida). Sin el dato (config vieja) sale de "1 punto cada $X".
+  const pct = num(tomar('porcentajeDevolucion', 'porcentaje_devolucion'), NaN)
   return {
     activo: tomar('activo', 'activo', false) === true,
-    pesosPorPunto: Math.max(1, Math.round(num(tomar('pesosPorPunto', 'pesos_por_punto'), CONFIG_POR_DEFECTO.pesosPorPunto))),
-    valorDelPunto: Math.max(1, Math.round(num(tomar('valorDelPunto', 'valor_del_punto'), CONFIG_POR_DEFECTO.valorDelPunto))),
+    pesosPorPunto,
+    porcentajeDevolucion: Number.isFinite(pct) && pct >= 0 && pct <= 50
+      ? Math.round(pct * 100) / 100
+      : Math.round((valorDelPunto / pesosPorPunto) * 10000) / 100,
+    valorDelPunto,
     minimoParaCanjear: Math.max(0, Math.round(num(tomar('minimoParaCanjear', 'minimo_para_canjear'), CONFIG_POR_DEFECTO.minimoParaCanjear))),
     topePorPedido: Math.max(0, Math.round(num(tomar('topePorPedido', 'tope_por_pedido'), CONFIG_POR_DEFECTO.topePorPedido))),
   }
@@ -70,16 +78,18 @@ export function canjePosible({ puntos, comida, envio }, config) {
   if (tiene < c.minimoParaCanjear) return { pesos: 0, puntos: 0, motivo: 'sin_minimo' }
 
   const porPuntos = tiene * c.valorDelPunto
-  const porCapta = loQueGanaCapta(plata, flete)
   const porConfig = c.topePorPedido > 0 ? c.topePorPedido : Number.POSITIVE_INFINITY
-  const tope = Math.min(porPuntos, porCapta, porConfig, plata)
-  if (tope <= 0) return { pesos: 0, puntos: 0, motivo: porCapta <= 0 ? 'tope_capta' : 'tope_pedido' }
+  // El tope es el del admin (3/12/2026: $9.000), no lo que gana Capta en ESE pedido: los puntos
+  // salen de la ganancia de pedidos anteriores. Gemelo de lib/puntosCaptaReglas.ts.
+  const tope = Math.min(porPuntos, porConfig, plata)
+  void flete
+  if (tope <= 0) return { pesos: 0, puntos: 0, motivo: 'tope_pedido' }
 
   const puntosUsados = Math.floor(tope / c.valorDelPunto)
   const pesos = puntosUsados * c.valorDelPunto
   if (pesos <= 0) return { pesos: 0, puntos: 0, motivo: 'tope_pedido' }
 
-  const motivo = pesos >= porPuntos ? '' : porCapta <= porConfig ? 'tope_capta' : 'tope_pedido'
+  const motivo = pesos >= porPuntos ? '' : 'tope_pedido'
   return { pesos, puntos: puntosUsados, motivo }
 }
 
@@ -183,7 +193,8 @@ export function canjeConRegalos({ puntos, regalos = [], local = [], items = [], 
   const tiene = Math.max(0, Math.floor(num(puntos)))
   let comun = { puntos: 0, pesos: 0 }
   if (c.activo && tiene > 0 && tiene >= c.minimoParaCanjear) {
-    const tope = Math.min(tiene * v, quedaComida, quedaCapta, c.topePorPedido > 0 ? c.topePorPedido : Number.POSITIVE_INFINITY)
+    // El saldo comun no se limita por lo que gana Capta en este pedido (igual que canjePosible).
+    const tope = Math.min(tiene * v, quedaComida, c.topePorPedido > 0 ? c.topePorPedido : Number.POSITIVE_INFINITY)
     const cuantos = Math.max(0, Math.floor(tope / v))
     comun = { puntos: cuantos, pesos: cuantos * v }
   }
