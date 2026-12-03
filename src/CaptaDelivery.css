@@ -3742,3 +3742,26 @@ body {
 .cd-sumate-listo .cd-sumate-enviar {
   width: 100%;
 }
+
+/* Producto de "Explora" de un comercio cerrado: aviso y, si se puede, programar. */
+.cd-aviso-cerrado {
+  display: grid;
+  gap: 10px;
+}
+
+.cd-aviso-cerrado img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 14px;
+}
+
+.cd-aviso-cerrado .cd-hoja-texto {
+  margin: 2px 0 4px;
+}
+
+.cd-aviso-cerrado-boton {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}

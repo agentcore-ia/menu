@@ -11,6 +11,7 @@
 
 import MisPuntos from './MisPuntos.jsx'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   aplicarConfigVitrina,
   bannersVitrina,
@@ -422,12 +423,21 @@ function Explora({ ciudad }) {
 
 function ProductoExplora({ p }) {
   const [sinFoto, setSinFoto] = useState(false)
+  const [avisoCerrado, setAvisoCerrado] = useState(false)
   if (sinFoto) return null
   const local = p.local
+  const href = `/${encodeURIComponent(local.slug)}?vitrina=1&producto=${encodeURIComponent(p.id)}`
   return (
+    <>
     <a
       className={`cd-explora-card ${local.abierto ? '' : 'cd-explora-cerrado'}`}
-      href={`/${encodeURIComponent(local.slug)}?vitrina=1&producto=${encodeURIComponent(p.id)}`}
+      href={href}
+      onClick={(evento) => {
+        // Cerrado: primero se avisa, y si toma pedidos para mas tarde se ofrece programar.
+        if (local.abierto) return
+        evento.preventDefault()
+        setAvisoCerrado(true)
+      }}
     >
       <span className="cd-explora-foto">
         <img src={p.foto} alt="" loading="lazy" onError={() => setSinFoto(true)} />
@@ -442,6 +452,29 @@ function ProductoExplora({ p }) {
         </span>
       </span>
     </a>
+    {avisoCerrado ? createPortal(
+      <Hoja titulo={`${local.nombre} está cerrado`} onCerrar={() => setAvisoCerrado(false)}>
+        <div className="cd-aviso-cerrado">
+          <img src={p.foto} alt="" />
+          <p className="cd-hoja-texto">
+            {local.programable
+              ? `Ahora no está atendiendo, pero podés dejar tu pedido de ${p.nombre} programado para cuando abra.`
+              : `Ahora no está atendiendo y no toma pedidos para más tarde.${local.proximaApertura ? ` ${local.proximaApertura}.` : ''}`}
+          </p>
+          {local.programable ? (
+            <a className="cd-sumate-enviar cd-aviso-cerrado-boton" href={href}>
+              Quiero programar mi pedido para después
+            </a>
+          ) : (
+            <button type="button" className="cd-sumate-enviar" onClick={() => setAvisoCerrado(false)}>
+              Entendido
+            </button>
+          )}
+        </div>
+      </Hoja>,
+      document.body,
+    ) : null}
+    </>
   )
 }
 
