@@ -2,6 +2,28 @@ import './App.css'
 import AdminApp from './AdminApp.jsx'
 import MenuApp from './MenuApp.jsx'
 import VolverAVitrina from './VolverAVitrina.jsx'
+import { esDominioDeLaApp, MENSAJE_APP_SIN_LANZAR } from '../shared/appCapta.js'
+import { vinoDeLaVitrina } from './vitrinaDelCliente.js'
+import { useAppSinPedidos } from './estadoDeLaApp.js'
+import './prelanzamiento-capta.css'
+
+function MenuConAccesoCapta() {
+  const sinPedidos = useAppSinPedidos(esDominioDeLaApp(window.location.hostname) || vinoDeLaVitrina())
+  if (sinPedidos) {
+    return (
+      <main className="capta-prelanzamiento">
+        <section className="capta-prelanzamiento-card" aria-labelledby="apertura-capta">
+          <img src="/capta/marca/mascota-v2.webp" alt="Capta" width="96" height="96" />
+          <p className="capta-prelanzamiento-etiqueta">Falta muy poco</p>
+          <h1 id="apertura-capta">Tu próximo pedido llega el viernes 11</h1>
+          <p>{MENSAJE_APP_SIN_LANZAR}</p>
+          <a href="/pedi">Volver a Capta</a>
+        </section>
+      </main>
+    )
+  }
+  return <><MenuApp /><VolverAVitrina /></>
+}
 
 function isAdminRoute() {
   const [firstSegment] = window.location.pathname.split('/').filter(Boolean)
@@ -13,11 +35,5 @@ export default function App() {
     return <AdminApp />
   }
 
-  return (
-    <>
-      <MenuApp />
-      {/* Solo aparece si el cliente llego desde la vitrina de Capta Delivery. */}
-      <VolverAVitrina />
-    </>
-  )
+  return <MenuConAccesoCapta />
 }

@@ -1,0 +1,26 @@
+.capta-prelanzamiento {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #fbf6ef;
+  color: #211a15;
+  font-family: system-ui, sans-serif;
+}
+.capta-prelanzamiento-card {
+  width: 100%;
+  max-width: 460px;
+  box-sizing: border-box;
+  padding: 36px 24px;
+  text-align: center;
+  background: white;
+  border: 1px solid #f3e3d4;
+  border-radius: 28px;
+  box-shadow: 0 12px 40px #8c4d1610;
+}
+.capta-prelanzamiento-card img { object-fit: contain; }
+.capta-prelanzamiento-card h1 { margin: 12px 0; font-size: clamp(26px, 6vw, 34px); line-height: 1.15; letter-spacing: -1px; }
+.capta-prelanzamiento-card p { color: #76695e; line-height: 1.6; }
+.capta-prelanzamiento-card .capta-prelanzamiento-etiqueta { margin: 16px 0 0; color: #c74606; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; }
+.capta-prelanzamiento-card a { display: inline-block; margin-top: 12px; padding: 14px 24px; border-radius: 16px; background: #e94b05; color: white; font-weight: 750; text-decoration: none; }
+.capta-prelanzamiento-card a:focus-visible { outline: 3px solid #211a15; outline-offset: 4px; }

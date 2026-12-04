@@ -1,13 +1,29 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { appHabilitada, esDominioDeLaApp, esPedidoDeLaApp } from './appCapta.js'
+import { APERTURA_PEDIDOS_CAPTA, appEnPrelanzamiento, appHabilitada, esDominioDeLaApp, esPedidoDeLaApp } from './appCapta.js'
 import { SupabaseOrderRepository } from '../server/repositories/supabaseOrderRepository.js'
 
 test('solo un habilitado: true explicito abre los pedidos', () => {
   for (const v of [undefined, null, {}, { habilitado: false }, { habilitado: 'true' }, { habilitado: 1 }]) {
-    assert.equal(appHabilitada(v), false, JSON.stringify(v))
+    assert.equal(appHabilitada(v, APERTURA_PEDIDOS_CAPTA), false, JSON.stringify(v))
   }
-  assert.equal(appHabilitada({ habilitado: true }), true)
+  assert.equal(appHabilitada({ habilitado: true }, APERTURA_PEDIDOS_CAPTA), true)
+})
+
+test('los pedidos se abren el 11 de diciembre a medianoche de Argentina, nunca antes', () => {
+  assert.equal(appEnPrelanzamiento(Date.parse('2026-12-10T23:59:59-03:00')), true)
+  assert.equal(appHabilitada({ habilitado: true }, APERTURA_PEDIDOS_CAPTA - 1), false)
+  assert.equal(appEnPrelanzamiento(APERTURA_PEDIDOS_CAPTA), false)
+  assert.equal(appHabilitada({ habilitado: true }, APERTURA_PEDIDOS_CAPTA), true)
+  assert.equal(appHabilitada({ habilitado: false }, APERTURA_PEDIDOS_CAPTA), false)
+})
+
+test('el servidor bloquea incluso con la app habilitada antes del lanzamiento', async (t) => {
+  t.mock.method(Date, 'now', () => APERTURA_PEDIDOS_CAPTA - 1)
+  const repo = repositorio([{ valor: { habilitado: true } }])
+  assert.equal(await repo.appTomaPedidos(), false)
+  await assert.rejects(() => repo.createOrder('dolce', { hostDelPedido: 'capta.ar' }),
+    (e) => e.code === 'ORDER_TAKING_PAUSED' && /viernes 11/.test(e.message))
 })
 
 test('las direcciones de la app, sin confundirlas con las de los locales', () => {
@@ -42,7 +58,8 @@ function repositorio(filas) {
   return repo
 }
 
-test('el servidor: sin fila, con la fila apagada o sin base, la app esta cerrada', async () => {
+test('el servidor: sin fila, con la fila apagada o sin base, la app esta cerrada', async (t) => {
+  t.mock.method(Date, 'now', () => APERTURA_PEDIDOS_CAPTA)
   assert.equal(await repositorio([]).appTomaPedidos(), false)
   assert.equal(await repositorio([{ valor: { habilitado: false } }]).appTomaPedidos(), false)
   assert.equal(await repositorio(new Error('sin base')).appTomaPedidos(), false)
@@ -53,18 +70,19 @@ test('el servidor rechaza el pedido de la app mientras este cerrada', async () =
   for (const payload of [{ desdeVitrina: true }, { hostDelPedido: 'capta.ar' }]) {
     await assert.rejects(
       () => repositorio([]).createOrder('dolce', payload),
-      (e) => e.code === 'ORDER_TAKING_PAUSED' && e.statusCode === 409 && e.ordering.paused === true && /Muy pronto/.test(e.message),
+      (e) => e.code === 'ORDER_TAKING_PAUSED' && e.statusCode === 409 && e.ordering.paused === true && /viernes 11/.test(e.message),
     )
   }
 })
 
-test('el servidor no frena el menu propio del local ni la app ya habilitada', async () => {
+test('el servidor no frena el menu propio del local ni la app ya habilitada', async (t) => {
+  t.mock.method(Date, 'now', () => APERTURA_PEDIDOS_CAPTA)
   // Pasan el control y siguen hasta las validaciones de siempre: lo que falle despues no es el corte.
   const pasa = async (repo, payload) => {
     try {
       await repo.createOrder('dolce', payload)
     } catch (e) {
-      assert.doesNotMatch(String(e.message), /Muy pronto/)
+      assert.doesNotMatch(String(e.message), /viernes 11/)
     }
   }
   const delLocal = repositorio([])

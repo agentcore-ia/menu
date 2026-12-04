@@ -1809,7 +1809,16 @@ export default function CaptaDeliveryApp() {
             : 'Todos los locales'
 
   return (
-    <div className="cd-app">
+    <div className="cd-app" onClickCapture={(evento) => {
+      if (!sinPedidos) return
+      const enlace = evento.target.closest?.('a[href]')
+      if (!enlace) return
+      const destino = new URL(enlace.href, window.location.href)
+      if (destino.searchParams.get('vitrina') !== '1') return
+      evento.preventDefault()
+      evento.stopPropagation()
+      setHoja('lanzamiento')
+    }}>
       <header className="cd-cabecera">
         <a className="cd-marca" href="/pedi" aria-label="Capta Delivery">
           <img className="cd-marca-logo" src="/capta/marca/mascota-v2.webp" alt="" width="56" height="56" />
@@ -1860,8 +1869,7 @@ export default function CaptaDeliveryApp() {
         {sinPedidos ? (
           <div className="cd-aviso cd-aviso-pronto" role="status">
             <p>
-              <strong>¡Muy pronto!</strong> Todavía no estamos tomando pedidos. Ya podés mirar los comercios y sus
-              productos.
+              <strong>Pedidos desde el viernes 11 de diciembre.</strong> Ya podés conocer Capta y registrarte para acceder a beneficios exclusivos.
             </p>
           </div>
         ) : null}
@@ -2186,6 +2194,13 @@ export default function CaptaDeliveryApp() {
               )
             })}
           </ul>
+        </Hoja>
+      ) : null}
+
+      {hoja === 'lanzamiento' ? (
+        <Hoja titulo="Pedidos desde el viernes 11" onCerrar={() => setHoja(null)}>
+          <p className="cd-hoja-texto">{MENSAJE_APP_SIN_LANZAR}</p>
+          <button type="button" className="cd-boton-chico" onClick={() => { setHoja(null); irA('perfil') }}>Ir a mi cuenta</button>
         </Hoja>
       ) : null}
 
