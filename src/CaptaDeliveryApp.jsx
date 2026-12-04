@@ -296,7 +296,7 @@ function BeneficiosParaVos({ cupones, locales, elegido, onElegir }) {
   if (!lista.length) return null
 
   return (
-    <section className="cd-tira" aria-labelledby="cd-beneficios-titulo">
+    <section className="cd-tira cd-beneficios" aria-labelledby="cd-beneficios-titulo">
       <div className="cd-titulo-seccion">
         <h2 id="cd-beneficios-titulo">Beneficios para vos</h2>
       </div>
@@ -327,7 +327,7 @@ function BeneficiosParaVos({ cupones, locales, elegido, onElegir }) {
               <span className="cd-cupon-cuerpo">
                 {comercios.length ? (
                   <span className="cd-cupon-comercios">
-                    <span className="cd-cupon-alcance">{comercios.length === 1 ? 'Exclusivo en' : 'Válido en'}</span>
+                    <span className="cd-cupon-alcance">{comercios.length === 1 ? 'Solo en' : 'Válido en'}</span>
                     {comercios.map((local) => (
                       <span className="cd-cupon-comercio" key={local.slug}>
                         <MiniLogo local={local} />
@@ -337,9 +337,6 @@ function BeneficiosParaVos({ cupones, locales, elegido, onElegir }) {
                   </span>
                 ) : null}
                 <span className="cd-cupon-texto">
-                  <span className="cd-cupon-tag">
-                    {c.propio ? 'Tu beneficio' : c.tipo === 'envio_gratis' ? 'Envío' : c.tipo === 'producto' ? 'Regalo' : 'Descuento'}
-                  </span>
                   <strong>{beneficio}</strong>
                   {subtitulo ? <small>{subtitulo}</small> : null}
                 </span>

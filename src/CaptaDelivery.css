@@ -2748,6 +2748,9 @@ body {
 
 /* ---------- beneficios ---------- */
 
+.cd-contenido > .cd-beneficios { margin-top: 16px; }
+.cd-beneficios .cd-titulo-seccion { margin-bottom: 7px; }
+
 .cd-cupon {
   --cd-cupon-color: var(--cd-marca, #f2581b);
   --cd-cupon-tinta: color-mix(in srgb, var(--cd-cupon-color) 36%, #211b17);
@@ -2777,28 +2780,18 @@ body {
 .cd-cupon-cuerpo {
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) 62px;
+  grid-template-columns: minmax(0, 1fr) 38px;
   align-content: start;
-  gap: 9px 12px;
-  padding: 14px 14px 12px;
-}
-
-.cd-cupon-tag {
-  color: var(--cd-cupon-tinta);
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 1.2;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
+  gap: 6px 10px;
+  padding: 10px 12px;
 }
 
 .cd-cupon-comercios {
   grid-column: 1 / -1;
-  display: grid;
-  gap: 7px;
-  padding-bottom: 10px;
-  margin-bottom: 2px;
-  border-bottom: 1px solid var(--cd-cupon-borde);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
 }
 
 .cd-cupon-alcance {
@@ -2811,21 +2804,21 @@ body {
 .cd-cupon-comercio {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 6px;
   min-width: 0;
   color: var(--cd-tinta);
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
 .cd-cupon-comercio .cd-mini-logo {
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
   border: 1px solid var(--cd-cupon-borde);
-  border-radius: 9px;
+  border-radius: 7px;
   font-size: 14px;
 }
 
@@ -2837,27 +2830,27 @@ body {
 .cd-cupon-icono {
   display: grid;
   align-self: start;
-  height: 62px;
+  height: 38px;
   place-items: center;
-  border-radius: 15px;
+  border-radius: 11px;
   background-color: color-mix(in srgb, var(--cd-cupon-color) 82%, #211b17);
   color: #fff;
 }
 
 .cd-cupon-icono .cd-icono {
-  font-size: 31px;
+  font-size: 22px;
 }
 
 .cd-cupon-texto {
   display: grid;
   min-width: 0;
   align-content: start;
-  gap: 4px;
+  gap: 3px;
   overflow-wrap: anywhere;
 }
 
 .cd-cupon-texto strong {
-  font-size: clamp(19px, 5.65vw, 25px);
+  font-size: 20px;
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.04em;
@@ -2891,8 +2884,8 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 49px;
-  padding: 8px 11px 8px 14px;
+  min-height: 36px;
+  padding: 5px 8px 5px 12px;
   border-top: 1px dashed var(--cd-cupon-borde);
   background: #fdfbf8;
 }
@@ -2901,7 +2894,7 @@ body {
   min-width: 0;
   overflow: hidden;
   color: var(--cd-tinta);
-  font: 750 12px / 1.2 ui-monospace, monospace;
+  font: 750 11px / 1.2 ui-monospace, monospace;
   letter-spacing: 0.025em;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2912,7 +2905,7 @@ body {
   flex: none;
   align-items: center;
   gap: 5px;
-  padding: 8px 9px;
+  padding: 6px 8px;
   border-radius: 9px;
   background: #29211b;
   color: #fff;
@@ -2927,7 +2920,7 @@ body {
 
 .cd-cupon-accion .cd-icono { font-size: 14px; }
 .cd-cupon[aria-pressed="true"] { border-color: var(--cd-cupon-color); }
-.cd-cupon-texto small { color: var(--cd-cupon-tinta); font-size: 13px; }
+.cd-cupon-texto small { color: var(--cd-cupon-tinta); font-size: 12px; }
 
 .cd-accesos {
   display: flex;
