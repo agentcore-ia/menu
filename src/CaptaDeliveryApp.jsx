@@ -43,6 +43,7 @@ import { tokenDeAvisos } from './avisosApp.js'
 import { capturarInvitacion, tomarRegalo } from './invitacionCapta.js'
 import { RegaloInvitacion } from './RegaloInvitacion.jsx'
 import { Rueda, RuletaCapta } from './RuletaCapta.jsx'
+import { borrarGiroSinCuenta, leerGiroSinCuenta } from '../shared/ruletaSinRegistro.js'
 import { InvitacionRegistro } from './InvitacionRegistro.jsx'
 import { ESPERA_MS, guardarCierreInvitacion, leerCierreInvitacion, puedeInvitar } from '../shared/invitarRegistro.js'
 import { leerVueltaDeRed } from '../shared/ingresoRedes.js'
@@ -1485,6 +1486,10 @@ export default function CaptaDeliveryApp() {
   // vidrieraRuleta: lo que se puede ganar; null mientras se pregunta (no se invita antes de saberlo).
   const [vidrieraRuleta, setVidrieraRuleta] = useState(null)
   const [invitarRegistro, setInvitarRegistro] = useState(false)
+  const [giroSinCuenta, setGiroSinCuenta] = useState(() => leerGiroSinCuenta(almacenDelNavegador()))
+  const [errorCanjeRuleta, setErrorCanjeRuleta] = useState('')
+  const [reintentoCanjeRuleta, setReintentoCanjeRuleta] = useState(0)
+  const canjeRuletaEnCurso = useRef(null)
   const invitoYa = useRef(false)
   // Si vuelve de "Continuar con Google/Facebook" ya esta entrando: no se lo invita encima.
   const [volvioDeUnaRed] = useState(() => Boolean(leerVueltaDeRed(window.location.hash)))
@@ -1545,6 +1550,30 @@ export default function CaptaDeliveryApp() {
   const [avisoCupon, setAvisoCupon] = useState('')
   // Sube cuando gana algo en la ruleta: hay que volver a pedir sus cupones.
   const [vueltaRuleta, setVueltaRuleta] = useState(0)
+  useEffect(() => {
+    if (!giroSinCuenta?.vale || !sesion?.token) return undefined
+    let vivo = true
+    // StrictMode y los renders de la cuenta comparten el mismo intento: no se canjea dos veces.
+    const clave = `${sesion.token}:${giroSinCuenta.vale}:${reintentoCanjeRuleta}`
+    if (canjeRuletaEnCurso.current?.clave !== clave) {
+      canjeRuletaEnCurso.current = {
+        clave,
+        promesa: pedirCuenta('POST', { accion: 'canjear_vale', valeRuleta: giroSinCuenta.vale }, sesion.token),
+      }
+    }
+    canjeRuletaEnCurso.current.promesa.then((datos) => {
+      if (!vivo) return
+      if (!datos?.ok) throw new Error(datos?.motivo || 'No pudimos guardar tu premio. Probá de nuevo.')
+      borrarGiroSinCuenta(almacenDelNavegador())
+      setGiroSinCuenta(null)
+      setErrorCanjeRuleta('')
+      setVueltaRuleta((v) => v + 1)
+      setAvisoCupon('¡Tu premio ya está guardado en tu cuenta!')
+    }).catch((error) => {
+      if (vivo) setErrorCanjeRuleta(error.message)
+    })
+    return () => { vivo = false }
+  }, [giroSinCuenta?.vale, sesion?.token, reintentoCanjeRuleta])
   useEffect(() => {
     if (!avisoCupon) return undefined
     const t = setTimeout(() => setAvisoCupon(''), 3200)
@@ -1893,6 +1922,12 @@ export default function CaptaDeliveryApp() {
       ) : null}
 
       <main className="cd-contenido">
+        {giroSinCuenta?.vale && sesion?.token ? (
+          <div className="cd-aviso" role={errorCanjeRuleta ? 'alert' : 'status'}>
+            <p>{errorCanjeRuleta || 'Estamos guardando el premio de tu ruleta en tu cuenta…'}</p>
+            {errorCanjeRuleta ? <button type="button" onClick={() => setReintentoCanjeRuleta((v) => v + 1)}>Reintentar guardar mi premio</button> : null}
+          </div>
+        ) : null}
         {error ? (
           <div className="cd-aviso">
             <p>{error}</p>
@@ -1960,12 +1995,12 @@ export default function CaptaDeliveryApp() {
               </div>
             ) : null}
 
-            {!sesion?.token && !ofertaDeInvitacion && vidrieraRuleta?.activa && vidrieraRuleta.gajos?.length > 1 ? (
+            {!sesion?.token && !ofertaDeInvitacion && (giroSinCuenta || (vidrieraRuleta?.activa && vidrieraRuleta.gajos?.length > 1)) ? (
               <button type="button" className="cd-giro-regalo" onClick={() => setInvitarRegistro(true)}>
-                <Rueda gajos={vidrieraRuleta.gajos} tranquila />
+                <Rueda gajos={giroSinCuenta?.gajos || vidrieraRuleta.gajos} tranquila />
                 <span className="cd-giro-regalo-textos">
-                  <strong>Tenés un giro de regalo</strong>
-                  <small>Creá tu cuenta y girá la ruleta de bienvenida.</small>
+                  <strong>{giroSinCuenta?.premio ? 'Tu premio te está esperando' : 'Registrate y girá la ruleta'}</strong>
+                  <small>{giroSinCuenta?.premio ? 'Verificá tu número para usarlo.' : 'Jugá al registrarte. Verificá tu número después para usar el premio.'}</small>
                 </span>
                 <span className="cd-giro-regalo-flecha">
                   <Icono nombre="arrow_forward" />
@@ -2143,11 +2178,11 @@ export default function CaptaDeliveryApp() {
       <VisorSeguimiento />
 
       {/* La ruleta de bienvenida: despues del regalo de la invitacion, si lo hay. */}
-      <RuletaCapta token={sesion?.token} activa={!regalo} onGano={() => setVueltaRuleta((v) => v + 1)} />
+      {!giroSinCuenta ? <RuletaCapta token={sesion?.token} activa={!regalo} onGano={() => setVueltaRuleta((v) => v + 1)} /> : null}
 
       {/* Para quien entra sin cuenta: al crearla se cierra y aparece la ruleta de arriba para girar. */}
       {invitarRegistro && !sesion?.token ? (
-        <InvitacionRegistro vidriera={vidrieraRuleta} onAhoraNo={cerrarInvitacion} onEntro={entroConCuenta} />
+        <InvitacionRegistro vidriera={vidrieraRuleta} giroPendiente={giroSinCuenta} onGiro={setGiroSinCuenta} onAhoraNo={cerrarInvitacion} onEntro={entroConCuenta} />
       ) : null}
 
       {/* La vuelta de "Continuar con Google / Facebook". */}

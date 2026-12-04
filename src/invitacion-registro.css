@@ -618,3 +618,10 @@
 .cd-giro-regalo .rl-rueda::before {
   display: none;
 }
+.ir-principal:disabled { opacity: 0.7; cursor: wait; }
+.ir-premio-resultado > strong { display: block; margin: 14px 0 8px; color: #df4b09; font-size: 30px; font-weight: 850; line-height: 1.15; }
+.ir-premio-resultado > p { color: #6e5c4c; font-size: 14px; line-height: 1.5; }
+.ir-registro-previo { display: grid; gap: 14px; }
+.ir-registro-previo label { display: grid; gap: 6px; text-align: left; font-size: 13px; font-weight: 700; }
+.ir-registro-previo input { width: 100%; box-sizing: border-box; padding: 13px; border: 1px solid #e8ded4; border-radius: 12px; font: inherit; font-size: 16px; background: #fff; color: #211a15; }
+.ir-registro-previo input:focus-visible { outline: 2px solid #ef601b; outline-offset: 2px; }

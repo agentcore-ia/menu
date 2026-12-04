@@ -1,14 +1,15 @@
-// El popup de capta.ar para quien entra SIN cuenta: "tu regalo de bienvenida te espera".
-//
-// Muestra la ruleta de bienvenida dando vueltas con lo que se puede ganar (si el admin la tiene
-// prendida) y deja crear la cuenta ahi mismo, con el celular y el codigo de WhatsApp. Cuando entra,
-// el popup se cierra y aparece la ruleta de verdad (RuletaCapta.jsx), lista para girar.
-// Si la ruleta esta apagada, invita igual a crear la cuenta por sus beneficios.
+// Registro con nombre y celular -> giro sin verificar -> verificación para habilitar el premio.
+// El vale conserva el resultado; el servidor solo entrega el beneficio a una sesión verificada.
 
 import { useEffect, useRef, useState } from 'react'
 import { Ingresar } from './CuentaCapta.jsx'
 import { Rueda } from './RuletaCapta.jsx'
 import { premiosDeLaRueda } from '../shared/invitarRegistro.js'
+import { almacenDelNavegador } from '../shared/datosDelCliente.js'
+import { guardarGiroSinCuenta, prepararGiroSinCuenta, guardarRegistroRuleta, leerRegistroRuleta } from '../shared/ruletaSinRegistro.js'
+import { celularValido, MENSAJE_CELULAR_INVALIDO, normalizarCelular } from '../shared/celular.js'
+import { anguloParaGajo } from '../shared/ruleta.js'
+import { pedirCuenta } from './sesionCapta.js'
 import './invitacion-registro.css'
 
 function Icono({ nombre }) {
@@ -41,11 +42,76 @@ const VENTAJAS = [
  * `vidriera`: { activa, gajos, diasValidez } de la ruleta, o null si no hay.
  * `onAhoraNo`: cerro sin crear la cuenta. `onEntro(sesion, nueva)`: ya entro.
  */
-export function InvitacionRegistro({ vidriera, onAhoraNo, onEntro }) {
-  const [paso, setPaso] = useState('invitar')
+export function InvitacionRegistro({ vidriera, giroPendiente = null, onGiro, onAhoraNo, onEntro }) {
+  const [registro, setRegistro] = useState(() => leerRegistroRuleta(almacenDelNavegador()))
+  const [paso, setPaso] = useState(() => giroPendiente ? 'resultado' : registro ? 'jugar' : 'invitar')
+  const [nombreRegistro, setNombreRegistro] = useState(registro?.nombre || '')
+  const [celularRegistro, setCelularRegistro] = useState(registro?.telefono || '')
+  const [registrando, setRegistrando] = useState(false)
+  const [codigoYaEnviado, setCodigoYaEnviado] = useState(false)
+  const [giro, setGiro] = useState(giroPendiente)
+  const [fase, setFase] = useState('listo')
+  const [angulo, setAngulo] = useState(() => giroPendiente ? anguloParaGajo(giroPendiente.indice, giroPendiente.gajos.length, 0.5) : 0)
+  const [error, setError] = useState('')
+  const girando = useRef(false)
   const caja = useRef(null)
   const conRuleta = Boolean(vidriera?.activa && vidriera.gajos?.length > 1)
   const premios = conRuleta ? premiosDeLaRueda(vidriera.gajos) : []
+
+  useEffect(() => {
+    if (fase !== 'girando') return undefined
+    const reloj = window.setTimeout(() => { setFase('listo'); setPaso('resultado') }, 5500)
+    return () => window.clearTimeout(reloj)
+  }, [fase])
+
+  const girar = async () => {
+    if (girando.current || giro) return
+    if (!registro) { setPaso('registrar'); return }
+    girando.current = true
+    setFase('pidiendo')
+    setError('')
+    try {
+      const datos = await pedirCuenta('POST', { accion: 'girar_anonimo', telefono: registro.telefono, nombre: registro.nombre })
+      const resultado = prepararGiroSinCuenta(datos)
+      if (!resultado) throw new Error('No pudimos guardar el resultado. Probá de nuevo.')
+      guardarGiroSinCuenta(almacenDelNavegador(), resultado)
+      setGiro(resultado)
+      onGiro?.(resultado)
+      setFase('girando')
+      window.requestAnimationFrame(() => window.requestAnimationFrame(() => setAngulo(anguloParaGajo(resultado.indice, resultado.gajos.length, Math.random()))))
+    } catch (e) {
+      setError(e.message)
+      setFase('listo')
+      girando.current = false
+    }
+  }
+
+  const frenar = () => {
+    if (fase === 'girando') { setFase('listo'); setPaso('resultado') }
+  }
+
+  const registrarParaJugar = async (evento) => {
+    evento.preventDefault()
+    if (registrando) return
+    setError('')
+    if (nombreRegistro.trim().length < 2) { setError('Escribí tu nombre para registrarte.'); return }
+    if (!celularValido(celularRegistro)) { setError(MENSAJE_CELULAR_INVALIDO); return }
+    setRegistrando(true)
+    try {
+      // Se inicia el registro y se envía el código, pero todavía no se exige ingresarlo para jugar.
+      await pedirCuenta('POST', { accion: 'pedir_codigo', telefono: celularRegistro })
+      const datos = { nombre: nombreRegistro.trim().slice(0, 100), telefono: normalizarCelular(celularRegistro), codigoEnviadoAt: Date.now() }
+      guardarRegistroRuleta(almacenDelNavegador(), datos)
+      setRegistro(datos)
+      setPaso('jugar')
+    } catch (e) { setError(e.message) }
+    finally { setRegistrando(false) }
+  }
+
+  const abrirVerificacion = () => {
+    setCodigoYaEnviado(Boolean(registro?.codigoEnviadoAt && Date.now() - registro.codigoEnviadoAt < 180000))
+    setPaso('ingresar')
+  }
 
   // Escape cierra, y la pagina de atras no se mueve mientras esta abierto.
   useEffect(() => {
@@ -119,7 +185,7 @@ export function InvitacionRegistro({ vidriera, onAhoraNo, onEntro }) {
               style={{ left: `${p.x}%`, top: `${p.y}%`, background: p.c, animationDelay: `${p.d}s`, '--giro': `${p.r}deg` }}
             />
           ))}
-          {conRuleta ? <Rueda gajos={vidriera.gajos} tranquila className="ir-rueda" /> : null}
+          {conRuleta ? <Rueda gajos={giro?.gajos || vidriera.gajos} angulo={angulo} onFrenar={frenar} className="ir-rueda" /> : null}
           {/* La mascota con el regalo: con ruleta, abajo a la izquierda señalandola; sin ruleta, sola al medio. */}
           {/* Animada (WebP con transparencia); quieta si el celular pide menos movimiento. */}
           <picture>
@@ -137,10 +203,10 @@ export function InvitacionRegistro({ vidriera, onAhoraNo, onEntro }) {
           {paso === 'invitar' ? (
             <>
               <span className="ir-etiqueta">Lanzamiento Capta · Chivilcoy</span>
-              <h2 id="ir-titulo">{conRuleta ? 'Tu regalo de bienvenida te espera' : 'Sumate a Capta y ganá beneficios'}</h2>
+              <h2 id="ir-titulo">{conRuleta ? 'Registrate y descubrí tu premio' : 'Sumate a Capta y ganá beneficios'}</h2>
               <p className="ir-bajada">
                 {conRuleta
-                  ? 'Creá tu cuenta gratis y girá la ruleta. Podés ganar:'
+                  ? 'Dejanos tu nombre y celular para jugar. Verificás tu número después, para usar el premio.'
                   : 'Creá tu cuenta gratis con tu celular y empezá a aprovecharla en tu próximo pedido.'}
               </p>
 
@@ -169,8 +235,9 @@ export function InvitacionRegistro({ vidriera, onAhoraNo, onEntro }) {
                 ))}
               </ul>
 
-              <button type="button" className="ir-principal" onClick={() => setPaso('ingresar')}>
-                {conRuleta ? 'Crear mi cuenta y girar' : 'Crear mi cuenta'}
+              {error ? <p className="rl-error" role="alert">{error}</p> : null}
+              <button type="button" className="ir-principal" onClick={() => setPaso(conRuleta ? 'registrar' : 'ingresar')}>
+                {conRuleta ? 'Registrarme para jugar' : 'Crear mi cuenta'}
                 <Icono nombre="arrow_forward" />
               </button>
               <button type="button" className="ir-despues" onClick={onAhoraNo}>
@@ -178,20 +245,57 @@ export function InvitacionRegistro({ vidriera, onAhoraNo, onEntro }) {
               </button>
               <p className="ir-letra">
                 <Icono nombre="lock" />
-                Sin contraseñas: entrás con un código por WhatsApp.
-                {conRuleta ? ` Un giro por cuenta nueva; lo que ganes te dura ${vidriera.diasValidez || 7} días.` : ''}
+                {conRuleta ? 'Un beneficio de bienvenida por persona, para cuentas nuevas. La verificación se pide para usar el premio.' : 'Sin contraseñas: entrás con un código por WhatsApp.'}
               </p>
             </>
+          ) : paso === 'registrar' ? (
+            <>
+              <h2 id="ir-titulo">Registrate para jugar</h2>
+              <p className="ir-bajada">Completá tus datos. No necesitás ingresar el código para girar.</p>
+              <form className="ir-registro-previo" onSubmit={registrarParaJugar}>
+                <label>Nombre<input name="nombre" autoComplete="given-name" value={nombreRegistro} maxLength={100} onChange={(e) => setNombreRegistro(e.target.value)} /></label>
+                <label>Celular con característica<input name="telefono" type="tel" autoComplete="tel" placeholder="Ej. 2346 587122" value={celularRegistro} onChange={(e) => setCelularRegistro(e.target.value)} /></label>
+                {error ? <p className="rl-error" role="alert">{error}</p> : null}
+                <button type="submit" className="ir-principal" disabled={registrando}>{registrando ? 'Registrando…' : 'Registrarme y jugar'}</button>
+              </form>
+              <p className="ir-letra">Te enviamos un código por WhatsApp. Podés jugar ahora y verificar el número cuando quieras usar tu premio.</p>
+            </>
+          ) : paso === 'jugar' ? (
+            <>
+              <h2 id="ir-titulo">¡{registro?.nombre}, tu giro está listo!</h2>
+              <p className="ir-bajada">Ya podés jugar. El código de verificación se pide después, para usar el premio.</p>
+              {error ? <p className="rl-error" role="alert">{error}</p> : null}
+              <button type="button" className="ir-principal" onClick={() => void girar()} disabled={fase !== 'listo'}>{fase === 'listo' ? 'Girar la ruleta' : 'Girando…'}</button>
+              <button type="button" className="ir-despues" onClick={onAhoraNo}>Más tarde</button>
+            </>
+          ) : paso === 'resultado' ? (
+            <div className="ir-premio-resultado" aria-live="polite">
+              <span className="ir-etiqueta">Tu giro gratis</span>
+              <h2 id="ir-titulo">{giro?.premio ? '¡Ganaste!' : 'Esta vez no salió'}</h2>
+              {giro?.premio ? (
+                <>
+                  <strong>{giro.premio.texto}</strong>
+                  <p>{giro.premio.donde}</p>
+                  <p>Tu premio está pendiente. Verificá tu número para guardarlo en tu cuenta y usarlo al pedir.</p>
+                  <button type="button" className="ir-principal" onClick={abrirVerificacion}>Verificar mi número y usarlo</button>
+                </>
+              ) : <p>Gracias por jugar. Podés crear tu cuenta para conocer los beneficios de Capta.</p>}
+              {!giro?.premio ? <button type="button" className="ir-principal" onClick={() => setPaso('ingresar')}>Crear mi cuenta</button> : null}
+              <button type="button" className="ir-despues" onClick={onAhoraNo}>Más tarde</button>
+            </div>
           ) : (
             <>
-              <button type="button" className="ir-volver" onClick={() => setPaso('invitar')}>
+              <button type="button" className="ir-volver" onClick={() => setPaso(giro ? 'resultado' : 'invitar')}>
                 <Icono nombre="arrow_back" /> Volver
               </button>
               <h2 id="ir-titulo" className="ir-oculto">Crear mi cuenta</h2>
-              <Ingresar titulo="Creá tu cuenta con tu celular" onListo={onEntro} />
+              <Ingresar titulo="Verificá tu número" celularInicial={registro?.telefono || ''} codigoEnviado={codigoYaEnviado} onListo={(sesion, nueva) => {
+                if (nueva && registro?.nombre) void pedirCuenta('POST', { accion: 'actualizar', nombre: registro.nombre }, sesion.token).catch(() => {})
+                onEntro(sesion, nueva)
+              }} />
               <p className="ir-letra">
                 {conRuleta
-                  ? 'Apenas entrás, te aparece la ruleta para girar. Si ya tenés cuenta, entrás con el mismo número.'
+                  ? 'Al verificar tu celular habilitamos el premio que ganaste. Un beneficio de bienvenida por persona, para cuentas nuevas.'
                   : 'Si ya tenés cuenta, entrás con el mismo número.'}
               </p>
             </>

@@ -90,11 +90,11 @@ function BotonesDeRedes({ redes }) {
  * El paso a paso para entrar. `onListo(sesion, nueva)` cuando el codigo esta bien.
  * `vinculo`: viene de entrar con Google/Facebook y falta confirmar el celular (sin botones de redes).
  */
-export function Ingresar({ onListo, titulo = 'Entrá con tu celular', bajada = '', vinculo = '' }) {
-  const [paso, setPaso] = useState('celular')
+export function Ingresar({ onListo, titulo = 'Entrá con tu celular', bajada = '', vinculo = '', celularInicial = '', codigoEnviado = false }) {
+  const [paso, setPaso] = useState(codigoEnviado ? 'codigo' : 'celular')
   const [celular, setCelular] = useState(() => {
     // Guardado como 549..., se muestra como lo escribe la gente (2346 58-7122).
-    const guardado = leerDatos(almacenDelNavegador())?.phone || ''
+    const guardado = celularInicial || leerDatos(almacenDelNavegador())?.phone || ''
     return /^549\d{10}$/.test(guardado) ? celularLindo(guardado) : guardado
   })
   const [codigo, setCodigo] = useState('')

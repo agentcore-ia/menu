@@ -16,10 +16,11 @@
 //   POST { accion: "eliminar_cuenta", confirmo: "ELIMINAR" } (con token) -> borra la cuenta
 //   POST { accion: "solicitud", tipo, nombre, telefono, ciudad, ... } -> sumar un negocio / ser repartidor
 import { getServerConfig } from './config.js'
+import { celularValido, MENSAJE_CELULAR_INVALIDO } from '../shared/celular.js'
 
 const ACCIONES = new Set([
   'pedir_codigo', 'verificar', 'invitacion', 'actualizar', 'salir', 'ruleta', 'girar', 'ruleta_publica', 'proveedores', 'oauth_canjear',
-  'registrar_dispositivo', 'eliminar_cuenta', 'solicitud',
+  'registrar_dispositivo', 'eliminar_cuenta', 'solicitud', 'girar_anonimo', 'canjear_vale',
 ])
 
 export async function cuenta(req, res) {
@@ -52,6 +53,10 @@ export async function cuenta(req, res) {
       res.status(400).json({ message: 'Acción desconocida.' })
       return
     }
+    if (b.accion === 'girar_anonimo' && (!celularValido(b.telefono) || String(b.nombre || '').trim().length < 2)) {
+      res.status(400).json({ message: !celularValido(b.telefono) ? MENSAJE_CELULAR_INVALIDO : 'Completá tu nombre para registrarte y jugar.' })
+      return
+    }
     // Solo lo que corresponde a cada accion: nada mas viaja al dashboard.
     cuerpo = {
       accion: b.accion,
@@ -59,6 +64,8 @@ export async function cuenta(req, res) {
       codigo: b.codigo,
       ...(b.accion === 'verificar' ? { invitacion: b.invitacion, vinculo: b.vinculo } : {}),
       ...(b.accion === 'oauth_canjear' ? { vale: b.vale } : {}),
+      ...(b.accion === 'canjear_vale' ? { valeRuleta: b.valeRuleta } : {}),
+      ...(b.accion === 'girar_anonimo' ? { nombre: String(b.nombre).trim().slice(0, 100) } : {}),
       ...(b.accion === 'registrar_dispositivo'
         ? { dispositivo: b.dispositivo, plataforma: b.plataforma, pedidoId: b.pedidoId, trackingToken: b.trackingToken }
         : {}),
@@ -84,6 +91,9 @@ export async function cuenta(req, res) {
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: token } : {}),
+        ...(cuerpo?.accion === 'girar_anonimo'
+          ? { 'x-capta-ip': String(req.headers?.['x-vercel-forwarded-for'] || req.headers?.['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim().slice(0, 64) }
+          : {}),
       },
       ...(cuerpo ? { body: JSON.stringify(cuerpo) } : {}),
       signal: AbortSignal.timeout(15000),
