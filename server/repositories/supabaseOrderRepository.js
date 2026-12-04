@@ -2100,6 +2100,7 @@ export class SupabaseOrderRepository {
     const tel = normalizarCelular(telefono)
     const verificado = sesionCapta ? await celularDeLaSesion(sesionCapta) : null
     const cuentaVerificada = Boolean(verificado && tel && verificado === tel)
+    if (!cuentaVerificada) return { ok: false, motivo: 'Verificá tu celular para usar este beneficio.' }
 
     const [usosDelCliente, esPrimerPedido, billetera] = await Promise.all([
       tel ? this.usosDeCupon(cupon.id, tel) : 0,

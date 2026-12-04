@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react'
 import { guardarBienvenida, guardarSesion, pedirCuenta } from './sesionCapta.js'
 import { leerInvitacion, registrarResultadoDeInvitacion } from './invitacionCapta.js'
 
-export function VerificarCelular({ telefono, onVerificado }) {
+export function VerificarCelular({ telefono, onVerificado, tokenPendiente = null }) {
   const [paso, setPaso] = useState('inicio')
   const [codigo, setCodigo] = useState('')
   const [trabajando, setTrabajando] = useState(false)
@@ -43,7 +43,7 @@ export function VerificarCelular({ telefono, onVerificado }) {
     setError('')
     setTrabajando(true)
     try {
-      const datos = await pedirCuenta('POST', { accion: 'verificar', telefono, codigo: valor, invitacion: leerInvitacion() || undefined })
+      const datos = await pedirCuenta('POST', { accion: 'verificar', telefono, codigo: valor, invitacion: leerInvitacion() || undefined }, tokenPendiente)
       const sesion = { token: datos.token, cliente: datos.cliente }
       guardarSesion(sesion)
       // Una cuenta nueva recibe los cupones de bienvenida: se avisa en la app.
@@ -61,7 +61,7 @@ export function VerificarCelular({ telefono, onVerificado }) {
     <div className="capta-verificar">
       {paso === 'inicio' ? (
         <>
-          <p>Para usar tus puntos, verificá que este celular es tuyo. Te mandamos un código por WhatsApp.</p>
+          <p>Para usar tus beneficios, verificá que este celular es tuyo. Te mandamos un código por WhatsApp.</p>
           <button type="button" disabled={trabajando} onClick={() => void pedirCodigo()}>
             {trabajando ? 'Enviando…' : 'Verificar con WhatsApp'}
           </button>

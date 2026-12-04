@@ -1153,7 +1153,7 @@ function IconoPerfil({ nombre }) {
 }
 
 /** Perfil: su cuenta (o entrar), sus puntos, sus datos, la ciudad y los mandados. */
-function Perfil({ ciudad, sesion, onSesion, onSalir, onCuentaBorrada, onPuntos, onDatos, onCiudad, onMandado }) {
+function Perfil({ ciudad, sesion, onSesion, onSalir, onCuentaBorrada, onPuntos, onDatos, onCiudad, onMandado, onVerificar }) {
   const datos = leerDatos(almacenDelNavegador())
   const [sumarse, setSumarse] = useState('')
   const sumate = [
@@ -1176,6 +1176,7 @@ function Perfil({ ciudad, sesion, onSesion, onSalir, onCuentaBorrada, onPuntos, 
           <Ingresar onListo={onSesion} />
         </div>
       )}
+      {sesion?.cliente?.telefonoVerificado === false ? <button type="button" className="cd-boton-chico" onClick={onVerificar}>Verificar mi celular para usar beneficios</button> : null}
       <div className="cd-perfil-lista">
         {filas.map((fila) => (
           <button key={fila.id} type="button" className="cd-perfil-fila" onClick={fila.accion}>
@@ -1494,7 +1495,7 @@ export default function CaptaDeliveryApp() {
   // Si vuelve de "Continuar con Google/Facebook" ya esta entrando: no se lo invita encima.
   const [volvioDeUnaRed] = useState(() => Boolean(leerVueltaDeRed(window.location.hash)))
   useEffect(() => {
-    if (sesion?.token) return undefined
+    if (sesion?.token && sesion.cliente?.telefonoVerificado !== false) return undefined
     let vivo = true
     pedirCuenta('POST', { accion: 'ruleta_publica' })
       .then((datos) => {
@@ -1506,7 +1507,7 @@ export default function CaptaDeliveryApp() {
     return () => {
       vivo = false
     }
-  }, [sesion?.token])
+  }, [sesion?.token, sesion?.cliente?.telefonoVerificado])
   // Salta solo una vez por visita, en el inicio, sin otra cosa abierta, y no si llego por una
   // invitacion (esa ya tiene su propio cartel). Despues de "Ahora no" espera unos dias.
   const puedeAbrirInvitacion =
@@ -1530,6 +1531,12 @@ export default function CaptaDeliveryApp() {
   const [beneficioElegido, setBeneficioElegido] = useState(leerBeneficioElegido)
   const [localesDelBeneficio, setLocalesDelBeneficio] = useState([])
   const elegirBeneficio = (cupon) => {
+    if (!sesion?.token || sesion.cliente?.telefonoVerificado === false) {
+      guardarBeneficioElegido(cupon.codigo)
+      setBeneficioElegido(cupon.codigo)
+      setHoja(sesion?.token ? 'verificar-beneficios' : 'registro')
+      return
+    }
     const destinos = cupon.locales || []
     const elegido = destinos.length ? cupon.codigo : beneficioElegido === cupon.codigo ? '' : cupon.codigo
     setBeneficioElegido(elegido)
@@ -1551,7 +1558,7 @@ export default function CaptaDeliveryApp() {
   // Sube cuando gana algo en la ruleta: hay que volver a pedir sus cupones.
   const [vueltaRuleta, setVueltaRuleta] = useState(0)
   useEffect(() => {
-    if (!giroSinCuenta?.vale || !sesion?.token) return undefined
+    if (!giroSinCuenta?.vale || !sesion?.token || sesion.cliente?.telefonoVerificado === false) return undefined
     let vivo = true
     // StrictMode y los renders de la cuenta comparten el mismo intento: no se canjea dos veces.
     const clave = `${sesion.token}:${giroSinCuenta.vale}:${reintentoCanjeRuleta}`
@@ -1573,7 +1580,7 @@ export default function CaptaDeliveryApp() {
       if (vivo) setErrorCanjeRuleta(error.message)
     })
     return () => { vivo = false }
-  }, [giroSinCuenta?.vale, sesion?.token, reintentoCanjeRuleta])
+  }, [giroSinCuenta?.vale, sesion?.token, sesion?.cliente?.telefonoVerificado, reintentoCanjeRuleta])
   useEffect(() => {
     if (!avisoCupon) return undefined
     const t = setTimeout(() => setAvisoCupon(''), 3200)
@@ -1661,7 +1668,7 @@ export default function CaptaDeliveryApp() {
 
   // Entro desde el popup de registro o volviendo de Google/Facebook. Una cuenta nueva ve la ruleta.
   const entroConCuenta = (nueva, esNueva) => {
-    setInvitarRegistro(false)
+    setInvitarRegistro(nueva?.cliente?.telefonoVerificado === false)
     setPedidosCuenta(null)
     setSesion(nueva)
     if (!esNueva) setAvisoCupon('¡Hola de nuevo! Ya entraste a tu cuenta.')
@@ -1922,7 +1929,7 @@ export default function CaptaDeliveryApp() {
       ) : null}
 
       <main className="cd-contenido">
-        {giroSinCuenta?.vale && sesion?.token ? (
+        {giroSinCuenta?.vale && sesion?.token && sesion.cliente?.telefonoVerificado !== false ? (
           <div className="cd-aviso" role={errorCanjeRuleta ? 'alert' : 'status'}>
             <p>{errorCanjeRuleta || 'Estamos guardando el premio de tu ruleta en tu cuenta…'}</p>
             {errorCanjeRuleta ? <button type="button" onClick={() => setReintentoCanjeRuleta((v) => v + 1)}>Reintentar guardar mi premio</button> : null}
@@ -1995,7 +2002,7 @@ export default function CaptaDeliveryApp() {
               </div>
             ) : null}
 
-            {!sesion?.token && !ofertaDeInvitacion && (giroSinCuenta || (vidrieraRuleta?.activa && vidrieraRuleta.gajos?.length > 1)) ? (
+            {(!sesion?.token || sesion.cliente?.telefonoVerificado === false) && !ofertaDeInvitacion && (giroSinCuenta || (vidrieraRuleta?.activa && vidrieraRuleta.gajos?.length > 1)) ? (
               <button type="button" className="cd-giro-regalo" onClick={() => setInvitarRegistro(true)}>
                 <Rueda gajos={giroSinCuenta?.gajos || vidrieraRuleta.gajos} tranquila />
                 <span className="cd-giro-regalo-textos">
@@ -2162,6 +2169,7 @@ export default function CaptaDeliveryApp() {
               setSesion(nueva)
             }}
             onSalir={salir}
+            onVerificar={() => setHoja('verificar-beneficios')}
             onCuentaBorrada={cuentaBorrada}
             onPuntos={() => setHoja('puntos')}
             onDatos={() => setHoja('datos')}
@@ -2178,11 +2186,11 @@ export default function CaptaDeliveryApp() {
       <VisorSeguimiento />
 
       {/* La ruleta de bienvenida: despues del regalo de la invitacion, si lo hay. */}
-      {!giroSinCuenta ? <RuletaCapta token={sesion?.token} activa={!regalo} onGano={() => setVueltaRuleta((v) => v + 1)} /> : null}
+      {!giroSinCuenta && sesion?.cliente?.telefonoVerificado !== false ? <RuletaCapta token={sesion?.token} activa={!regalo} onGano={() => setVueltaRuleta((v) => v + 1)} /> : null}
 
       {/* Para quien entra sin cuenta: al crearla se cierra y aparece la ruleta de arriba para girar. */}
-      {invitarRegistro && !sesion?.token ? (
-        <InvitacionRegistro vidriera={vidrieraRuleta} giroPendiente={giroSinCuenta} onGiro={setGiroSinCuenta} onAhoraNo={cerrarInvitacion} onEntro={entroConCuenta} />
+      {invitarRegistro && (!sesion?.token || sesion.cliente?.telefonoVerificado === false) ? (
+        <InvitacionRegistro vidriera={vidrieraRuleta} giroPendiente={giroSinCuenta} onGiro={setGiroSinCuenta} onAhoraNo={cerrarInvitacion} onEntro={entroConCuenta} sesionPendiente={sesion?.cliente?.telefonoVerificado === false ? sesion : null} />
       ) : null}
 
       {/* La vuelta de "Continuar con Google / Facebook". */}
@@ -2266,6 +2274,16 @@ export default function CaptaDeliveryApp() {
               <a key={local.slug} className="cd-boton-chico" href={`/${encodeURIComponent(local.slug)}?vitrina=1`}>{local.nombre}</a>
             ))}
           </div>
+        </Hoja>
+      ) : null}
+
+      {hoja === 'verificar-beneficios' ? (
+        <Hoja titulo="Verificá tu celular para usar beneficios" onCerrar={() => setHoja(null)}>
+          <Ingresar titulo="Verificá tu número" celularInicial={sesion?.cliente?.telefono || ''} sesionParaVerificar={sesion?.token} onListo={(nueva, esNueva) => {
+            setHoja(null)
+            entroConCuenta(nueva, esNueva)
+            setAvisoCupon('¡Celular verificado! Ya podés usar tus beneficios.')
+          }} />
         </Hoja>
       ) : null}
 

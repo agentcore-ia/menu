@@ -9474,7 +9474,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
   const puntosDeRegaloAca = regalosDeEsteLocal.reduce((total, r) => total + (r.restantes || 0), 0)
   const puntosParaMostrar = (puntosCapta?.puntos || 0) + puntosDeRegaloAca
 
-  const celularVerificado = Boolean(celularDelPedido && sesionCapta?.cliente?.telefono === celularDelPedido)
+  const celularVerificado = Boolean(celularDelPedido && sesionCapta?.cliente?.telefono === celularDelPedido && sesionCapta.cliente.telefonoVerificado !== false)
   const descuentoCapta = usarPuntosCapta && celularVerificado ? canjeCapta.pesos : 0
   const orderTotal = Math.max(
     0,
@@ -11760,7 +11760,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
       ) : null}
 
       {/* La ruleta de bienvenida, si abrio su cuenta de Capta mientras pedia. */}
-      {desdeLaVitrina ? <RuletaCapta token={sesionCapta?.token} onGano={() => setVueltaRuleta((v) => v + 1)} /> : null}
+      {desdeLaVitrina && sesionCapta?.cliente?.telefonoVerificado !== false ? <RuletaCapta token={sesionCapta?.token} onGano={() => setVueltaRuleta((v) => v + 1)} /> : null}
 
       <InstallAppPrompt
         open={pwaPromptEnabled && installPromptOpen}
@@ -13594,6 +13594,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                       <span>{desdeLaVitrina ? 'Cupón o código de descuento' : 'Código de descuento'}</span>
                     </div>
                     {cuponSolicitado ? (
+                      <>
                       <div className="capta-cupon-aplicado" aria-live="polite">
                         <span>
                           <strong>{cuponAplicado?.codigo || cuponSolicitado}</strong>
@@ -13609,6 +13610,10 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                           Quitar
                         </button>
                       </div>
+                      {desdeLaVitrina && celularDelPedido && !celularVerificado ? (
+                        <VerificarCelular telefono={celularDelPedido} tokenPendiente={sesionCapta?.token} onVerificado={setSesionCapta} />
+                      ) : null}
+                      </>
                     ) : (
                       <>
                         <div className="capta-cupon-fila">
@@ -13666,6 +13671,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                       <VerificarCelular
                         key={celularDelPedido}
                         telefono={celularDelPedido}
+                        tokenPendiente={sesionCapta?.token}
                         onVerificado={(sesion) => {
                           setSesionCapta(sesion)
                           setUsarPuntosCapta(true)

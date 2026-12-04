@@ -20,7 +20,7 @@ import { celularValido, MENSAJE_CELULAR_INVALIDO } from '../shared/celular.js'
 
 const ACCIONES = new Set([
   'pedir_codigo', 'verificar', 'invitacion', 'actualizar', 'salir', 'ruleta', 'girar', 'ruleta_publica', 'proveedores', 'oauth_canjear',
-  'registrar_dispositivo', 'eliminar_cuenta', 'solicitud', 'girar_anonimo', 'canjear_vale',
+  'registrar_dispositivo', 'eliminar_cuenta', 'solicitud', 'girar_anonimo', 'canjear_vale', 'oauth_registrar_celular',
 ])
 
 export async function cuenta(req, res) {
@@ -64,6 +64,7 @@ export async function cuenta(req, res) {
       codigo: b.codigo,
       ...(b.accion === 'verificar' ? { invitacion: b.invitacion, vinculo: b.vinculo } : {}),
       ...(b.accion === 'oauth_canjear' ? { vale: b.vale } : {}),
+      ...(b.accion === 'oauth_registrar_celular' ? { vinculo: b.vinculo } : {}),
       ...(b.accion === 'canjear_vale' ? { valeRuleta: b.valeRuleta } : {}),
       ...(b.accion === 'girar_anonimo' ? { nombre: String(b.nombre).trim().slice(0, 100) } : {}),
       ...(b.accion === 'registrar_dispositivo'
@@ -127,7 +128,7 @@ export async function celularDeLaSesion(token) {
     })
     if (!respuesta.ok) return null
     const datos = await respuesta.json()
-    return datos?.cliente?.telefono ? String(datos.cliente.telefono) : null
+    return datos?.cliente?.telefono && datos.cliente.telefonoVerificado !== false ? String(datos.cliente.telefono) : null
   } catch {
     return null
   }

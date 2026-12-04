@@ -42,9 +42,9 @@ const VENTAJAS = [
  * `vidriera`: { activa, gajos, diasValidez } de la ruleta, o null si no hay.
  * `onAhoraNo`: cerro sin crear la cuenta. `onEntro(sesion, nueva)`: ya entro.
  */
-export function InvitacionRegistro({ vidriera, giroPendiente = null, onGiro, onAhoraNo, onEntro }) {
-  const [registro, setRegistro] = useState(() => leerRegistroRuleta(almacenDelNavegador()))
-  const [paso, setPaso] = useState(() => giroPendiente ? 'resultado' : registro ? 'jugar' : 'invitar')
+export function InvitacionRegistro({ vidriera, giroPendiente = null, onGiro, onAhoraNo, onEntro, sesionPendiente = null }) {
+  const [registro, setRegistro] = useState(() => sesionPendiente?.cliente ? { nombre: sesionPendiente.cliente.nombre || 'Tu cuenta', telefono: sesionPendiente.cliente.telefono } : leerRegistroRuleta(almacenDelNavegador()))
+  const [paso, setPaso] = useState(() => giroPendiente ? 'resultado' : registro && vidriera?.registroSinCodigo ? 'jugar' : 'invitar')
   const [nombreRegistro, setNombreRegistro] = useState(registro?.nombre || '')
   const [celularRegistro, setCelularRegistro] = useState(registro?.telefono || '')
   const [registrando, setRegistrando] = useState(false)
@@ -98,9 +98,8 @@ export function InvitacionRegistro({ vidriera, giroPendiente = null, onGiro, onA
     if (!celularValido(celularRegistro)) { setError(MENSAJE_CELULAR_INVALIDO); return }
     setRegistrando(true)
     try {
-      // Se inicia el registro y se envía el código, pero todavía no se exige ingresarlo para jugar.
-      await pedirCuenta('POST', { accion: 'pedir_codigo', telefono: celularRegistro })
-      const datos = { nombre: nombreRegistro.trim().slice(0, 100), telefono: normalizarCelular(celularRegistro), codigoEnviadoAt: Date.now() }
+      // El código se pide recién al usar el premio, nunca al dejar los datos para jugar.
+      const datos = { nombre: nombreRegistro.trim().slice(0, 100), telefono: normalizarCelular(celularRegistro) }
       guardarRegistroRuleta(almacenDelNavegador(), datos)
       setRegistro(datos)
       setPaso('jugar')
@@ -206,7 +205,7 @@ export function InvitacionRegistro({ vidriera, giroPendiente = null, onGiro, onA
               <h2 id="ir-titulo">{conRuleta ? 'Registrate y descubrí tu premio' : 'Sumate a Capta y ganá beneficios'}</h2>
               <p className="ir-bajada">
                 {conRuleta
-                  ? 'Dejanos tu nombre y celular para jugar. Verificás tu número después, para usar el premio.'
+                  ? vidriera?.registroSinCodigo ? 'Dejanos tu nombre y celular para jugar. Verificás tu número después, para usar el premio.' : 'Creá tu cuenta y descubrí tu premio de bienvenida.'
                   : 'Creá tu cuenta gratis con tu celular y empezá a aprovecharla en tu próximo pedido.'}
               </p>
 
@@ -236,7 +235,7 @@ export function InvitacionRegistro({ vidriera, giroPendiente = null, onGiro, onA
               </ul>
 
               {error ? <p className="rl-error" role="alert">{error}</p> : null}
-              <button type="button" className="ir-principal" onClick={() => setPaso(conRuleta ? 'registrar' : 'ingresar')}>
+              <button type="button" className="ir-principal" onClick={() => setPaso(conRuleta && vidriera?.registroSinCodigo ? 'registrar' : 'ingresar')}>
                 {conRuleta ? 'Registrarme para jugar' : 'Crear mi cuenta'}
                 <Icono nombre="arrow_forward" />
               </button>
@@ -258,7 +257,7 @@ export function InvitacionRegistro({ vidriera, giroPendiente = null, onGiro, onA
                 {error ? <p className="rl-error" role="alert">{error}</p> : null}
                 <button type="submit" className="ir-principal" disabled={registrando}>{registrando ? 'Registrando…' : 'Registrarme y jugar'}</button>
               </form>
-              <p className="ir-letra">Te enviamos un código por WhatsApp. Podés jugar ahora y verificar el número cuando quieras usar tu premio.</p>
+              <p className="ir-letra">No te enviamos un código ahora. Podés jugar y verificar el número cuando quieras usar tu premio.</p>
             </>
           ) : paso === 'jugar' ? (
             <>
@@ -289,7 +288,7 @@ export function InvitacionRegistro({ vidriera, giroPendiente = null, onGiro, onA
                 <Icono nombre="arrow_back" /> Volver
               </button>
               <h2 id="ir-titulo" className="ir-oculto">Crear mi cuenta</h2>
-              <Ingresar titulo="Verificá tu número" celularInicial={registro?.telefono || ''} codigoEnviado={codigoYaEnviado} onListo={(sesion, nueva) => {
+              <Ingresar titulo="Verificá tu número" celularInicial={registro?.telefono || ''} codigoEnviado={codigoYaEnviado} sesionParaVerificar={sesionPendiente?.token} onListo={(sesion, nueva) => {
                 if (nueva && registro?.nombre) void pedirCuenta('POST', { accion: 'actualizar', nombre: registro.nombre }, sesion.token).catch(() => {})
                 onEntro(sesion, nueva)
               }} />

@@ -90,7 +90,7 @@ function BotonesDeRedes({ redes }) {
  * El paso a paso para entrar. `onListo(sesion, nueva)` cuando el codigo esta bien.
  * `vinculo`: viene de entrar con Google/Facebook y falta confirmar el celular (sin botones de redes).
  */
-export function Ingresar({ onListo, titulo = 'Entrá con tu celular', bajada = '', vinculo = '', celularInicial = '', codigoEnviado = false }) {
+export function Ingresar({ onListo, titulo = 'Entrá con tu celular', bajada = '', vinculo = '', celularInicial = '', codigoEnviado = false, sesionParaVerificar = null }) {
   const [paso, setPaso] = useState(codigoEnviado ? 'codigo' : 'celular')
   const [celular, setCelular] = useState(() => {
     // Guardado como 549..., se muestra como lo escribe la gente (2346 58-7122).
@@ -105,7 +105,7 @@ export function Ingresar({ onListo, titulo = 'Entrá con tu celular', bajada = '
 
   // Google/Facebook (no cuando ya entro con una red y falta confirmar el celular).
   useEffect(() => {
-    if (vinculo) return undefined
+    if (vinculo || sesionParaVerificar) return undefined
     let vivo = true
     pedirRedes().then((r) => {
       if (vivo) setRedes(r || {})
@@ -113,7 +113,7 @@ export function Ingresar({ onListo, titulo = 'Entrá con tu celular', bajada = '
     return () => {
       vivo = false
     }
-  }, [vinculo])
+  }, [vinculo, sesionParaVerificar])
   // Con redes, la cabeza habla de entrar en general y lo del codigo por WhatsApp va con el celular, abajo.
   const conRedes = paso === 'celular' && !vinculo && Boolean(redes?.google || redes?.facebook)
   const tituloVisible = conRedes ? titulo.replace(/\s+con tu celular$/i, '').replace(/^Entrá$/, 'Entrá a tu cuenta') : titulo
@@ -163,7 +163,7 @@ export function Ingresar({ onListo, titulo = 'Entrá con tu celular', bajada = '
         codigo: limpio,
         invitacion: leerInvitacion() || undefined,
         vinculo: vinculo || undefined,
-      })
+      }, sesionParaVerificar)
       const sesion = { token: datos.token, cliente: datos.cliente }
       guardarSesion(sesion)
       // Si entro por un link de invitacion: lo que le toco (solo cuentas nuevas).
@@ -271,6 +271,34 @@ function canjearUnaVez(vale) {
   return canjes.get(vale)
 }
 
+function CompletarCelularSocial({ vinculo, onListo }) {
+  const [celular, setCelular] = useState('')
+  const [trabajando, setTrabajando] = useState(false)
+  const [error, setError] = useState('')
+  const completar = async (evento) => {
+    evento.preventDefault()
+    if (trabajando) return
+    setError('')
+    if (!celularValido(celular)) { setError(MENSAJE_CELULAR_INVALIDO); return }
+    setTrabajando(true)
+    try {
+      const datos = await pedirCuenta('POST', { accion: 'oauth_registrar_celular', vinculo, telefono: celular })
+      const sesion = { token: datos.token, cliente: datos.cliente }
+      guardarSesion(sesion)
+      onListo(sesion, Boolean(datos.nuevo))
+    } catch (e) { setError(e.message) }
+    finally { setTrabajando(false) }
+  }
+  return (
+    <form className="ir-registro-previo" onSubmit={completar}>
+      <label>Tu celular con característica<input type="tel" name="telefono" autoComplete="tel" placeholder="Ej. 2346 587122" value={celular} onChange={(e) => setCelular(e.target.value)} /></label>
+      {error ? <p className="cd-puntos-error" role="alert">{error}</p> : null}
+      <button className="ir-principal" type="submit" disabled={trabajando}>{trabajando ? 'Creando tu cuenta…' : 'Crear mi cuenta'}</button>
+      <p className="ir-letra">No te enviamos ningún código ahora. La verificación se pide cuando quieras usar beneficios.</p>
+    </form>
+  )
+}
+
 /**
  * La vuelta de Google/Facebook: capta.ar vuelve con un vale en el "#". Se canjea; si esa red ya tiene
  * celular, entra directo; si no, se le pide confirmar el celular (una sola vez).
@@ -327,18 +355,15 @@ export function VueltaDeRedes({ onListo, onAviso }) {
           <span className="ir-etiqueta">Último paso</span>
           <h2 id="vr-titulo">{primerNombre ? `¡Hola, ${primerNombre}!` : '¡Ya casi!'}</h2>
           <p className="ir-bajada vr-bajada">
-            Confirmá tu celular una sola vez: ahí te avisamos de tus pedidos y quedan tus puntos y regalos. Las próximas veces
-            entrás directo con {red}.
+            {pendiente.registroSinCodigo ? 'Dejanos tu celular para completar tu cuenta. No necesitás verificarlo ahora.' : 'Confirmá tu celular para completar tu cuenta.'} Las próximas veces entrás directo con {red}.
           </p>
-          <Ingresar
+          {pendiente.registroSinCodigo ? <CompletarCelularSocial
             vinculo={pendiente.vinculo}
-            titulo="Tu celular"
-            bajada="Te mandamos un código por WhatsApp."
             onListo={(sesion, nueva) => {
               setPendiente(null)
               listo.current?.(sesion, nueva)
             }}
-          />
+          /> : <Ingresar vinculo={pendiente.vinculo} titulo="Tu celular" onListo={(sesion, nueva) => { setPendiente(null); listo.current?.(sesion, nueva) }} />}
           <button type="button" className="ir-despues vr-cancelar" onClick={cerrar}>
             Cancelar
           </button>
@@ -387,7 +412,7 @@ export function NombreDeLaCuenta({ sesion, onCambio }) {
             <Icono nombre="edit" />
           </button>
         )}
-        <small>{celularLindo(sesion.cliente?.telefono)} · verificado</small>
+        <small>{celularLindo(sesion.cliente?.telefono)} · {sesion.cliente?.telefonoVerificado === false ? 'sin verificar' : 'verificado'}</small>
         {error ? <p className="cd-puntos-error">{error}</p> : null}
       </div>
     </div>
