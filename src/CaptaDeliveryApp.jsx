@@ -288,7 +288,7 @@ const quitarAcentos = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\
  *
  * El beneficio y sus condiciones quedan arriba del código, en una sola tarjeta.
  */
-function BeneficiosParaVos({ cupones, elegido, onElegir }) {
+function BeneficiosParaVos({ cupones, locales, elegido, onElegir }) {
   const lista = [
     ...cupones.billetera.map((c) => ({ ...c, propio: true })),
     ...cupones.ofertas.filter((o) => !cupones.billetera.some((b) => b.codigo === o.codigo)),
@@ -302,6 +302,10 @@ function BeneficiosParaVos({ cupones, elegido, onElegir }) {
       </div>
       <div className="cd-carrusel cd-carrusel-cupones">
         {lista.map((c) => {
+          const comercios = (c.locales || []).map((local) => ({
+            ...local,
+            ...locales.find((l) => l.slug === local.slug),
+          }))
           const titulo = String(c.titulo ?? '').trim()
           const beneficio = String(c.texto ?? '').trim()
           const tituloNormalizado = quitarAcentos(titulo)
@@ -321,6 +325,17 @@ function BeneficiosParaVos({ cupones, elegido, onElegir }) {
               onClick={() => onElegir(c)}
             >
               <span className="cd-cupon-cuerpo">
+                {comercios.length ? (
+                  <span className="cd-cupon-comercios">
+                    <span className="cd-cupon-alcance">{comercios.length === 1 ? 'Exclusivo en' : 'Válido en'}</span>
+                    {comercios.map((local) => (
+                      <span className="cd-cupon-comercio" key={local.slug}>
+                        <MiniLogo local={local} />
+                        <span>{local.nombre}</span>
+                      </span>
+                    ))}
+                  </span>
+                ) : null}
                 <span className="cd-cupon-texto">
                   <span className="cd-cupon-tag">
                     {c.propio ? 'Tu beneficio' : c.tipo === 'envio_gratis' ? 'Envío' : c.tipo === 'producto' ? 'Regalo' : 'Descuento'}
@@ -1904,7 +1919,7 @@ export default function CaptaDeliveryApp() {
               <Carrusel ciudad={ciudad} promos={conPromo} />
             )}
 
-            <BeneficiosParaVos cupones={cupones} elegido={beneficioElegido} onElegir={elegirBeneficio} />
+            <BeneficiosParaVos cupones={cupones} locales={locales} elegido={beneficioElegido} onElegir={elegirBeneficio} />
 
             {seccionVitrina('categorias') ? <Categorias onElegir={abrirGrupo} onVerTodas={() => setHoja('categorias')} /> : null}
 
