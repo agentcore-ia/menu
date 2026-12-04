@@ -102,10 +102,12 @@ export function Ingresar({ onListo, titulo = 'Entrá con tu celular', bajada = '
   const [error, setError] = useState('')
   const [esperar, setEsperar] = useState(0)
   const [redes, setRedes] = useState(null)
+  const [nombreRegistro, setNombreRegistro] = useState('')
+  const sinCodigo = redes?.beneficiosSinVerificacion === true && !vinculo
 
   // Google/Facebook (no cuando ya entro con una red y falta confirmar el celular).
   useEffect(() => {
-    if (vinculo || sesionParaVerificar) return undefined
+    if (vinculo) return undefined
     let vivo = true
     pedirRedes().then((r) => {
       if (vivo) setRedes(r || {})
@@ -133,6 +135,22 @@ export function Ingresar({ onListo, titulo = 'Entrá con tu celular', bajada = '
     }
     setTrabajando(true)
     try {
+      if (sinCodigo) {
+        if (sesionParaVerificar) {
+          const actual = await pedirCuenta('GET', null, sesionParaVerificar)
+          if (actual.cliente?.beneficiosHabilitados) {
+            const sesion = { token: sesionParaVerificar, cliente: actual.cliente }
+            guardarSesion(sesion)
+            onListo(sesion, false)
+            return
+          }
+        }
+        const datos = await pedirCuenta('POST', { accion: 'registrar_sin_codigo', telefono: celular, nombre: nombreRegistro })
+        const sesion = { token: datos.token, cliente: datos.cliente }
+        guardarSesion(sesion)
+        onListo(sesion, Boolean(datos.nuevo))
+        return
+      }
       await pedirCuenta('POST', { accion: 'pedir_codigo', telefono: celular })
       setPaso('codigo')
       setCodigo('')
@@ -188,7 +206,7 @@ export function Ingresar({ onListo, titulo = 'Entrá con tu celular', bajada = '
             {conRedes
               ? 'Elegí cómo querés entrar.'
               : paso === 'celular'
-                ? bajada || 'Te mandamos un código por WhatsApp. Sin contraseñas.'
+                ? sinCodigo ? 'Completá tus datos y empezá a usar tus beneficios. Sin código de WhatsApp.' : bajada || 'Te mandamos un código por WhatsApp. Sin contraseñas.'
                 : `Te lo mandamos por WhatsApp al ${celularLindo(normalizarCelular(celular))}.`}
           </small>
         </div>
@@ -204,6 +222,7 @@ export function Ingresar({ onListo, titulo = 'Entrá con tu celular', bajada = '
             void pedirCodigo()
           }}
         >
+          {sinCodigo ? <label><span className="cd-ingresar-etiqueta">Tu nombre</span><input name="nombre" autoComplete="given-name" value={nombreRegistro} maxLength={80} onChange={(e) => setNombreRegistro(e.target.value)} /></label> : null}
           <label>
             <span className="cd-ingresar-etiqueta">Tu celular con característica</span>
             <input
@@ -215,9 +234,9 @@ export function Ingresar({ onListo, titulo = 'Entrá con tu celular', bajada = '
               placeholder="Ej. 2346 587122"
             />
           </label>
-          {conRedes ? <small className="cd-ingresar-nota">Te mandamos un código por WhatsApp. Sin contraseñas.</small> : null}
+          {conRedes && !sinCodigo ? <small className="cd-ingresar-nota">Te mandamos un código por WhatsApp. Sin contraseñas.</small> : null}
           <button type="submit" disabled={trabajando}>
-            {trabajando ? 'Enviando…' : 'Recibir código por WhatsApp'}
+            {trabajando ? 'Ingresando…' : sinCodigo ? 'Continuar sin código' : 'Recibir código por WhatsApp'}
           </button>
         </form>
       ) : (
@@ -294,7 +313,7 @@ function CompletarCelularSocial({ vinculo, onListo }) {
       <label>Tu celular con característica<input type="tel" name="telefono" autoComplete="tel" placeholder="Ej. 2346 587122" value={celular} onChange={(e) => setCelular(e.target.value)} /></label>
       {error ? <p className="cd-puntos-error" role="alert">{error}</p> : null}
       <button className="ir-principal" type="submit" disabled={trabajando}>{trabajando ? 'Creando tu cuenta…' : 'Crear mi cuenta'}</button>
-      <p className="ir-letra">No te enviamos ningún código ahora. La verificación se pide cuando quieras usar beneficios.</p>
+      <p className="ir-letra">No te enviamos ningún código ahora. Tu celular queda guardado en tu cuenta.</p>
     </form>
   )
 }
@@ -383,7 +402,7 @@ export function NombreDeLaCuenta({ sesion, onCambio }) {
     setError('')
     try {
       const datos = await pedirCuenta('POST', { accion: 'actualizar', nombre }, sesion.token)
-      const nueva = { ...sesion, cliente: datos.cliente || { ...sesion.cliente, nombre } }
+      const nueva = { ...sesion, cliente: { ...sesion.cliente, ...(datos.cliente || { nombre }) } }
       guardarSesion(nueva)
       onCambio(nueva)
       setEditando(false)

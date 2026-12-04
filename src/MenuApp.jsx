@@ -1,3 +1,4 @@
+import { cuentaPuedeUsarBeneficios } from '../shared/beneficiosCuenta.js'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 import './capta-unificado.css'
@@ -9474,7 +9475,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
   const puntosDeRegaloAca = regalosDeEsteLocal.reduce((total, r) => total + (r.restantes || 0), 0)
   const puntosParaMostrar = (puntosCapta?.puntos || 0) + puntosDeRegaloAca
 
-  const celularVerificado = Boolean(celularDelPedido && sesionCapta?.cliente?.telefono === celularDelPedido && sesionCapta.cliente.telefonoVerificado !== false)
+  const celularVerificado = Boolean(celularDelPedido && sesionCapta?.cliente?.telefono === celularDelPedido && cuentaPuedeUsarBeneficios(sesionCapta.cliente))
   const descuentoCapta = usarPuntosCapta && celularVerificado ? canjeCapta.pesos : 0
   const orderTotal = Math.max(
     0,

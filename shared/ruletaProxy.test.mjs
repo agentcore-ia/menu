@@ -25,6 +25,23 @@ test('una sesión pendiente no habilita puntos ni beneficios, aunque incluya un 
   assert.equal(await celularDeLaSesion('c'.repeat(64)), null)
 })
 
+test('durante la contingencia acepta el celular declarado de una sesión habilitada por el servidor', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ cliente: { telefono: '5492346000000', telefonoVerificado: false, beneficiosHabilitados: true } }))
+  assert.equal(await celularDeLaSesion('c'.repeat(64)), '5492346000000')
+})
+
+test('el registro sin código envía celular y nombre, sin fabricar una verificación', async (t) => {
+  let enviado
+  t.mock.method(globalThis, 'fetch', async (_url, opciones) => {
+    enviado = JSON.parse(opciones.body)
+    return Response.json({ token: 'c'.repeat(64), cliente: { telefonoVerificado: false, beneficiosHabilitados: true } })
+  })
+  const res = respuesta()
+  await cuenta({ method: 'POST', headers: {}, body: { accion: 'registrar_sin_codigo', telefono: '2346000000', nombre: 'Ana', telefonoVerificado: true } }, res)
+  assert.equal(res.statusCode, 200)
+  assert.deepEqual(enviado, { accion: 'registrar_sin_codigo', telefono: '2346000000', nombre: 'Ana' })
+})
+
 test('las sesiones verificadas anteriores conservan acceso a beneficios', async (t) => {
   t.mock.method(globalThis, 'fetch', async () => Response.json({ cliente: { telefono: '5492346000000' } }))
   assert.equal(await celularDeLaSesion('b'.repeat(64)), '5492346000000')

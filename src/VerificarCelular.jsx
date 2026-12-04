@@ -13,6 +13,13 @@ export function VerificarCelular({ telefono, onVerificado, tokenPendiente = null
   const [trabajando, setTrabajando] = useState(false)
   const [error, setError] = useState('')
   const [esperar, setEsperar] = useState(0)
+  const [sinCodigo, setSinCodigo] = useState(false)
+
+  useEffect(() => {
+    let vivo = true
+    pedirCuenta('POST', { accion: 'proveedores' }).then((r) => { if (vivo) setSinCodigo(r.beneficiosSinVerificacion === true) }).catch(() => {})
+    return () => { vivo = false }
+  }, [])
 
   useEffect(() => {
     if (esperar <= 0) return undefined
@@ -24,6 +31,16 @@ export function VerificarCelular({ telefono, onVerificado, tokenPendiente = null
     setError('')
     setTrabajando(true)
     try {
+      if (sinCodigo) {
+        const actual = tokenPendiente ? await pedirCuenta('GET', null, tokenPendiente).catch(() => null) : null
+        const datos = actual?.cliente?.beneficiosHabilitados && actual.cliente.telefono === telefono
+          ? { token: tokenPendiente, cliente: actual.cliente }
+          : await pedirCuenta('POST', { accion: 'registrar_sin_codigo', telefono })
+        const sesion = { token: datos.token, cliente: datos.cliente }
+        guardarSesion(sesion)
+        onVerificado(sesion)
+        return
+      }
       await pedirCuenta('POST', { accion: 'pedir_codigo', telefono })
       setPaso('codigo')
       setCodigo('')
@@ -61,9 +78,9 @@ export function VerificarCelular({ telefono, onVerificado, tokenPendiente = null
     <div className="capta-verificar">
       {paso === 'inicio' ? (
         <>
-          <p>Para usar tus beneficios, verificá que este celular es tuyo. Te mandamos un código por WhatsApp.</p>
+          <p>{sinCodigo ? 'Usamos el celular que ingresaste para guardar tus beneficios. No necesitás un código.' : 'Para usar tus beneficios, verificá que este celular es tuyo. Te mandamos un código por WhatsApp.'}</p>
           <button type="button" disabled={trabajando} onClick={() => void pedirCodigo()}>
-            {trabajando ? 'Enviando…' : 'Verificar con WhatsApp'}
+            {trabajando ? 'Continuando…' : sinCodigo ? 'Habilitar mis beneficios' : 'Verificar con WhatsApp'}
           </button>
         </>
       ) : (

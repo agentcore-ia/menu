@@ -1,3 +1,4 @@
+import { cuentaPuedeUsarBeneficios } from '../shared/beneficiosCuenta.js'
 // La vitrina de Capta Delivery: una sola pantalla con todos los locales que
 // reparten con Capta, para que el cliente elija y entre a pedir.
 //
@@ -1176,7 +1177,7 @@ function Perfil({ ciudad, sesion, onSesion, onSalir, onCuentaBorrada, onPuntos, 
           <Ingresar onListo={onSesion} />
         </div>
       )}
-      {sesion?.cliente?.telefonoVerificado === false ? <button type="button" className="cd-boton-chico" onClick={onVerificar}>Verificar mi celular para usar beneficios</button> : null}
+      {sesion?.cliente?.telefonoVerificado === false && !cuentaPuedeUsarBeneficios(sesion.cliente) ? <button type="button" className="cd-boton-chico" onClick={onVerificar}>Verificar mi celular para usar beneficios</button> : null}
       <div className="cd-perfil-lista">
         {filas.map((fila) => (
           <button key={fila.id} type="button" className="cd-perfil-fila" onClick={fila.accion}>
@@ -1531,7 +1532,7 @@ export default function CaptaDeliveryApp() {
   const [beneficioElegido, setBeneficioElegido] = useState(leerBeneficioElegido)
   const [localesDelBeneficio, setLocalesDelBeneficio] = useState([])
   const elegirBeneficio = (cupon) => {
-    if (!sesion?.token || sesion.cliente?.telefonoVerificado === false) {
+    if (!sesion?.token || !cuentaPuedeUsarBeneficios(sesion.cliente)) {
       guardarBeneficioElegido(cupon.codigo)
       setBeneficioElegido(cupon.codigo)
       setHoja(sesion?.token ? 'verificar-beneficios' : 'registro')
@@ -1558,7 +1559,7 @@ export default function CaptaDeliveryApp() {
   // Sube cuando gana algo en la ruleta: hay que volver a pedir sus cupones.
   const [vueltaRuleta, setVueltaRuleta] = useState(0)
   useEffect(() => {
-    if (!giroSinCuenta?.vale || !sesion?.token || sesion.cliente?.telefonoVerificado === false) return undefined
+    if (!giroSinCuenta?.vale || !sesion?.token || (sesion.cliente?.telefonoVerificado === false && sesion.cliente?.beneficiosHabilitados !== true)) return undefined
     let vivo = true
     // StrictMode y los renders de la cuenta comparten el mismo intento: no se canjea dos veces.
     const clave = `${sesion.token}:${giroSinCuenta.vale}:${reintentoCanjeRuleta}`
@@ -1580,7 +1581,7 @@ export default function CaptaDeliveryApp() {
       if (vivo) setErrorCanjeRuleta(error.message)
     })
     return () => { vivo = false }
-  }, [giroSinCuenta?.vale, sesion?.token, sesion?.cliente?.telefonoVerificado, reintentoCanjeRuleta])
+  }, [giroSinCuenta?.vale, sesion?.token, sesion?.cliente?.telefonoVerificado, sesion?.cliente?.beneficiosHabilitados, reintentoCanjeRuleta])
   useEffect(() => {
     if (!avisoCupon) return undefined
     const t = setTimeout(() => setAvisoCupon(''), 3200)
@@ -1929,7 +1930,7 @@ export default function CaptaDeliveryApp() {
       ) : null}
 
       <main className="cd-contenido">
-        {giroSinCuenta?.vale && sesion?.token && sesion.cliente?.telefonoVerificado !== false ? (
+        {giroSinCuenta?.vale && sesion?.token && cuentaPuedeUsarBeneficios(sesion.cliente) ? (
           <div className="cd-aviso" role={errorCanjeRuleta ? 'alert' : 'status'}>
             <p>{errorCanjeRuleta || 'Estamos guardando el premio de tu ruleta en tu cuenta…'}</p>
             {errorCanjeRuleta ? <button type="button" onClick={() => setReintentoCanjeRuleta((v) => v + 1)}>Reintentar guardar mi premio</button> : null}
@@ -2007,7 +2008,7 @@ export default function CaptaDeliveryApp() {
                 <Rueda gajos={giroSinCuenta?.gajos || vidrieraRuleta.gajos} tranquila />
                 <span className="cd-giro-regalo-textos">
                   <strong>{giroSinCuenta?.premio ? 'Tu premio te está esperando' : 'Registrate y girá la ruleta'}</strong>
-                  <small>{giroSinCuenta?.premio ? 'Verificá tu número para usarlo.' : 'Jugá al registrarte. Verificá tu número después para usar el premio.'}</small>
+                  <small>{vidrieraRuleta?.beneficiosSinVerificacion ? 'Registrate con tu celular, girá y usá tu premio.' : giroSinCuenta?.premio ? 'Verificá tu número para usarlo.' : 'Jugá al registrarte. Verificá tu número después para usar el premio.'}</small>
                 </span>
                 <span className="cd-giro-regalo-flecha">
                   <Icono nombre="arrow_forward" />
@@ -2278,11 +2279,11 @@ export default function CaptaDeliveryApp() {
       ) : null}
 
       {hoja === 'verificar-beneficios' ? (
-        <Hoja titulo="Verificá tu celular para usar beneficios" onCerrar={() => setHoja(null)}>
-          <Ingresar titulo="Verificá tu número" celularInicial={sesion?.cliente?.telefono || ''} sesionParaVerificar={sesion?.token} onListo={(nueva, esNueva) => {
+        <Hoja titulo="Activá tus beneficios" onCerrar={() => setHoja(null)}>
+          <Ingresar titulo="Continuá con tu celular" celularInicial={sesion?.cliente?.telefono || ''} sesionParaVerificar={sesion?.token} onListo={(nueva, esNueva) => {
             setHoja(null)
             entroConCuenta(nueva, esNueva)
-            setAvisoCupon('¡Celular verificado! Ya podés usar tus beneficios.')
+            setAvisoCupon('¡Listo! Ya podés usar tus beneficios.')
           }} />
         </Hoja>
       ) : null}

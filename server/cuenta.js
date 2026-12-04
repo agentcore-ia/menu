@@ -17,10 +17,12 @@
 //   POST { accion: "solicitud", tipo, nombre, telefono, ciudad, ... } -> sumar un negocio / ser repartidor
 import { getServerConfig } from './config.js'
 import { celularValido, MENSAJE_CELULAR_INVALIDO } from '../shared/celular.js'
+import { cuentaPuedeUsarBeneficios } from '../shared/beneficiosCuenta.js'
+import { pedirCuentaUpstream } from './cuentaUpstream.js'
 
 const ACCIONES = new Set([
   'pedir_codigo', 'verificar', 'invitacion', 'actualizar', 'salir', 'ruleta', 'girar', 'ruleta_publica', 'proveedores', 'oauth_canjear',
-  'registrar_dispositivo', 'eliminar_cuenta', 'solicitud', 'girar_anonimo', 'canjear_vale', 'oauth_registrar_celular',
+  'registrar_dispositivo', 'eliminar_cuenta', 'solicitud', 'girar_anonimo', 'canjear_vale', 'oauth_registrar_celular', 'registrar_sin_codigo',
 ])
 
 export async function cuenta(req, res) {
@@ -67,6 +69,7 @@ export async function cuenta(req, res) {
       ...(b.accion === 'oauth_registrar_celular' ? { vinculo: b.vinculo } : {}),
       ...(b.accion === 'canjear_vale' ? { valeRuleta: b.valeRuleta } : {}),
       ...(b.accion === 'girar_anonimo' ? { nombre: String(b.nombre).trim().slice(0, 100) } : {}),
+      ...(b.accion === 'registrar_sin_codigo' ? { nombre: String(b.nombre || '').trim().slice(0, 80) } : {}),
       ...(b.accion === 'registrar_dispositivo'
         ? { dispositivo: b.dispositivo, plataforma: b.plataforma, pedidoId: b.pedidoId, trackingToken: b.trackingToken }
         : {}),
@@ -87,7 +90,7 @@ export async function cuenta(req, res) {
   }
 
   try {
-    const respuesta = await fetch(`${base}/api/public/cuenta`, {
+    const respuesta = await pedirCuentaUpstream(base, {
       method: req.method,
       headers: {
         'Content-Type': 'application/json',
@@ -122,13 +125,13 @@ export async function celularDeLaSesion(token) {
   const base = String(getServerConfig().dashboardUrl || '').replace(/\/+$/, '')
   if (!base) return null
   try {
-    const respuesta = await fetch(`${base}/api/public/cuenta`, {
+    const respuesta = await pedirCuentaUpstream(base, {
       headers: { Authorization: `Bearer ${t}` },
       signal: AbortSignal.timeout(8000),
     })
     if (!respuesta.ok) return null
     const datos = await respuesta.json()
-    return datos?.cliente?.telefono && datos.cliente.telefonoVerificado !== false ? String(datos.cliente.telefono) : null
+    return datos?.cliente?.telefono && cuentaPuedeUsarBeneficios(datos.cliente) ? String(datos.cliente.telefono) : null
   } catch {
     return null
   }
