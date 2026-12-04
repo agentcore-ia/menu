@@ -1891,6 +1891,8 @@ export default function CaptaDeliveryApp() {
               <Carrusel ciudad={ciudad} promos={conPromo} />
             )}
 
+            <BeneficiosParaVos cupones={cupones} elegido={beneficioElegido} onElegir={elegirBeneficio} />
+
             {seccionVitrina('categorias') ? <Categorias onElegir={abrirGrupo} onVerTodas={() => setHoja('categorias')} /> : null}
 
             {/* Justo debajo de las categorias y antes de la lista de comercios: asi se ve sin bajar. */}
@@ -1953,8 +1955,6 @@ export default function CaptaDeliveryApp() {
                 <button type="button" onClick={() => setBienvenida([])} aria-label="Cerrar">×</button>
               </div>
             ) : null}
-
-            <BeneficiosParaVos cupones={cupones} elegido={beneficioElegido} onElegir={elegirBeneficio} />
 
             {!cargando && paraRepetir.length ? <VolverAPedir pedidos={paraRepetir} /> : null}
 
