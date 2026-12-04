@@ -10,6 +10,7 @@ import { createAdminRepository } from './admin/createAdminRepository.js'
 import { assertAdminToken } from './admin/requireAdminToken.js'
 import { createMenuManifest } from './pwaManifest.js'
 import { resolveDeliveryQuote } from './deliveryZones.js'
+import { horariosDelPedido } from '../shared/captaSoloApp.js'
 import { mandados } from './mandados.js'
 import { cuenta } from './cuenta.js'
 import { cupones } from './cupones.js'
@@ -259,7 +260,7 @@ app.get('/api/accounts/:accountId/delivery-zone', async (req, res) => {
     }
 
     const quote = await resolveDeliveryQuote({
-      horarios: menu.businessHours,
+      horarios: horariosDelPedido(menu.businessHours, req.query.vitrina === '1'),
       fallbackFee: menu.deliveryFee,
       address: req.query.address,
       neighborhood: req.query.neighborhood,

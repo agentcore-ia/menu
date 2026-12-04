@@ -10,6 +10,7 @@ import { formaDelCatalogo } from '../../shared/formaDelCatalogo.js'
 import { productoDisponibleHoy } from '../../shared/diasDisponibles.js'
 import { normalizarPromociones, promoVigente as promoEnHorario } from '../../shared/promociones.js'
 import { normalizeBusinessLocation, normalizeDeliveryZones } from '../deliveryZones.js'
+import { captaSoloApp, horariosDelPedido, zonasDeLaApp } from '../../shared/captaSoloApp.js'
 import {
   aplicarConfigVitrina,
   ajustesDelLocal,
@@ -515,6 +516,11 @@ export class SupabaseMenuRepository {
             )
           : [],
       deliveryZonesEnabled: restaurant.horarios?._settings?.deliveryZonesEnabled === true,
+      // Delivery propio pero sale en capta.ar: el cliente que viene de la app usa estas zonas
+      // (las de Capta). El resto ve las de siempre (shared/captaSoloApp.js).
+      ...(captaSoloApp(restaurant.horarios?._settings)
+        ? { captaSoloApp: true, deliveryZonesApp: zonasDeLaApp(restaurant.horarios?._settings) }
+        : {}),
       city: restaurant.city || '',
       province: businessLocation.province,
       localLocation: businessLocation.coordinates,
@@ -621,7 +627,11 @@ export class SupabaseMenuRepository {
     const restaurantes = await this.request(
       '/restaurants?select=id,name,slug,city,business_type,horarios,hace_delivery,tiempo_entrega&limit=500',
     )
-    const candidatos = restaurantes.filter((r) => ajustesDelLocal(r.horarios).deliveryCapta === true)
+    // Los de Capta Delivery y los de delivery propio que salen igual en la app: a esos se los mira
+    // como de Capta (zonas de Capta incluidas), que es como se van a cotizar sus pedidos de la app.
+    const candidatos = restaurantes
+      .filter((r) => ajustesDelLocal(r.horarios).deliveryCapta === true || captaSoloApp(ajustesDelLocal(r.horarios)))
+      .map((r) => ({ ...r, horarios: horariosDelPedido(r.horarios, true) }))
 
     if (!candidatos.length) {
       return { locales: [], ciudades: [], config }

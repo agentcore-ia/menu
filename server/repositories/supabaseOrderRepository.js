@@ -10,6 +10,7 @@ import {
 import { getBusinessOpenStatus } from '../../shared/businessHours.js'
 import { esElCentroPorDefecto } from '../../shared/ubicacionCliente.js'
 import { resolveDeliveryQuote } from '../deliveryZones.js'
+import { horariosDelPedido } from '../../shared/captaSoloApp.js'
 import { describirDias, diaDeHoyEnArgentina, diasDelTexto } from '../../shared/diasDisponibles.js'
 import { describirVigencia, normalizarPromociones, promoVigente } from '../../shared/promociones.js'
 import { celularDelPedidoValido, MENSAJE_CELULAR_DE_MESA, MENSAJE_CELULAR_INVALIDO, normalizarCelular } from '../../shared/celular.js'
@@ -43,11 +44,15 @@ export class SupabaseOrderRepository {
   }
 
   async createOrder(accountId, payload) {
-    const restaurant = await this.fetchRestaurant(accountId)
+    const leido = await this.fetchRestaurant(accountId)
 
-    if (!restaurant) {
+    if (!leido) {
       return null
     }
+
+    // Un local con delivery propio que sale en capta.ar: el pedido que entra por la app se cotiza y
+    // se despacha como uno de Capta Delivery. Los demas pedidos del local, igual que siempre.
+    const restaurant = { ...leido, horarios: horariosDelPedido(leido.horarios, payload.desdeVitrina === true) }
 
     // La app (capta.ar) todavia no se lanzo: lo que entra por ahi no pasa hasta que el dueño la
     // habilite. El menu propio de cada local sigue igual (shared/appCapta.js).

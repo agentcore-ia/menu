@@ -14,6 +14,7 @@ import { textosDelMenu } from '../shared/rubros.js'
 import { celularDelPedidoValido, celularValido, MENSAJE_CELULAR_DE_MESA, MENSAJE_CELULAR_INVALIDO, normalizarCelular } from '../shared/celular.js'
 import { canjeConRegalos, porQueNoEntraTodo } from '../shared/puntosCapta.js'
 import { vinoDeLaVitrina } from './vitrinaDelCliente.js'
+import { menuParaLaApp } from '../shared/captaSoloApp.js'
 import { useAppSinPedidos } from './estadoDeLaApp.js'
 import { esDominioDeLaApp, MENSAJE_APP_SIN_LANZAR } from '../shared/appCapta.js'
 import { seguirToques, volarAlCarrito } from './animacionCarrito.js'
@@ -8821,7 +8822,8 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
           return
         }
 
-        setMenu(payload)
+        // Local con delivery propio que sale en capta.ar: desde la app, envio de Capta.
+        setMenu(menuParaLaApp(payload, desdeCapta && !demo))
         setSelectedCategory(getInitialCategoryId(payload))
         setStatus('ready')
       } catch (error) {
@@ -8858,7 +8860,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
         const respuesta = await fetch(`/api/accounts/${accountId}/menu`, { cache: 'no-store' })
         if (!respuesta.ok) return
         const datos = await respuesta.json()
-        if (!cancelado && datos?.categories) setMenu(datos)
+        if (!cancelado && datos?.categories) setMenu(menuParaLaApp(datos, desdeCapta && !demo))
       } catch {
         // sin conexion: se sigue con lo que ya estaba
       }
@@ -9665,6 +9667,8 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
       city: String(form.city || menu?.city || '').trim(),
     })
     if (deliveryProvince) params.set('province', deliveryProvince)
+    // Desde capta.ar el envio de un local con delivery propio lo cotiza Capta (shared/captaSoloApp.js).
+    if (desdeLaVitrina && menu?.captaSoloApp === true) params.set('vitrina', '1')
     if (form.coordinates?.lat && form.coordinates?.lng) {
       params.set('lat', String(form.coordinates.lat))
       params.set('lng', String(form.coordinates.lng))
@@ -9685,7 +9689,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
     }
 
     return payload
-  }, [accountId, deliveryProvince, deliveryZonesEnabled, menu?.city])
+  }, [accountId, deliveryProvince, deliveryZonesEnabled, menu?.city, desdeLaVitrina, menu?.captaSoloApp])
 
   useEffect(() => {
     let cancelled = false

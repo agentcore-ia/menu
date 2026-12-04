@@ -2,6 +2,7 @@ import { resolveDeliveryQuote, reverseGeocodeDelivery } from '../../../server/de
 import { getServerConfig } from '../../../server/config.js'
 import { createMenuRepository } from '../../../server/repositories/menuRepository.js'
 import { cotizacionSinCosto } from '../../../shared/envioDelLocal.js'
+import { horariosDelPedido } from '../../../shared/captaSoloApp.js'
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, max-age=0')
@@ -50,7 +51,8 @@ export default async function handler(req, res) {
     }
 
     const quote = await resolveDeliveryQuote({
-      horarios: menu.businessHours,
+      // ?vitrina=1: el cliente viene de capta.ar (shared/captaSoloApp.js).
+      horarios: horariosDelPedido(menu.businessHours, req.query.vitrina === '1'),
       fallbackFee: menu.deliveryFee,
       address: req.query.address,
       neighborhood: req.query.neighborhood,
