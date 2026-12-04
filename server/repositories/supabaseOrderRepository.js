@@ -2187,6 +2187,11 @@ export class SupabaseOrderRepository {
   /** Los cupones para la app: las ofertas a la vista y, con sesion, los de la cuenta. */
   async cuponesParaLaApp({ sesionCapta }) {
     const ahora = new Date().toISOString()
+    const localesPorCupon = new Map()
+    const paraCliente = (cupon, extra = {}) => {
+      localesPorCupon.set(cupon.codigo, Array.isArray(cupon.restaurant_ids) ? cupon.restaurant_ids : [])
+      return cuponParaElCliente(cupon, extra)
+    }
     const vigentes = (cupon) =>
       cupon.activo && (!cupon.desde || cupon.desde <= ahora) && (!cupon.hasta || cupon.hasta >= ahora) &&
       (cupon.max_usos_total == null || Number(cupon.usos_total) < cupon.max_usos_total)
@@ -2197,7 +2202,7 @@ export class SupabaseOrderRepository {
       .filter(vigentes)
       // Un premio exclusivo nunca es una oferta para todos (aunque haya quedado marcado como visible).
       .filter((c) => c.exclusivo !== true)
-      .map((c) => cuponParaElCliente(c))
+      .map((c) => paraCliente(c))
 
     let billetera = []
     const tel = sesionCapta ? await celularDeLaSesion(sesionCapta) : null
@@ -2211,10 +2216,19 @@ export class SupabaseOrderRepository {
         const cupones = (await this.request(`/capta_cupones?id=in.(${ids.join(',')})&select=*`)) ?? []
         billetera = cupones
           .filter(vigentes)
-          .map((c) => cuponParaElCliente(c, { venceEnTuCuenta: filas.find((f) => f.cupon_id === c.id)?.vence_at ?? null }))
+          .map((c) => paraCliente(c, { venceEnTuCuenta: filas.find((f) => f.cupon_id === c.id)?.vence_at ?? null }))
       }
     }
-    return { ofertas, billetera }
+    const idsLocales = [...new Set([...localesPorCupon.values()].flat())]
+    const locales = idsLocales.length
+      ? (await this.request(`/restaurants?id=in.(${idsLocales.map(encodeURIComponent).join(',')})&select=id,slug,name`)) ?? []
+      : []
+    const porId = new Map(locales.map((l) => [l.id, { slug: l.slug, nombre: l.name }]))
+    const conLocales = (cupon) => ({
+      ...cupon,
+      locales: localesPorCupon.get(cupon.codigo).map((id) => porId.get(id)).filter((l) => l?.slug),
+    })
+    return { ofertas: ofertas.map(conLocales), billetera: billetera.map(conLocales) }
   }
 
   /** Descuenta los puntos usados y lo deja anotado en el historial del cliente. */

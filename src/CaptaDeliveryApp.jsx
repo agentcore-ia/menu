@@ -318,7 +318,7 @@ function BeneficiosParaVos({ cupones, elegido, onElegir }) {
               className="cd-cupon"
               style={{ '--cd-marca': c.color || '#16a34a' }}
               aria-pressed={elegido === c.codigo}
-              onClick={() => onElegir(c.codigo)}
+              onClick={() => onElegir(c)}
             >
               <span className="cd-cupon-cuerpo">
                 <span className="cd-cupon-texto">
@@ -1511,10 +1511,23 @@ export default function CaptaDeliveryApp() {
     setInvitarRegistro(false)
   }, [])
   const [beneficioElegido, setBeneficioElegido] = useState(leerBeneficioElegido)
-  const elegirBeneficio = (codigo) => {
-    const elegido = beneficioElegido === codigo ? '' : codigo
+  const [localesDelBeneficio, setLocalesDelBeneficio] = useState([])
+  const elegirBeneficio = (cupon) => {
+    const destinos = cupon.locales || []
+    const elegido = destinos.length ? cupon.codigo : beneficioElegido === cupon.codigo ? '' : cupon.codigo
     setBeneficioElegido(elegido)
     guardarBeneficioElegido(elegido)
+    if (destinos.length) {
+      if (sinPedidos) {
+        setHoja('lanzamiento')
+      } else if (destinos.length === 1) {
+        window.location.assign(`/${encodeURIComponent(destinos[0].slug)}?vitrina=1`)
+      } else {
+        setLocalesDelBeneficio(destinos)
+        setHoja('locales-beneficio')
+      }
+      return
+    }
     setAvisoCupon(elegido ? 'Beneficio elegido. Lo vamos a aplicar cuando tu pedido cumpla las condiciones.' : 'Beneficio quitado.')
   }
   const [avisoCupon, setAvisoCupon] = useState('')
@@ -2195,6 +2208,17 @@ export default function CaptaDeliveryApp() {
         <Hoja titulo="Pedidos desde el viernes 11" onCerrar={() => setHoja(null)}>
           <p className="cd-hoja-texto">{MENSAJE_APP_SIN_LANZAR}</p>
           <button type="button" className="cd-boton-chico" onClick={() => setHoja('registro')}>Registrarme</button>
+        </Hoja>
+      ) : null}
+
+      {hoja === 'locales-beneficio' ? (
+        <Hoja titulo="Elegí dónde usar tu beneficio" onCerrar={() => setHoja(null)}>
+          <p className="cd-hoja-texto">Tu beneficio ya está elegido. Elegí un comercio para ver su menú.</p>
+          <div className="cd-lista-beneficio-locales">
+            {localesDelBeneficio.map((local) => (
+              <a key={local.slug} className="cd-boton-chico" href={`/${encodeURIComponent(local.slug)}?vitrina=1`}>{local.nombre}</a>
+            ))}
+          </div>
         </Hoja>
       ) : null}
 

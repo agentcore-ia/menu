@@ -3765,3 +3765,7 @@ body {
   place-items: center;
   text-decoration: none;
 }
+.cd-lista-beneficio-locales {
+  display: grid;
+  gap: 12px;
+}
