@@ -1432,7 +1432,9 @@ export default function CaptaDeliveryApp() {
   const [hoja, setHoja] = useState(() => {
     try {
       // La barra de abajo de un menu manda aca con ?hoja=puntos.
-      return new URLSearchParams(window.location.search).get('hoja') === 'puntos' ? 'puntos' : null
+      const params = new URLSearchParams(window.location.search)
+      if (params.get('registro') === '1') return 'registro'
+      return params.get('hoja') === 'puntos' ? 'puntos' : null
     } catch {
       return null
     }
@@ -1866,14 +1868,6 @@ export default function CaptaDeliveryApp() {
       ) : null}
 
       <main className="cd-contenido">
-        {sinPedidos ? (
-          <div className="cd-aviso cd-aviso-pronto" role="status">
-            <p>
-              <strong>Pedidos desde el viernes 11 de diciembre.</strong> Ya podés conocer Capta y registrarte para acceder a beneficios exclusivos.
-            </p>
-          </div>
-        ) : null}
-
         {error ? (
           <div className="cd-aviso">
             <p>{error}</p>
@@ -2200,7 +2194,16 @@ export default function CaptaDeliveryApp() {
       {hoja === 'lanzamiento' ? (
         <Hoja titulo="Pedidos desde el viernes 11" onCerrar={() => setHoja(null)}>
           <p className="cd-hoja-texto">{MENSAJE_APP_SIN_LANZAR}</p>
-          <button type="button" className="cd-boton-chico" onClick={() => { setHoja(null); irA('perfil') }}>Ir a mi cuenta</button>
+          <button type="button" className="cd-boton-chico" onClick={() => setHoja('registro')}>Registrarme</button>
+        </Hoja>
+      ) : null}
+
+      {hoja === 'registro' ? (
+        <Hoja titulo="Registrate en Capta" onCerrar={() => setHoja(null)}>
+          <Ingresar titulo="Creá tu cuenta" onListo={(nueva, esNueva) => {
+            setHoja(null)
+            entroConCuenta(nueva, esNueva)
+          }} />
         </Hoja>
       ) : null}
 

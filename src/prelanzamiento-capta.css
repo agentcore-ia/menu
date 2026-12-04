@@ -24,3 +24,4 @@
 .capta-prelanzamiento-card .capta-prelanzamiento-etiqueta { margin: 16px 0 0; color: #c74606; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; }
 .capta-prelanzamiento-card a { display: inline-block; margin-top: 12px; padding: 14px 24px; border-radius: 16px; background: #e94b05; color: white; font-weight: 750; text-decoration: none; }
 .capta-prelanzamiento-card a:focus-visible { outline: 3px solid #211a15; outline-offset: 4px; }
+.capta-prelanzamiento-card a.capta-prelanzamiento-volver { display: block; background: transparent; color: #76695e; }

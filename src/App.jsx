@@ -17,7 +17,8 @@ function MenuConAccesoCapta() {
           <p className="capta-prelanzamiento-etiqueta">Falta muy poco</p>
           <h1 id="apertura-capta">Tu próximo pedido llega el viernes 11</h1>
           <p>{MENSAJE_APP_SIN_LANZAR}</p>
-          <a href="/pedi">Volver a Capta</a>
+          <a href="/pedi?registro=1">Registrarme</a>
+          <a className="capta-prelanzamiento-volver" href="/pedi">Volver a Capta</a>
         </section>
       </main>
     )
