@@ -17587,6 +17587,13 @@ button:focus-visible {
   .pan-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* En la computadora el menu se ve en un marco de celular (~420 px): a dos
+   columnas, la tarjeta con foto quedaba de 177 px y el precio se cortaba.
+   La que tiene foto ocupa la fila entera; las sin foto siguen de a dos. */
+@media (min-width: 720px) {
+  .pan-lista .pan-card:not(.sin-foto) { grid-column: 1 / -1; }
+}
+
 /* --------------------------------------------- PANADERIA: correcciones ---
    La foto del header ya trae su propio recorte en curva y el encabezado con
    el logo y el titulo: el encabezado estandar de la app quedaba encima,
