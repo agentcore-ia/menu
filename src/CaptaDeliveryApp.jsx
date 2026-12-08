@@ -347,7 +347,11 @@ function BeneficiosParaVos({ cupones, locales, elegido, onElegir }) {
                 </span>
                 <span className="cd-cupon-condiciones">
                   {c.minimoCompra > 0 ? <span>{`Compra mínima $${c.minimoCompra.toLocaleString('es-AR')}`}</span> : null}
-                  <span>{c.hasta ? `Hasta el ${new Date(c.hasta).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })}` : 'Sin vencimiento'}</span>
+                  {todaviaNoEmpieza(c.desde) ? (
+                    <span className="cd-cupon-desde">{`Disponible a partir del ${new Date(c.desde).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' })}`}</span>
+                  ) : (
+                    <span>{c.hasta ? `Hasta el ${new Date(c.hasta).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })}` : 'Sin vencimiento'}</span>
+                  )}
                 </span>
               </span>
               <span className="cd-cupon-codigo">
@@ -829,6 +833,11 @@ function Carrusel({ ciudad, promos }) {
  *
  * Las imagenes de cada circulo son /capta/categorias/<id>.webp.
  */
+/** Un beneficio con fecha de inicio que todavia no llego (premio de la ruleta con fecha). */
+function todaviaNoEmpieza(desde) {
+  return Boolean(desde) && Date.parse(desde) > Date.now()
+}
+
 function Categorias({ onElegir, onVerTodas }) {
   return (
     <section className="cd-cats" aria-label="Categorías">
