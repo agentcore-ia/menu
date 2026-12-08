@@ -22665,26 +22665,7 @@ button.gelato-adicional-salsa {
   background: var(--mk-crema);
 }
 
-/* El toldo: franja de rayas con el borde de abajo festoneado, como el del local. */
-.account-milkey-helados .hero-content-gelato {
-  position: relative;
-  padding-bottom: 30px;
-}
-
-.account-milkey-helados .hero-content-gelato::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 30px;
-  background: var(--mk-rayas);
-  -webkit-mask: radial-gradient(circle at 16px 0, #000 15.5px, transparent 16px) 0 14px / 32px 16px repeat-x,
-    linear-gradient(#000, #000) 0 0 / 100% 14px no-repeat;
-  mask: radial-gradient(circle at 16px 0, #000 15.5px, transparent 16px) 0 14px / 32px 16px repeat-x,
-    linear-gradient(#000, #000) 0 0 / 100% 14px no-repeat;
-  filter: drop-shadow(0 3px 2px rgba(13, 54, 132, 0.18));
-}
+/* La portada trae la onda crema dibujada en la imagen, como Troka e Ipplis. */
 
 .account-milkey-helados .hero-gelato .hero-topbar .icon-button,
 .account-milkey-helados .hero-gelato .hero-topbar .cart-button {
