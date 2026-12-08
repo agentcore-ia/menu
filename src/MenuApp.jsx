@@ -5067,7 +5067,7 @@ function MenuLoadingScreen({ accountId }) {
         <div className="phone-surface menu-loading-screen loading-milkey">
           <div className="mk-loading" role="status" aria-live="polite" aria-label="Cargando menú de Milkey Helados">
             <span className="mk-loading-toldo" aria-hidden="true" />
-            <img src="/milkey-helados/icono.png" alt="Milkey Helados" width="512" height="512" />
+            <img src="/milkey-helados/logo-recortado.png" alt="Milkey Helados" width="505" height="285" />
             <p>Cargando menú</p>
             <div className="mk-loading-progress" aria-hidden="true">
               <span />
