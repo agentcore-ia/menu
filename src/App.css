@@ -22808,7 +22808,8 @@ button.gelato-adicional-salsa {
 
 .account-milkey-helados .gelato-builder-brand-image {
   width: min(8.5rem, 38vw);
-  border-radius: 1rem;
+  /* El logo trae su fondo crema: se funde con el de la pantalla. */
+  mix-blend-mode: multiply;
 }
 
 .account-milkey-helados .gelato-builder-copy h2 {
