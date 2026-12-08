@@ -4575,7 +4575,14 @@ function TemplateHero({ templateId, presentation, heroDish, onCommunityAction, t
         ) : null}
 
         <div className="pan-hero-copy">
-          <span className="pan-hero-logo">{presentation.branding?.wordmark || 'PANACEA'}</span>
+          {/* Con logo cargado va el logo; sin logo, el nombre en el circulo. */}
+          {presentation.branding?.logo ? (
+            <span className="pan-hero-logo con-imagen">
+              <img src={presentation.branding.logo} alt={presentation.branding?.wordmark || ''} />
+            </span>
+          ) : (
+            <span className="pan-hero-logo">{presentation.branding?.wordmark || 'PANACEA'}</span>
+          )}
           <h1>
             {presentation.hero?.title || 'Panadería artesanal'}
             {/* Sin bajada cargada no se inventa una: el texto de respaldo era

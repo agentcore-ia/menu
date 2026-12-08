@@ -17112,6 +17112,18 @@ button:focus-visible {
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
 }
 
+.pan-hero-logo.con-imagen {
+  overflow: hidden;
+  background: #fff;
+}
+
+.pan-hero-logo.con-imagen img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
 .pan-hero-copy h1 {
   margin: 0.9rem 0 0;
   font-family: var(--font-display, serif);
