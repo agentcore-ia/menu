@@ -22770,9 +22770,14 @@ button.gelato-adicional-salsa {
 }
 
 .account-milkey-helados .gelato-builder-brand-image {
-  width: min(8.5rem, 38vw);
-  /* El logo trae su fondo crema: se funde con el de la pantalla. */
-  mix-blend-mode: multiply;
+  /* Logo recortado (PNG transparente), sin el cuadro crema. */
+  width: min(9.5rem, 42vw);
+  height: auto;
+  aspect-ratio: auto;
+  object-fit: contain;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
 
 .account-milkey-helados .gelato-builder-copy h2 {
@@ -22840,16 +22845,13 @@ button.gelato-adicional-salsa {
 }
 
 .mk-loading img {
-  width: min(72%, 16rem);
-  aspect-ratio: 1 / 1;
+  width: min(70%, 15rem);
   height: auto;
-  /* El logo trae su fondo crema: se funde con el de la pantalla. */
-  mix-blend-mode: multiply;
   animation: mk-loading-latir 1.9s ease-in-out infinite;
 }
 
 .mk-loading p {
-  margin: -1.6rem 0 0;
+  margin: 0.4rem 0 0;
   color: #c9a060;
   font-family: 'Yellowtail', cursive;
   font-size: 1.6rem;
