@@ -22643,3 +22643,158 @@ button.gelato-adicional-salsa {
 .lp-entrada-error.es-error { color: #b3261e; }
 .lp-entrada-boton { margin-top: 4px; padding: 16px; border: 0; border-radius: 16px; font-size: 16px; font-weight: 800; background: var(--primary, #163059); color: var(--primaryText, #fff); box-shadow: 0 8px 18px rgba(22, 48, 89, 0.24); cursor: pointer; }
 .lp-entrada-boton:disabled { opacity: 0.6; cursor: default; }
+
+/* ===================================================== MILKEY HELADOS ===
+   La estetica de su marca (Instagram, local y envases): crema, azul francia,
+   las rayas azul y blanco del toldo y de los potes, y el "Helados" en letra
+   de firma dorada. Todo atado a la cuenta: no cambia a otras heladerias. */
+.account-milkey-helados {
+  --mk-azul: #1248a8;
+  --mk-azul-hondo: #0d3684;
+  --mk-crema: #f0ead8;
+  --mk-crema-claro: #f8f4ea;
+  --mk-oro: #c9a060;
+  --mk-rayas: repeating-linear-gradient(90deg, var(--mk-azul) 0 16px, #fff 16px 32px);
+  background: var(--mk-crema);
+  font-family: 'Manrope', sans-serif;
+}
+
+.account-milkey-helados .hero-gelato,
+.account-milkey-helados .content-panel,
+.account-milkey-helados .section-block {
+  background: var(--mk-crema);
+}
+
+/* El toldo: franja de rayas con el borde de abajo festoneado, como el del local. */
+.account-milkey-helados .hero-content-gelato {
+  position: relative;
+  padding-bottom: 30px;
+}
+
+.account-milkey-helados .hero-content-gelato::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 30px;
+  background: var(--mk-rayas);
+  -webkit-mask: radial-gradient(circle at 16px 0, #000 15.5px, transparent 16px) 0 14px / 32px 16px repeat-x,
+    linear-gradient(#000, #000) 0 0 / 100% 14px no-repeat;
+  mask: radial-gradient(circle at 16px 0, #000 15.5px, transparent 16px) 0 14px / 32px 16px repeat-x,
+    linear-gradient(#000, #000) 0 0 / 100% 14px no-repeat;
+  filter: drop-shadow(0 3px 2px rgba(13, 54, 132, 0.18));
+}
+
+.account-milkey-helados .hero-gelato .hero-topbar .icon-button,
+.account-milkey-helados .hero-gelato .hero-topbar .cart-button {
+  background: var(--mk-azul);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(13, 54, 132, 0.35);
+}
+
+.account-milkey-helados .hero-gelato .hero-topbar .cart-button .cart-badge {
+  background: var(--mk-oro);
+  color: #fff;
+}
+
+/* "Armá tu pedido" en letra de firma dorada, como el "Helados" del logo. */
+.account-milkey-helados .gelato-tamanos-kicker {
+  margin-bottom: 0.15rem;
+  color: var(--mk-oro);
+  font-family: 'Yellowtail', cursive;
+  font-size: 1.85rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.account-milkey-helados .gelato-tamanos-kicker i {
+  height: 3px;
+  width: 3rem;
+  background: var(--mk-oro);
+}
+
+.account-milkey-helados .gelato-tamanos-head h2,
+.account-milkey-helados .gelato-carta-titulo h2 {
+  color: var(--mk-azul);
+  font-family: 'Fredoka', 'Manrope', sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.account-milkey-helados .gelato-tamanos-head p {
+  color: #4b5a78;
+}
+
+/* Tarjetas de tamaño: el pote rayado de Milkey en vez de la foto generica,
+   uno por tamaño (mas lleno cuanto mas grande). */
+.account-milkey-helados .gelato-size-list-entrada .gelato-size-card {
+  border: 2px solid color-mix(in srgb, var(--mk-azul) 14%, transparent);
+  background: #fff;
+  box-shadow: 0 8px 0 -2px color-mix(in srgb, var(--mk-azul) 12%, transparent), 0 10px 22px rgba(13, 54, 132, 0.08);
+}
+
+.account-milkey-helados .gelato-size-list-entrada .gelato-size-card.destacado {
+  border-color: var(--mk-azul);
+}
+
+.account-milkey-helados .gelato-size-list-entrada .gelato-size-visual {
+  height: 6.4rem;
+  background: url('/milkey-helados/pote-cuarto.svg') center / contain no-repeat;
+}
+
+.account-milkey-helados .gelato-size-list-entrada .gelato-size-card:nth-child(2) .gelato-size-visual {
+  background-image: url('/milkey-helados/pote-medio.svg');
+}
+
+.account-milkey-helados .gelato-size-list-entrada .gelato-size-card:nth-child(n + 3) .gelato-size-visual {
+  background-image: url('/milkey-helados/pote-kilo.svg');
+}
+
+.account-milkey-helados .gelato-size-list-entrada .gelato-size-visual img {
+  display: none;
+}
+
+.account-milkey-helados .gelato-size-list-entrada .gelato-size-copy strong {
+  color: var(--mk-azul-hondo);
+  font-family: 'Fredoka', 'Manrope', sans-serif;
+  font-weight: 700;
+}
+
+.account-milkey-helados .gelato-size-list-entrada .gelato-size-copy span {
+  color: var(--mk-azul);
+}
+
+.account-milkey-helados .gelato-size-list-entrada .gelato-size-copy small {
+  background: color-mix(in srgb, var(--mk-oro) 18%, white);
+  color: #8a6a32;
+}
+
+.account-milkey-helados .gelato-size-flecha {
+  background: var(--mk-azul);
+  color: #fff;
+}
+
+/* La carta (postres y demas): tarjeta blanca con una franja rayada arriba,
+   como la tapa de las cajas. */
+.account-milkey-helados .gelato-carta-lista {
+  position: relative;
+  overflow: hidden;
+  padding-top: 10px;
+  border: 2px solid color-mix(in srgb, var(--mk-azul) 12%, transparent);
+  background: #fff;
+}
+
+.account-milkey-helados .gelato-carta-lista::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 8px;
+  background: var(--mk-rayas);
+}
+
+.account-milkey-helados .gelato-carta-titulo span {
+  background: var(--mk-azul);
+  color: #fff;
+}
