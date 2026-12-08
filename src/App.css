@@ -22798,3 +22798,40 @@ button.gelato-adicional-salsa {
   background: var(--mk-azul);
   color: #fff;
 }
+
+/* Milkey: el armado del pote (elegir sabores) con la misma marca. */
+.account-milkey-helados .gelato-builder {
+  background: var(--mk-crema);
+  border-top: 10px solid transparent;
+  border-image: repeating-linear-gradient(90deg, #1248a8 0 16px, #fff 16px 32px) 10;
+}
+
+.account-milkey-helados .gelato-builder-brand-image {
+  width: min(8.5rem, 38vw);
+  border-radius: 1rem;
+}
+
+.account-milkey-helados .gelato-builder-copy h2 {
+  color: var(--mk-azul);
+  font-family: 'Fredoka', 'Manrope', sans-serif;
+  font-weight: 700;
+}
+
+.account-milkey-helados .gelato-flavor-card {
+  border: 2px solid color-mix(in srgb, var(--mk-azul) 10%, transparent);
+  box-shadow: 0 8px 18px rgba(13, 54, 132, 0.07);
+}
+
+.account-milkey-helados .gelato-flavor-card.selected {
+  border-color: var(--mk-azul);
+  box-shadow: 0 0 0 2px var(--mk-azul), 0 10px 22px rgba(13, 54, 132, 0.16);
+}
+
+.account-milkey-helados .gelato-flavor-plus {
+  border: 1.5px solid color-mix(in srgb, var(--mk-azul) 30%, transparent);
+  color: var(--mk-azul);
+}
+
+.account-milkey-helados .gelato-flavor-card strong {
+  color: var(--mk-azul-hondo);
+}
