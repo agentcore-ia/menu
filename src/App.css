@@ -8393,6 +8393,13 @@ button:focus-visible {
     min-height: calc(100dvh - 2.4rem);
   }
 
+  /* overflow: hidden convierte al marco en contenedor de scroll y la barra
+     sticky de "Agregar al pedido" del armado del pote quedaba al final de la
+     lista, fuera de la pantalla. clip recorta igual sin romper el sticky. */
+  .detail-phone {
+    overflow: clip;
+  }
+
   .order-bar,
   .detail-order-bar {
     bottom: 2rem;
