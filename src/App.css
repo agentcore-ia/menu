@@ -22924,9 +22924,10 @@ button.gelato-adicional-salsa {
   --mr-menta: #8fc1b5;
 }
 
-/* Una franja rosa que cierra la portada, como el marco rosa de su vidriera. */
+/* La portada trae la onda de abajo dibujada en la imagen (como Milkey, Troka
+   e Ipplis), en el mismo rosado del fondo. */
 .account-mr-pasteleria .pan-hero:has(.pan-hero-foto) {
-  border-bottom: 6px solid var(--mr-rosa);
+  background: #fdf7f7;
 }
 
 .account-mr-pasteleria .pan-section-head h2 {
