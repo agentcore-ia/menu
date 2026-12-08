@@ -19314,6 +19314,15 @@ button:focus-visible {
   display: none;
 }
 
+/* MR Pasteleria: la cabecera como la de Boutique Cian (pedido del usuario):
+   la foto entera y limpia, sin velo, titulo ni chips. Su banner no trae el
+   logo dibujado, asi que el logo queda encima, arriba a la izquierda. */
+.account-mr-pasteleria .pan-hero:has(.pan-hero-foto) .pan-hero-velo,
+.account-mr-pasteleria .pan-hero:has(.pan-hero-foto) .pan-hero-copy h1,
+.account-mr-pasteleria .pan-hero:has(.pan-hero-foto) .pan-hero-chips {
+  display: none;
+}
+
 /* ---------------------------------------------------------------------------
    BOUTIQUE CIAN - pantalla de carga
 
