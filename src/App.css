@@ -22708,8 +22708,7 @@ button.gelato-adicional-salsa {
   color: #4b5a78;
 }
 
-/* Tarjetas de tamaño: el pote rayado de Milkey en vez de la foto generica,
-   uno por tamaño (mas lleno cuanto mas grande). */
+/* Tarjetas de tamaño: sin foto (heladeria.sinFotosTamanos), con la marca. */
 .account-milkey-helados .gelato-size-list-entrada .gelato-size-card {
   border: 2px solid color-mix(in srgb, var(--mk-azul) 14%, transparent);
   background: #fff;
@@ -22718,26 +22717,6 @@ button.gelato-adicional-salsa {
 
 .account-milkey-helados .gelato-size-list-entrada .gelato-size-card.destacado {
   border-color: var(--mk-azul);
-}
-
-.account-milkey-helados .gelato-size-list-entrada .gelato-size-visual {
-  aspect-ratio: 1;
-  height: auto;
-  border-radius: 1.1rem;
-  background: url('/milkey-helados/pote-cuarto.jpg') center / cover no-repeat;
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6);
-}
-
-.account-milkey-helados .gelato-size-list-entrada .gelato-size-card:nth-child(2) .gelato-size-visual {
-  background-image: url('/milkey-helados/pote-medio.jpg');
-}
-
-.account-milkey-helados .gelato-size-list-entrada .gelato-size-card:nth-child(n + 3) .gelato-size-visual {
-  background-image: url('/milkey-helados/pote-kilo.jpg');
-}
-
-.account-milkey-helados .gelato-size-list-entrada .gelato-size-visual img {
-  display: none;
 }
 
 .account-milkey-helados .gelato-size-list-entrada .gelato-size-copy strong {
