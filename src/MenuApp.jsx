@@ -5067,7 +5067,19 @@ function MenuLoadingScreen({ accountId }) {
         <div className="phone-surface menu-loading-screen loading-milkey">
           <div className="mk-loading" role="status" aria-live="polite" aria-label="Cargando menú de Milkey Helados">
             <span className="mk-loading-toldo" aria-hidden="true" />
-            <img src="/milkey-helados/logo-recortado.png" alt="Milkey Helados" width="505" height="285" />
+            {/* Logo redibujado en vectores: el original que tenemos es de 150 px y se
+                pixelaba. Usa Manrope y Yellowtail, que milkey-helados.html ya carga. */}
+            <svg className="mk-loading-logo" viewBox="0 0 420 250" role="img" aria-label="Milkey Helados">
+              <rect x="4" y="4" width="412" height="196" rx="98" fill="none" stroke="#b8976a" strokeWidth="4" />
+              <rect x="13" y="13" width="394" height="178" rx="89" fill="#1a4aa3" />
+              <text x="210" y="114" textAnchor="middle" fontFamily="Manrope, sans-serif" fontWeight="800" fontSize="104" letterSpacing="-3" fill="#fff">Milkey</text>
+              <rect x="64" y="130" width="292" height="12" rx="6" fill="#fff" />
+              <g transform="rotate(-5 230 200)">
+                <text x="232" y="214" textAnchor="middle" fontFamily="Yellowtail, cursive" fontSize="88" fill="#b8976a" stroke="#f0ead8" strokeWidth="8" strokeLinejoin="round" paintOrder="stroke">Helados</text>
+                <path d="M120 236 C 200 226, 290 220, 356 214" stroke="#f0ead8" strokeWidth="12" fill="none" strokeLinecap="round" />
+                <path d="M120 236 C 200 226, 290 220, 356 214" stroke="#b8976a" strokeWidth="6" fill="none" strokeLinecap="round" />
+              </g>
+            </svg>
             <p>Cargando menú</p>
             <div className="mk-loading-progress" aria-hidden="true">
               <span />

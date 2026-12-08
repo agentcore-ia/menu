@@ -22844,9 +22844,10 @@ button.gelato-adicional-salsa {
   filter: drop-shadow(0 4px 3px rgba(13, 54, 132, 0.18));
 }
 
-.mk-loading img {
-  width: min(70%, 15rem);
+.mk-loading-logo {
+  width: min(74%, 17rem);
   height: auto;
+  overflow: visible;
   animation: mk-loading-latir 1.9s ease-in-out infinite;
 }
 
@@ -22886,7 +22887,7 @@ button.gelato-adicional-salsa {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mk-loading img,
+  .mk-loading-logo,
   .mk-loading-progress span {
     animation: none;
   }
