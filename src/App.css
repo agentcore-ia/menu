@@ -22930,6 +22930,13 @@ button.gelato-adicional-salsa {
   background: #fdf7f7;
 }
 
+/* Sin la tarjeta redondeada con sombra debajo: la onda ya hace el corte y el
+   borde del panel quedaba como una segunda curva. */
+.account-mr-pasteleria .content-panel {
+  border-radius: 0;
+  box-shadow: none;
+}
+
 .account-mr-pasteleria .pan-section-head h2 {
   font-family: 'Great Vibes', cursive;
   font-size: 2rem;
