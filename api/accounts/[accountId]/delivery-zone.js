@@ -3,6 +3,7 @@ import { getServerConfig } from '../../../server/config.js'
 import { createMenuRepository } from '../../../server/repositories/menuRepository.js'
 import { cotizacionSinCosto } from '../../../shared/envioDelLocal.js'
 import { horariosDelPedido } from '../../../shared/captaSoloApp.js'
+import { frenarPorIp, TOPES } from '../../../server/frenoIp.js'
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, max-age=0')
@@ -15,6 +16,9 @@ export default async function handler(req, res) {
     })
     return
   }
+
+  // Cada consulta usa el geocodificador (se paga): tope por IP.
+  if (frenarPorIp(req, res, 'zonaDeEnvio', ...TOPES.zonaDeEnvio)) return
 
   // ?reverse=1&lat=&lng= : la direccion aproximada del punto que el cliente
   // marco en el mapa del checkout. Va en esta funcion y no en una nueva: el
