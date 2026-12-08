@@ -1336,6 +1336,10 @@ function getLoadingTemplate(accountId) {
     return 'florian'
   }
 
+  if (key.includes('milkey')) {
+    return 'milkey'
+  }
+
   if (key.includes('sabor') && key.includes('pampa')) {
     return 'sabor-pampa'
   }
@@ -5049,6 +5053,23 @@ function MenuLoadingScreen({ accountId }) {
             <p>Cargando menú</p>
 
             <div className="argenta-loading-progress" aria-hidden="true">
+              <span />
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (loadingTemplate === 'milkey') {
+    return (
+      <div className="app-shell">
+        <div className="phone-surface menu-loading-screen loading-milkey">
+          <div className="mk-loading" role="status" aria-live="polite" aria-label="Cargando menú de Milkey Helados">
+            <span className="mk-loading-toldo" aria-hidden="true" />
+            <img src="/milkey-helados/icono.png" alt="Milkey Helados" width="512" height="512" />
+            <p>Cargando menú</p>
+            <div className="mk-loading-progress" aria-hidden="true">
               <span />
             </div>
           </div>

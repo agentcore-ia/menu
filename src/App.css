@@ -22799,3 +22799,93 @@ button.gelato-adicional-salsa {
 .account-milkey-helados .gelato-flavor-card strong {
   color: var(--mk-azul-hondo);
 }
+
+/* Milkey Helados: pantalla de carga. Crema, el toldo rayado arriba y el logo
+   latiendo; la barra de progreso rayada como sus potes. */
+.loading-milkey {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: #f0ead8;
+}
+
+.loading-milkey::before,
+.loading-milkey::after {
+  display: none;
+}
+
+.mk-loading {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  width: 100%;
+  min-height: 100vh;
+  padding: 2rem 1.5rem 3rem;
+  text-align: center;
+}
+
+.mk-loading-toldo {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 46px;
+  background: repeating-linear-gradient(90deg, #1248a8 0 22px, #fff 22px 44px);
+  -webkit-mask: radial-gradient(circle at 22px 0, #000 21.5px, transparent 22px) 0 24px / 44px 22px repeat-x,
+    linear-gradient(#000, #000) 0 0 / 100% 24px no-repeat;
+  mask: radial-gradient(circle at 22px 0, #000 21.5px, transparent 22px) 0 24px / 44px 22px repeat-x,
+    linear-gradient(#000, #000) 0 0 / 100% 24px no-repeat;
+  filter: drop-shadow(0 4px 3px rgba(13, 54, 132, 0.18));
+}
+
+.mk-loading img {
+  width: min(72%, 16rem);
+  aspect-ratio: 1 / 1;
+  height: auto;
+  /* El logo trae su fondo crema: se funde con el de la pantalla. */
+  mix-blend-mode: multiply;
+  animation: mk-loading-latir 1.9s ease-in-out infinite;
+}
+
+.mk-loading p {
+  margin: -1.6rem 0 0;
+  color: #c9a060;
+  font-family: 'Yellowtail', cursive;
+  font-size: 1.6rem;
+}
+
+.mk-loading-progress {
+  width: min(100%, 9rem);
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999rem;
+  background: rgba(18, 72, 168, 0.14);
+}
+
+.mk-loading-progress span {
+  display: block;
+  width: 46%;
+  height: 100%;
+  border-radius: inherit;
+  background: repeating-linear-gradient(90deg, #1248a8 0 8px, #5d86d6 8px 16px);
+  animation: pampa-loading-progress 1.25s ease-in-out infinite;
+}
+
+@keyframes mk-loading-latir {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mk-loading img,
+  .mk-loading-progress span {
+    animation: none;
+  }
+}
