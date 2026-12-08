@@ -22721,16 +22721,19 @@ button.gelato-adicional-salsa {
 }
 
 .account-milkey-helados .gelato-size-list-entrada .gelato-size-visual {
-  height: 6.4rem;
-  background: url('/milkey-helados/pote-cuarto.svg') center / contain no-repeat;
+  aspect-ratio: 1;
+  height: auto;
+  border-radius: 1.1rem;
+  background: url('/milkey-helados/pote-cuarto.jpg') center / cover no-repeat;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6);
 }
 
 .account-milkey-helados .gelato-size-list-entrada .gelato-size-card:nth-child(2) .gelato-size-visual {
-  background-image: url('/milkey-helados/pote-medio.svg');
+  background-image: url('/milkey-helados/pote-medio.jpg');
 }
 
 .account-milkey-helados .gelato-size-list-entrada .gelato-size-card:nth-child(n + 3) .gelato-size-visual {
-  background-image: url('/milkey-helados/pote-kilo.svg');
+  background-image: url('/milkey-helados/pote-kilo.jpg');
 }
 
 .account-milkey-helados .gelato-size-list-entrada .gelato-size-visual img {
