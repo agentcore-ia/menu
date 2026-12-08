@@ -980,6 +980,8 @@ const CUENTA_POR_DOMINIO = {
   'florian.capta.ar': 'florian',
   'dolce.capta.ar': 'dolce',
   'rollyva.capta.ar': 'roll-y-va',
+  'mrpasteleria.capta.ar': 'mr-pasteleria',
+  'milkeyhelados.capta.ar': 'milkey-helados',
 }
 
 function getInitialAccountId() {
@@ -1097,6 +1099,7 @@ function getAccountFaviconHref(accountId) {
     ['delivery-de-kiosco', '/delivery-de-kiosco/icono-192.png'],
     ['florian', '/florian/icono-192.png'],
     ['mr-pasteleria', '/mr-pasteleria/icono-192.png'],
+    ['milkey', '/milkey-helados/icono-192.png'],
     ['moli-express', '/moli-express/icono-192.png'],
     ['kiosco-9', '/kiosco-9-de-julio/icono-192.png'],
     ['waffle', '/punto-waffle/icono-192.png'],
@@ -1157,6 +1160,7 @@ function getAccountAppleTouchIconHref(accountId) {
     ['delivery-de-kiosco', '/delivery-de-kiosco/apple-touch-icon.png'],
     ['florian', '/florian/apple-touch-icon.png'],
     ['mr-pasteleria', '/mr-pasteleria/apple-touch-icon.png'],
+    ['milkey', '/milkey-helados/apple-touch-icon.png'],
     ['moli-express', '/moli-express/apple-touch-icon.png'],
     ['kiosco-9', '/kiosco-9-de-julio/apple-touch-icon.png'],
     ['waffle', '/punto-waffle/apple-touch-icon.png'],
@@ -8490,7 +8494,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
   const [esperandoPago, setEsperandoPago] = useState(null)
   const [desdeCapta] = useState(() => Boolean(demo) || vinoDeLaVitrina())
   const checkoutConSeguimiento = !demo && (
-    desdeCapta || ['capta.ar', 'dolce.capta.ar', 'rollyva.capta.ar'].includes(window.location.hostname)
+    desdeCapta || ['capta.ar', 'dolce.capta.ar', 'rollyva.capta.ar', 'mrpasteleria.capta.ar', 'milkeyhelados.capta.ar'].includes(window.location.hostname)
   )
 
   // VOLVIO DE MERCADO PAGO. La direccion de vuelta trae ?pedido=<id> (y

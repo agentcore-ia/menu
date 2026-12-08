@@ -39,6 +39,16 @@
     },
     {
       "source": "/",
+      "has": [{ "type": "host", "value": "mrpasteleria.capta.ar" }],
+      "destination": "/mr-pasteleria.html"
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "milkeyhelados.capta.ar" }],
+      "destination": "/milkey-helados.html"
+    },
+    {
+      "source": "/",
       "has": [
         {
           "type": "host",
@@ -544,6 +554,14 @@
       "destination": "/mr-pasteleria.html"
     },
     {
+      "source": "/milkey-helados",
+      "destination": "/milkey-helados.html"
+    },
+    {
+      "source": "/milkey-helados/:path*",
+      "destination": "/milkey-helados.html"
+    },
+    {
       "source": "/dolce",
       "destination": "/dolce.html"
     },
@@ -666,7 +684,7 @@
       "destination": "/capta/marca/favicon.ico"
     },
     {
-      "source": "/:account((?!api|pedi|demo|capta|assets|dishes|favicon\\.svg|favicon\\.png|icons\\.svg|service-worker\\.js|sabor-a-pampa|kika|almendra|lodetoto|babson|punto-waffle|la-argenta|grupo-lea|copetin-sandwich|fratello|todo-empanadas|kiosco-9-de-julio|troka|ipplis|dallys|ambrosia|delivery-de-kiosco|florian|moli-express|panacea|racing|bruderpizza|craft-burguer|boutique-cian|chicha|yo-helados|dolce|roll-y-va|mr-pasteleria).*)",
+      "source": "/:account((?!api|pedi|demo|capta|assets|dishes|favicon\\.svg|favicon\\.png|icons\\.svg|service-worker\\.js|sabor-a-pampa|kika|almendra|lodetoto|babson|punto-waffle|la-argenta|grupo-lea|copetin-sandwich|fratello|todo-empanadas|kiosco-9-de-julio|troka|ipplis|dallys|ambrosia|delivery-de-kiosco|florian|moli-express|panacea|racing|bruderpizza|craft-burguer|boutique-cian|chicha|yo-helados|dolce|roll-y-va|mr-pasteleria|milkey-helados).*)",
       "has": [
         {
           "type": "host",
@@ -676,7 +694,7 @@
       "destination": "/capta-menu.html"
     },
     {
-      "source": "/:account((?!api|pedi|demo|capta|assets|dishes|favicon\\.svg|favicon\\.png|icons\\.svg|service-worker\\.js|sabor-a-pampa|kika|almendra|lodetoto|babson|punto-waffle|la-argenta|grupo-lea|copetin-sandwich|fratello|todo-empanadas|kiosco-9-de-julio|troka|ipplis|dallys|ambrosia|delivery-de-kiosco|florian|moli-express|panacea|racing|bruderpizza|craft-burguer|boutique-cian|chicha|yo-helados|dolce|roll-y-va|mr-pasteleria).*)",
+      "source": "/:account((?!api|pedi|demo|capta|assets|dishes|favicon\\.svg|favicon\\.png|icons\\.svg|service-worker\\.js|sabor-a-pampa|kika|almendra|lodetoto|babson|punto-waffle|la-argenta|grupo-lea|copetin-sandwich|fratello|todo-empanadas|kiosco-9-de-julio|troka|ipplis|dallys|ambrosia|delivery-de-kiosco|florian|moli-express|panacea|racing|bruderpizza|craft-burguer|boutique-cian|chicha|yo-helados|dolce|roll-y-va|mr-pasteleria|milkey-helados).*)",
       "destination": "/host.html"
     }
   ]
