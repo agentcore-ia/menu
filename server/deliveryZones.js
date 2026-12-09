@@ -3,6 +3,7 @@ const EARTH_RADIUS_KM = 6371
 
 import { direccionDeGoogle, direccionDeNominatim, esElCentroPorDefecto, puntoValido } from '../shared/ubicacionCliente.js'
 import { nombreDeCalleDeEtiqueta, puertasDeLaCalle, puertasDeLaCalleEscrita, ubicarAltura } from '../shared/alturaOverpass.js'
+import { conNombreDelMapa } from '../shared/callesConOtroNombre.js'
 import { CALIDAD_MANUAL, calleConNombre, claveDireccion, laMasCercana, partirCalleYAltura } from '../shared/direccionesAprendidas.js'
 import { getServerConfig } from './config.js'
 import { puntoDelLocal } from '../shared/ubicacionLocal.js'
@@ -497,7 +498,10 @@ async function revisarConLaCalle(punto, direccion) {
   return coherenciaConLaCalle(punto, altura, puertas, ubicarAltura)
 }
 
-export async function geocodeDeliveryCandidates(input) {
+export async function geocodeDeliveryCandidates(entrada) {
+  // La calle con el nombre que tiene en el mapa: "Pintos 372" en Chivilcoy es "General Pinto 372"
+  // (shared/callesConOtroNombre.js). Lo marcado a mano en el panel se busca antes, como lo escribieron.
+  const input = entrada?.address ? { ...entrada, address: conNombreDelMapa(entrada.address, entrada.city) } : entrada
   // Lo que queda sin radio (la calle entera) se califica aca.
   const osm = (await geocodeDeliveryCandidatesOsm(input)).map((c) =>
     c.radioM === undefined ? verificarPuertas([c], input.address)[0] || c : c,

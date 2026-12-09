@@ -65,7 +65,7 @@ export function motivoNoAplica(cupon, ctx) {
   if (!cupon.activo) return 'Este cupón no está activo.'
   // Los regalos de puntos no se usan con codigo: se suman solos a la cuenta.
   if (cupon.tipo === 'puntos') return 'Esos puntos se suman a tu cuenta: no se usan con código.'
-  if (cupon.desde && Date.parse(cupon.desde) > ahora) return 'Este cupón todavía no empezó.'
+  if (cupon.desde && Date.parse(cupon.desde) > ahora) return `Este beneficio se puede usar a partir del ${new Date(cupon.desde).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' })}.`
   if (cupon.hasta && Date.parse(cupon.hasta) < ahora) return 'Este cupón venció.'
 
   const locales = Array.isArray(cupon.restaurant_ids) ? cupon.restaurant_ids : []
@@ -110,6 +110,8 @@ export function cuponParaElCliente(cupon, extra = {}) {
     texto: textoDelCupon(cupon),
     minimoCompra: Math.round(num(cupon.minimo_compra)),
     hasta: cupon.hasta || null,
+    // Desde cuando se puede usar (un premio de la ruleta puede arrancar mas adelante).
+    desde: cupon.desde || null,
     soloPrimerPedido: cupon.solo_primer_pedido === true,
     requiereCuenta: cupon.requiere_cuenta === true,
     color: cupon.color || null,

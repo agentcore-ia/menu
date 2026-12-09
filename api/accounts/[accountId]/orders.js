@@ -7,6 +7,7 @@ import { cuenta } from '../../../server/cuenta.js'
 import { cupones } from '../../../server/cupones.js'
 import { pedidoActivo } from '../../../server/pedidoActivo.js'
 import { createOrderRepository } from '../../../server/repositories/orderRepository.js'
+import { ACCIONES_QUE_MANDAN, frenarPorIp, TOPES } from '../../../server/frenoIp.js'
 
 export default async function handler(req, res) {
   // ¿El pedido ya esta pago? Lo pregunta el menu cuando el cliente vuelve de
@@ -26,6 +27,7 @@ export default async function handler(req, res) {
   // `accion` para saber que hacer (ciudades, cotizar). Con el mismo parametro
   // el rewrite pisaba el del cliente y todo terminaba en "Accion desconocida".
   if (req.query?.ruta === 'mandados') {
+    if (req.method === 'POST' && frenarPorIp(req, res, 'mandados', ...TOPES.mandados)) return
     await mandados(req, res)
     return
   }
@@ -33,6 +35,9 @@ export default async function handler(req, res) {
   // La cuenta del cliente de Capta Delivery (/api/delivery/cuenta): mismo
   // camino y mismo motivo que los mandados.
   if (req.query?.ruta === 'cuenta') {
+    // Pedir el codigo por WhatsApp (o girar sin cuenta) tiene su propio tope: en cantidad, arriesga el numero de Capta.
+    if (req.method === 'POST' && ACCIONES_QUE_MANDAN.has(req.body?.accion) && frenarPorIp(req, res, 'codigoWhatsapp', ...TOPES.codigoWhatsapp)) return
+    if (frenarPorIp(req, res, 'cuenta', ...TOPES.cuenta)) return
     await cuenta(req, res)
     return
   }
@@ -44,6 +49,7 @@ export default async function handler(req, res) {
 
   // Los cupones de Capta Delivery (/api/delivery/cupones): mismo camino.
   if (req.query?.ruta === 'cupones') {
+    if (frenarPorIp(req, res, 'cupones', ...TOPES.cupones)) return
     await cupones(req, res)
     return
   }
@@ -64,6 +70,9 @@ export default async function handler(req, res) {
     await pagarConTarjeta(req, res)
     return
   }
+
+  // Pedidos inventados en cantidad se imprimen en las cocinas: tope por IP.
+  if (frenarPorIp(req, res, 'pedido', ...TOPES.pedido)) return
 
   try {
     const payload = req.body ?? {}

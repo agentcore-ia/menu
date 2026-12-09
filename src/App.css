@@ -8393,6 +8393,13 @@ button:focus-visible {
     min-height: calc(100dvh - 2.4rem);
   }
 
+  /* overflow: hidden convierte al marco en contenedor de scroll y la barra
+     sticky de "Agregar al pedido" del armado del pote quedaba al final de la
+     lista, fuera de la pantalla. clip recorta igual sin romper el sticky. */
+  .detail-phone {
+    overflow: clip;
+  }
+
   .order-bar,
   .detail-order-bar {
     bottom: 2rem;
@@ -17112,6 +17119,18 @@ button:focus-visible {
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
 }
 
+.pan-hero-logo.con-imagen {
+  overflow: hidden;
+  background: #fff;
+}
+
+.pan-hero-logo.con-imagen img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
 .pan-hero-copy h1 {
   margin: 0.9rem 0 0;
   font-family: var(--font-display, serif);
@@ -17573,6 +17592,13 @@ button:focus-visible {
 @media (min-width: 720px) {
   .pan-card.ancha { width: 15rem; }
   .pan-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* En la computadora el menu se ve en un marco de celular (~420 px): a dos
+   columnas, la tarjeta con foto quedaba de 177 px y el precio se cortaba.
+   La que tiene foto ocupa la fila entera; las sin foto siguen de a dos. */
+@media (min-width: 720px) {
+  .pan-lista .pan-card:not(.sin-foto) { grid-column: 1 / -1; }
 }
 
 /* --------------------------------------------- PANADERIA: correcciones ---
@@ -19299,6 +19325,15 @@ button:focus-visible {
    foto entera y limpia, sin el texto ni los chips de la plantilla. */
 .account-boutique-cian .pan-hero:has(.pan-hero-foto) .pan-hero-velo,
 .account-boutique-cian .pan-hero:has(.pan-hero-foto) .pan-hero-copy {
+  display: none;
+}
+
+/* MR Pasteleria: la cabecera como la de Boutique Cian (pedido del usuario):
+   la foto entera y limpia, sin velo, titulo ni chips. Su banner no trae el
+   logo dibujado, asi que el logo queda encima, arriba a la izquierda. */
+.account-mr-pasteleria .pan-hero:has(.pan-hero-foto) .pan-hero-velo,
+.account-mr-pasteleria .pan-hero:has(.pan-hero-foto) .pan-hero-copy h1,
+.account-mr-pasteleria .pan-hero:has(.pan-hero-foto) .pan-hero-chips {
   display: none;
 }
 
@@ -22631,3 +22666,300 @@ button.gelato-adicional-salsa {
 .lp-entrada-error.es-error { color: #b3261e; }
 .lp-entrada-boton { margin-top: 4px; padding: 16px; border: 0; border-radius: 16px; font-size: 16px; font-weight: 800; background: var(--primary, #163059); color: var(--primaryText, #fff); box-shadow: 0 8px 18px rgba(22, 48, 89, 0.24); cursor: pointer; }
 .lp-entrada-boton:disabled { opacity: 0.6; cursor: default; }
+
+/* ===================================================== MILKEY HELADOS ===
+   La estetica de su marca (Instagram, local y envases): crema, azul francia,
+   las rayas azul y blanco del toldo y de los potes, y el "Helados" en letra
+   de firma dorada. Todo atado a la cuenta: no cambia a otras heladerias. */
+.account-milkey-helados {
+  --mk-azul: #1248a8;
+  --mk-azul-hondo: #0d3684;
+  --mk-crema: #f0ead8;
+  --mk-crema-claro: #f8f4ea;
+  --mk-oro: #c9a060;
+  --mk-rayas: repeating-linear-gradient(90deg, var(--mk-azul) 0 16px, #fff 16px 32px);
+  background: var(--mk-crema);
+  font-family: 'Manrope', sans-serif;
+}
+
+.account-milkey-helados .hero-gelato,
+.account-milkey-helados .content-panel,
+.account-milkey-helados .section-block {
+  background: var(--mk-crema);
+}
+
+/* La portada trae la onda crema dibujada en la imagen, como Troka e Ipplis. */
+
+.account-milkey-helados .hero-gelato .hero-topbar .icon-button,
+.account-milkey-helados .hero-gelato .hero-topbar .cart-button {
+  background: var(--mk-azul);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(13, 54, 132, 0.35);
+}
+
+.account-milkey-helados .hero-gelato .hero-topbar .cart-button .cart-badge {
+  background: var(--mk-oro);
+  color: #fff;
+}
+
+/* "Armá tu pedido" en letra de firma dorada, como el "Helados" del logo. */
+.account-milkey-helados .gelato-tamanos-kicker {
+  margin-bottom: 0.15rem;
+  color: var(--mk-oro);
+  font-family: 'Yellowtail', cursive;
+  font-size: 1.85rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.account-milkey-helados .gelato-tamanos-kicker i {
+  height: 3px;
+  width: 3rem;
+  background: var(--mk-oro);
+}
+
+.account-milkey-helados .gelato-tamanos-head h2,
+.account-milkey-helados .gelato-carta-titulo h2 {
+  color: var(--mk-azul);
+  font-family: 'Fredoka', 'Manrope', sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.account-milkey-helados .gelato-tamanos-head p {
+  color: #4b5a78;
+}
+
+/* Tarjetas de tamaño: sin foto (heladeria.sinFotosTamanos), con la marca. */
+.account-milkey-helados .gelato-size-list-entrada .gelato-size-card {
+  border: 2px solid color-mix(in srgb, var(--mk-azul) 14%, transparent);
+  background: #fff;
+  box-shadow: 0 8px 0 -2px color-mix(in srgb, var(--mk-azul) 12%, transparent), 0 10px 22px rgba(13, 54, 132, 0.08);
+}
+
+.account-milkey-helados .gelato-size-list-entrada .gelato-size-card.destacado {
+  border-color: var(--mk-azul);
+}
+
+.account-milkey-helados .gelato-size-list-entrada .gelato-size-copy strong {
+  color: var(--mk-azul-hondo);
+  font-family: 'Fredoka', 'Manrope', sans-serif;
+  font-weight: 700;
+}
+
+.account-milkey-helados .gelato-size-list-entrada .gelato-size-copy span {
+  color: var(--mk-azul);
+}
+
+.account-milkey-helados .gelato-size-list-entrada .gelato-size-copy small {
+  background: color-mix(in srgb, var(--mk-oro) 18%, white);
+  color: #8a6a32;
+}
+
+.account-milkey-helados .gelato-size-flecha {
+  background: var(--mk-azul);
+  color: #fff;
+}
+
+/* La carta (postres y demas): tarjeta blanca con una franja rayada arriba,
+   como la tapa de las cajas. */
+.account-milkey-helados .gelato-carta-lista {
+  position: relative;
+  overflow: hidden;
+  padding-top: 10px;
+  border: 2px solid color-mix(in srgb, var(--mk-azul) 12%, transparent);
+  background: #fff;
+}
+
+.account-milkey-helados .gelato-carta-lista::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 8px;
+  background: var(--mk-rayas);
+}
+
+.account-milkey-helados .gelato-carta-titulo span {
+  background: var(--mk-azul);
+  color: #fff;
+}
+
+/* Milkey: el armado del pote (elegir sabores) con la misma marca. */
+.account-milkey-helados .gelato-builder {
+  background: var(--mk-crema);
+  border-top: 10px solid transparent;
+  border-image: repeating-linear-gradient(90deg, #1248a8 0 16px, #fff 16px 32px) 10;
+}
+
+.account-milkey-helados .gelato-builder-brand-image {
+  /* Logo recortado (PNG transparente), sin el cuadro crema. */
+  width: min(9.5rem, 42vw);
+  height: auto;
+  aspect-ratio: auto;
+  object-fit: contain;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.account-milkey-helados .gelato-builder-copy h2 {
+  color: var(--mk-azul);
+  font-family: 'Fredoka', 'Manrope', sans-serif;
+  font-weight: 700;
+}
+
+.account-milkey-helados .gelato-flavor-card {
+  border: 2px solid color-mix(in srgb, var(--mk-azul) 10%, transparent);
+  box-shadow: 0 8px 18px rgba(13, 54, 132, 0.07);
+}
+
+.account-milkey-helados .gelato-flavor-card.selected {
+  border-color: var(--mk-azul);
+  box-shadow: 0 0 0 2px var(--mk-azul), 0 10px 22px rgba(13, 54, 132, 0.16);
+}
+
+.account-milkey-helados .gelato-flavor-plus {
+  border: 1.5px solid color-mix(in srgb, var(--mk-azul) 30%, transparent);
+  color: var(--mk-azul);
+}
+
+.account-milkey-helados .gelato-flavor-card strong {
+  color: var(--mk-azul-hondo);
+}
+
+/* Milkey Helados: pantalla de carga. Crema, el toldo rayado arriba y el logo
+   latiendo; la barra de progreso rayada como sus potes. */
+.loading-milkey {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: #f0ead8;
+}
+
+.loading-milkey::before,
+.loading-milkey::after {
+  display: none;
+}
+
+.mk-loading {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  width: 100%;
+  min-height: 100vh;
+  padding: 2rem 1.5rem 3rem;
+  text-align: center;
+}
+
+.mk-loading-toldo {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 46px;
+  background: repeating-linear-gradient(90deg, #1248a8 0 22px, #fff 22px 44px);
+  -webkit-mask: radial-gradient(circle at 22px 0, #000 21.5px, transparent 22px) 0 24px / 44px 22px repeat-x,
+    linear-gradient(#000, #000) 0 0 / 100% 24px no-repeat;
+  mask: radial-gradient(circle at 22px 0, #000 21.5px, transparent 22px) 0 24px / 44px 22px repeat-x,
+    linear-gradient(#000, #000) 0 0 / 100% 24px no-repeat;
+  filter: drop-shadow(0 4px 3px rgba(13, 54, 132, 0.18));
+}
+
+.mk-loading-logo {
+  width: min(74%, 17rem);
+  height: auto;
+  overflow: visible;
+  animation: mk-loading-latir 1.9s ease-in-out infinite;
+}
+
+.mk-loading p {
+  margin: 0.4rem 0 0;
+  color: #c9a060;
+  font-family: 'Yellowtail', cursive;
+  font-size: 1.6rem;
+}
+
+.mk-loading-progress {
+  width: min(100%, 9rem);
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999rem;
+  background: rgba(18, 72, 168, 0.14);
+}
+
+.mk-loading-progress span {
+  display: block;
+  width: 46%;
+  height: 100%;
+  border-radius: inherit;
+  background: repeating-linear-gradient(90deg, #1248a8 0 8px, #5d86d6 8px 16px);
+  animation: pampa-loading-progress 1.25s ease-in-out infinite;
+}
+
+@keyframes mk-loading-latir {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mk-loading-logo,
+  .mk-loading-progress span {
+    animation: none;
+  }
+}
+
+.account-milkey-helados .mk-builder-logo {
+  overflow: visible;
+}
+
+/* ---------------------------------------------------------------------------
+   MR PASTELERIA: estilo de su Instagram (@mr_pasteleria). Verde menta del logo
+   con el rosa de su local (la pared acanalada rosa, las sillas verde salvia) y
+   titulos en cursiva como sus placas ("Combo Perfecto", "Iced Coffee Nutella").
+   --------------------------------------------------------------------------- */
+.account-mr-pasteleria {
+  --mr-rosa: #f3c3cb;
+  --mr-rosa-fuerte: #c96f80;
+  --mr-menta: #8fc1b5;
+}
+
+/* La portada trae la onda de abajo dibujada en la imagen (como Milkey, Troka
+   e Ipplis), en el mismo rosado del fondo. */
+.account-mr-pasteleria .pan-hero:has(.pan-hero-foto) {
+  background: #fdf7f7;
+}
+
+/* Sin la tarjeta redondeada con sombra debajo: la onda ya hace el corte y el
+   borde del panel quedaba como una segunda curva. */
+.account-mr-pasteleria .content-panel {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.account-mr-pasteleria .pan-section-head h2 {
+  font-family: 'Great Vibes', cursive;
+  font-size: 2rem;
+  line-height: 1.1;
+  color: var(--mr-rosa-fuerte);
+}
+
+.account-mr-pasteleria .pan-section-head h2 svg {
+  color: var(--mr-menta);
+}
+
+.account-mr-pasteleria .pan-cat-icono {
+  background: color-mix(in srgb, var(--mr-rosa) 55%, #fff);
+}
+
+/* Sin el aviso "Hace tu pedido" (pedido del usuario). */
+.account-mr-pasteleria .pan-banner {
+  display: none;
+}

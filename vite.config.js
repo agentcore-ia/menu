@@ -61,6 +61,8 @@ export default defineConfig({
         'moli-express': resolve(__dirname, 'moli-express.html'),
         dolce: resolve(__dirname, 'dolce.html'),
         'roll-y-va': resolve(__dirname, 'roll-y-va.html'),
+        'mr-pasteleria': resolve(__dirname, 'mr-pasteleria.html'),
+        'milkey-helados': resolve(__dirname, 'milkey-helados.html'),
         panacea: resolve(__dirname, 'panacea.html'),
         racing: resolve(__dirname, 'racing.html'),
         boutiquecian: resolve(__dirname, 'boutique-cian.html'),

@@ -981,6 +981,8 @@ const CUENTA_POR_DOMINIO = {
   'florian.capta.ar': 'florian',
   'dolce.capta.ar': 'dolce',
   'rollyva.capta.ar': 'roll-y-va',
+  'mrpasteleria.capta.ar': 'mr-pasteleria',
+  'milkeyhelados.capta.ar': 'milkey-helados',
 }
 
 function getInitialAccountId() {
@@ -1099,6 +1101,8 @@ function getAccountFaviconHref(accountId) {
     ['ambrosia', '/ambrosia/icono-192.png'],
     ['delivery-de-kiosco', '/delivery-de-kiosco/icono-192.png'],
     ['florian', '/florian/icono-192.png'],
+    ['mr-pasteleria', '/mr-pasteleria/icono-192.png'],
+    ['milkey', '/milkey-helados/icono-192.png'],
     ['moli-express', '/moli-express/icono-192.png'],
     ['kiosco-9', '/kiosco-9-de-julio/icono-192.png'],
     ['waffle', '/punto-waffle/icono-192.png'],
@@ -1158,6 +1162,8 @@ function getAccountAppleTouchIconHref(accountId) {
     ['ambrosia', '/ambrosia/apple-touch-icon.png'],
     ['delivery-de-kiosco', '/delivery-de-kiosco/apple-touch-icon.png'],
     ['florian', '/florian/apple-touch-icon.png'],
+    ['mr-pasteleria', '/mr-pasteleria/apple-touch-icon.png'],
+    ['milkey', '/milkey-helados/apple-touch-icon.png'],
     ['moli-express', '/moli-express/apple-touch-icon.png'],
     ['kiosco-9', '/kiosco-9-de-julio/apple-touch-icon.png'],
     ['waffle', '/punto-waffle/apple-touch-icon.png'],
@@ -1310,6 +1316,25 @@ function setSessionFlag(key) {
   }
 }
 
+// Logo de Milkey Helados redibujado en vectores: el original que tenemos es de
+// 150 px y se pixelaba. Usa Manrope y Yellowtail, que milkey-helados.html ya carga.
+// El trazo crema de "Helados" asume fondo crema (#f0ead8).
+function MilkeyLogo({ className }) {
+  return (
+    <svg className={className} viewBox="0 0 420 250" role="img" aria-label="Milkey Helados">
+      <rect x="4" y="4" width="412" height="196" rx="98" fill="none" stroke="#b8976a" strokeWidth="4" />
+      <rect x="13" y="13" width="394" height="178" rx="89" fill="#1a4aa3" />
+      <text x="210" y="114" textAnchor="middle" fontFamily="Manrope, sans-serif" fontWeight="800" fontSize="104" letterSpacing="-3" fill="#fff">Milkey</text>
+      <rect x="64" y="130" width="292" height="12" rx="6" fill="#fff" />
+      <g transform="rotate(-5 230 200)">
+        <text x="232" y="214" textAnchor="middle" fontFamily="Yellowtail, cursive" fontSize="88" fill="#b8976a" stroke="#f0ead8" strokeWidth="8" strokeLinejoin="round" paintOrder="stroke">Helados</text>
+        <path d="M120 236 C 200 226, 290 220, 356 214" stroke="#f0ead8" strokeWidth="12" fill="none" strokeLinecap="round" />
+        <path d="M120 236 C 200 226, 290 220, 356 214" stroke="#b8976a" strokeWidth="6" fill="none" strokeLinecap="round" />
+      </g>
+    </svg>
+  )
+}
+
 function getLoadingTemplate(accountId) {
   const key = slugify(accountId)
 
@@ -1331,6 +1356,10 @@ function getLoadingTemplate(accountId) {
 
   if (key.includes('florian')) {
     return 'florian'
+  }
+
+  if (key.includes('milkey')) {
+    return 'milkey'
   }
 
   if (key.includes('sabor') && key.includes('pampa')) {
@@ -4576,7 +4605,14 @@ function TemplateHero({ templateId, presentation, heroDish, onCommunityAction, t
         ) : null}
 
         <div className="pan-hero-copy">
-          <span className="pan-hero-logo">{presentation.branding?.wordmark || 'PANACEA'}</span>
+          {/* Con logo cargado va el logo; sin logo, el nombre en el circulo. */}
+          {presentation.branding?.logo ? (
+            <span className="pan-hero-logo con-imagen">
+              <img src={presentation.branding.logo} alt={presentation.branding?.wordmark || ''} />
+            </span>
+          ) : (
+            <span className="pan-hero-logo">{presentation.branding?.wordmark || 'PANACEA'}</span>
+          )}
           <h1>
             {presentation.hero?.title || 'Panadería artesanal'}
             {/* Sin bajada cargada no se inventa una: el texto de respaldo era
@@ -5039,6 +5075,23 @@ function MenuLoadingScreen({ accountId }) {
             <p>Cargando menú</p>
 
             <div className="argenta-loading-progress" aria-hidden="true">
+              <span />
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (loadingTemplate === 'milkey') {
+    return (
+      <div className="app-shell">
+        <div className="phone-surface menu-loading-screen loading-milkey">
+          <div className="mk-loading" role="status" aria-live="polite" aria-label="Cargando menú de Milkey Helados">
+            <span className="mk-loading-toldo" aria-hidden="true" />
+            <MilkeyLogo className="mk-loading-logo" />
+            <p>Cargando menú</p>
+            <div className="mk-loading-progress" aria-hidden="true">
               <span />
             </div>
           </div>
@@ -8505,7 +8558,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
   const [esperandoPago, setEsperandoPago] = useState(null)
   const [desdeCapta] = useState(() => Boolean(demo) || vinoDeLaVitrina())
   const checkoutConSeguimiento = !demo && (
-    desdeCapta || ['capta.ar', 'dolce.capta.ar', 'rollyva.capta.ar'].includes(window.location.hostname)
+    desdeCapta || ['capta.ar', 'dolce.capta.ar', 'rollyva.capta.ar', 'mrpasteleria.capta.ar'].includes(window.location.hostname)
   )
 
   // VOLVIO DE MERCADO PAGO. La direccion de vuelta trae ?pedido=<id> (y
@@ -11903,7 +11956,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                 </button>
 
                 <div className="gelato-builder-brand">
-                  {presentation.theme?.logoImage ? (<img className="gelato-builder-brand-image" src={presentation.theme.logoImage} alt={presentation.branding?.wordmark ?? ""} />) : (<strong className="gelato-builder-brand-texto">{presentation.branding?.wordmark ?? ""}</strong>)}
+                  {slugify(accountId ?? '').includes('milkey') ? (<MilkeyLogo className="gelato-builder-brand-image mk-builder-logo" />) : presentation.theme?.logoImage ? (<img className="gelato-builder-brand-image" src={presentation.theme.logoImage} alt={presentation.branding?.wordmark ?? ""} />) : (<strong className="gelato-builder-brand-texto">{presentation.branding?.wordmark ?? ""}</strong>)}
                 </div>
 
                 <button type="button" className="cart-button" onClick={() => setIsCartOpen(true)}>

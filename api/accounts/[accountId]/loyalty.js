@@ -1,7 +1,10 @@
 import { getServerConfig } from '../../../server/config.js'
 import { createLoyaltyRepository } from '../../../server/repositories/loyaltyRepository.js'
+import { frenarPorIp, TOPES } from '../../../server/frenoIp.js'
 
 export default async function handler(req, res) {
+  // Los puntos se consultan por celular: tope por IP para que no se puedan recorrer numeros.
+  if (frenarPorIp(req, res, 'puntos', ...TOPES.puntos)) return
   const config = getServerConfig()
   const repository = createLoyaltyRepository(config)
 

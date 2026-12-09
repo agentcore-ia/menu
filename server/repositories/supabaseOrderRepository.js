@@ -2216,7 +2216,8 @@ export class SupabaseOrderRepository {
       if (ids.length) {
         const cupones = (await this.request(`/capta_cupones?id=in.(${ids.join(',')})&select=*`)) ?? []
         billetera = cupones
-          .filter(vigentes)
+          // Lo que ya es suyo se ve aunque todavia no empiece (premio con fecha): la tarjeta dice desde cuando.
+          .filter((c) => vigentes({ ...c, desde: null }))
           .map((c) => paraCliente(c, { venceEnTuCuenta: filas.find((f) => f.cupon_id === c.id)?.vence_at ?? null }))
       }
     }
