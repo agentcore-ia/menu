@@ -17,6 +17,7 @@ import { cupones } from './cupones.js'
 import { pedidoActivo } from './pedidoActivo.js'
 import { atenderLlamadoDeMesa, wifiDeLaMesa } from './llamadosDeMesa.js'
 import { menuParaElCliente } from './menuPublico.js'
+import { menuPublicadoEnCapta } from '../shared/menuCompartido.js'
 
 const config = getServerConfig()
 const repository = createMenuRepository(config)
@@ -187,7 +188,7 @@ app.get('/api/accounts/:accountId/menu', async (req, res) => {
   try {
     const menu = await repository.getMenuByAccountId(req.params.accountId)
 
-    if (!menu) {
+    if (!menu || (req.query.accion === 'carta-capta' && !menuPublicadoEnCapta(menu))) {
       res.status(404).json({
         error: 'MENU_NOT_FOUND',
         message: 'No se encontró un menú para esa cuenta.',

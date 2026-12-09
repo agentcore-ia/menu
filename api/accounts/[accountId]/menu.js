@@ -2,6 +2,7 @@ import { getServerConfig } from '../../../server/config.js'
 import { createMenuRepository } from '../../../server/repositories/menuRepository.js'
 import { createOrderRepository } from '../../../server/repositories/orderRepository.js'
 import { menuParaElCliente } from '../../../server/menuPublico.js'
+import { menuPublicadoEnCapta } from '../../../shared/menuCompartido.js'
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, max-age=0')
@@ -100,7 +101,7 @@ export default async function handler(req, res) {
   try {
     const menu = await repository.getMenuByAccountId(req.query.accountId)
 
-    if (!menu) {
+    if (!menu || (req.query.accion === 'carta-capta' && !menuPublicadoEnCapta(menu))) {
       res.status(404).json({
         error: 'MENU_NOT_FOUND',
         message: 'No se encontro un menu para esa cuenta.',

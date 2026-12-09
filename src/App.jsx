@@ -6,10 +6,12 @@ import { esDominioDeLaApp, MENSAJE_APP_SIN_LANZAR } from '../shared/appCapta.js'
 import { vinoDeLaVitrina } from './vitrinaDelCliente.js'
 import { useAppSinPedidos } from './estadoDeLaApp.js'
 import './prelanzamiento-capta.css'
+import { cuentaMenuCompartido } from '../shared/menuCompartido.js'
 
 function MenuConAccesoCapta() {
   const sinPedidos = useAppSinPedidos(esDominioDeLaApp(window.location.hostname) || vinoDeLaVitrina())
-  if (sinPedidos) {
+  const cartaCompartida = cuentaMenuCompartido(window.location.hostname, window.location.pathname)
+  if (sinPedidos && !cartaCompartida) {
     return (
       <main className="capta-prelanzamiento">
         <section className="capta-prelanzamiento-card" aria-labelledby="apertura-capta">

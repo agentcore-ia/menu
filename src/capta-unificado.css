@@ -155,6 +155,23 @@
   gap: 8px;
 }
 
+.cu-compartir-aviso {
+  position: absolute;
+  z-index: 4;
+  top: 62px;
+  right: 12px;
+  max-width: calc(100% - 24px);
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #fff;
+  color: #242424;
+  box-shadow: 0 3px 16px #0002;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cu-compartir-aviso input { display: block; width: 260px; max-width: 100%; margin-top: 6px; padding: 6px; border: 1px solid #ddd; border-radius: 6px; }
+
 .cu-boton-redondo {
   position: relative;
   width: 40px;

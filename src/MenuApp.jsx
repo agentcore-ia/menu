@@ -1,4 +1,5 @@
 import { cuentaPuedeUsarBeneficios } from '../shared/beneficiosCuenta.js'
+import { cuentaMenuCompartido, enlaceMenuCapta } from '../shared/menuCompartido.js'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 import './capta-unificado.css'
@@ -983,6 +984,8 @@ const CUENTA_POR_DOMINIO = {
 }
 
 function getInitialAccountId() {
+  const compartida = cuentaMenuCompartido(window.location.hostname, window.location.pathname)
+  if (compartida) return normalizeAccountAlias(compartida)
   const hostname = window.location.hostname.toLowerCase()
   const domainSuffix = '.menu.net.ar'
 
@@ -8214,7 +8217,16 @@ function BotonSubir() {
   )
 }
 
-function CaptaCabecera({ nombre, logo, portada, proporcionPortada, ficha, conVolver = true, volverHref = '/pedi', abierto, estadoTexto, envioTexto, orderCount, onOpenSocial, onOpenCart }) {
+function CaptaCabecera({ nombre, logo, portada, proporcionPortada, ficha, conVolver = true, volverHref = '/pedi', abierto, estadoTexto, envioTexto, orderCount, onOpenSocial, onOpenCart, urlCompartir }) {
+  const [compartirEstado, setCompartirEstado] = useState('')
+  async function copiarEnlace() {
+    try {
+      await navigator.clipboard.writeText(urlCompartir)
+      setCompartirEstado('copiado')
+    } catch {
+      setCompartirEstado('manual')
+    }
+  }
   const inicial = String(nombre || '?').trim().charAt(0).toUpperCase()
   const datos = [ficha?.categoriaNombre, ficha?.tiempo, envioTexto].filter(Boolean)
   const estiloPortada = portada ? {
@@ -8236,6 +8248,11 @@ function CaptaCabecera({ nombre, logo, portada, proporcionPortada, ficha, conVol
             </a>
           ) : <span aria-hidden="true" />}
           <div className="cu-barra-derecha">
+            {urlCompartir ? (
+              <button type="button" className="cu-boton-redondo" onClick={copiarEnlace} aria-label="Copiar enlace del menú" title="Copiar enlace del menú">
+                <span className="material-symbols-outlined" aria-hidden="true">content_copy</span>
+              </button>
+            ) : null}
             {onOpenSocial ? (
               <button type="button" className="cu-boton-redondo" aria-label="Redes del negocio" onClick={onOpenSocial}>
                 <IconMenu />
@@ -8249,6 +8266,13 @@ function CaptaCabecera({ nombre, logo, portada, proporcionPortada, ficha, conVol
         </div>
       </div>
 
+      {compartirEstado ? (
+        <div className="cu-compartir-aviso" role="status">
+          {compartirEstado === 'copiado' ? 'Enlace copiado' : (
+            <label>Copiá el enlace del menú<input readOnly value={urlCompartir} onFocus={e => e.currentTarget.select()} /></label>
+          )}
+        </div>
+      ) : null}
       <div className="cu-ficha">
         <div className="cu-logo" aria-hidden={logo ? undefined : 'true'}>
           {logo ? <img src={logo} alt={nombre} /> : <span>{inicial}</span>}
@@ -8806,7 +8830,8 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
       setErrorMessage('')
 
       try {
-        const response = await fetch(`/api/accounts/${accountId}/menu`, { cache: 'no-store' })
+        const consultaCarta = cuentaMenuCompartido(window.location.hostname, window.location.pathname) ? '?accion=carta-capta' : ''
+        const response = await fetch(`/api/accounts/${accountId}/menu${consultaCarta}`, { cache: 'no-store' })
         const payload = await response.json()
 
         // Una direccion que no es de ningun local (capta.ar/asd): la pagina de "no encontramos".
@@ -8858,7 +8883,8 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
     const refrescar = async () => {
       if (document.visibilityState !== 'visible') return
       try {
-        const respuesta = await fetch(`/api/accounts/${accountId}/menu`, { cache: 'no-store' })
+        const consultaCarta = cuentaMenuCompartido(window.location.hostname, window.location.pathname) ? '?accion=carta-capta' : ''
+        const respuesta = await fetch(`/api/accounts/${accountId}/menu${consultaCarta}`, { cache: 'no-store' })
         if (!respuesta.ok) return
         const datos = await respuesta.json()
         if (!cancelado && datos?.categories) setMenu(menuParaLaApp(datos, desdeCapta && !demo))
@@ -11361,6 +11387,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                 return Number(menu?.deliveryFee) > 0 ? `Envío ${formatPrice(Number(menu.deliveryFee), currencySymbol)}` : ''
               })()}
               orderCount={orderCount}
+              urlCompartir={!demo && fichaCapta ? enlaceMenuCapta(accountId) : ''}
               onOpenSocial={demo ? undefined : () => setIsSocialMenuOpen(true)}
               onOpenCart={() => setIsCartOpen(true)}
             />
