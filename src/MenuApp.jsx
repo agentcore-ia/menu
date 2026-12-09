@@ -8534,7 +8534,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
   const [esperandoPago, setEsperandoPago] = useState(null)
   const [desdeCapta] = useState(() => Boolean(demo) || vinoDeLaVitrina())
   const checkoutConSeguimiento = !demo && (
-    desdeCapta || ['capta.ar', 'dolce.capta.ar', 'rollyva.capta.ar', 'mrpasteleria.capta.ar', 'milkeyhelados.capta.ar'].includes(window.location.hostname)
+    desdeCapta || ['capta.ar', 'dolce.capta.ar', 'rollyva.capta.ar', 'mrpasteleria.capta.ar'].includes(window.location.hostname)
   )
 
   // VOLVIO DE MERCADO PAGO. La direccion de vuelta trae ?pedido=<id> (y
