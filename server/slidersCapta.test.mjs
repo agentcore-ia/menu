@@ -43,3 +43,29 @@ test('el mismo catálogo entrega precio habitual al negocio y precio promocional
     assert.ok(consultas.includes('/rest/v1/capta_vitrina_config'))
   } finally { globalThis.fetch = originalFetch }
 })
+
+test('un slider incluye cuartos, kilos y productos sin foto, respeta ciudad y productos ocultos', async () => {
+  const ids = [1, 2, 3, 4, 5].map((n) => `12345678-1234-1234-1234-123456789ab${n}`)
+  const restaurant = { id: 'cccccccc-cccc-cccc-cccc-cccccccccccc', slug: 'heladeria-prueba', horarios: { _settings: { hiddenProducts: [ids[3]] } } }
+  const local = { slug: restaurant.slug, nombre: 'Heladería de prueba', ciudad: 'Chivilcoy', categoria: 'heladeria', abierto: true, logo: null }
+  const productos = [
+    { id: ids[0], name: '1/4 Kilo', category: 'Formato/Tamaño', price: 8100 },
+    { id: ids[1], name: '1 Kilo', category: 'Formato/Tamaño', price: 20000 },
+    { id: ids[2], name: 'Cookie', category: 'Pastelería', price: 3000 },
+    { id: ids[3], name: 'Oculto', category: 'Pastelería', price: 3000 },
+    { id: ids[4], name: 'Sabor sin precio', category: 'Gustos', price: 0 },
+  ].map((p) => ({ ...p, restaurant_id: restaurant.id, image_url: null }))
+  const slider = { id: 'lanzamiento', titulo: 'OFERTAS DE LANZAMIENTO', activo: true, productos: ids.map((productoId, i) => ({ productoId, precio: null, ...(i === 0 ? { porcentaje: 20 } : {}) })) }
+  const repo = new SupabaseMenuRepository({})
+  repo.cargarConfigVitrina = async () => ({ sliders: [slider] })
+  repo.listarVitrinaCapta = async () => ({ locales: [local] })
+  repo.request = async (ruta) => { assert.ok(ruta.startsWith('/restaurants?')); return [restaurant] }
+  repo.requestAll = async (ruta) => { assert.ok(ruta.startsWith('/products?')); return productos }
+  const { sliders: resultado } = await repo.slidersVitrina('Chivilcoy')
+  assert.deepEqual(resultado[0].productos.map((p) => p.id), ids.slice(0, 3))
+  assert.equal(resultado[0].productos[0].precio, 6480)
+  assert.equal(resultado[0].productos[0].precioHabitual, 8100)
+  assert.equal(resultado[0].productos[0].foto, '/gelato/flavor-fresa.png')
+  assert.equal(resultado[0].productos[2].foto, null)
+  assert.deepEqual(await repo.slidersVitrina('Otra ciudad'), { sliders: [] })
+})

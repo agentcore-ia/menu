@@ -16,7 +16,9 @@ export function normalizarSliders(crudo) {
       ids.add(productoId)
       const precio = p.precio === null || p.precio === undefined || p.precio === '' ? null : Number(p.precio)
       if (precio !== null && (!Number.isInteger(precio) || precio <= 0 || precio > 100000000)) return []
-      return [{ productoId, precio }]
+      const porcentaje = p.porcentaje === null || p.porcentaje === undefined || p.porcentaje === '' ? null : Number(p.porcentaje)
+      if (porcentaje !== null && (!Number.isFinite(porcentaje) || porcentaje <= 0 || porcentaje > 99.99 || precio !== null)) return []
+      return [{ productoId, precio, ...(porcentaje !== null ? { porcentaje: Math.round(porcentaje * 100) / 100 } : {}) }]
     })
     return [{ id, titulo, activo: s.activo !== false, productos }]
   })
@@ -26,19 +28,33 @@ export function preciosDeSliders(sliders) {
   const precios = new Map()
   for (const s of normalizarSliders(sliders)) {
     if (!s.activo) continue
-    for (const p of s.productos) if (p.precio !== null) {
-      if (precios.has(p.productoId) && precios.get(p.productoId) !== p.precio) throw new Error('Un producto tiene precios distintos en dos sliders.')
-      precios.set(p.productoId, p.precio)
+    for (const p of s.productos) if (p.precio !== null || p.porcentaje != null) {
+      const oferta = p.porcentaje != null ? { porcentaje: p.porcentaje } : p.precio
+      if (precios.has(p.productoId) && JSON.stringify(precios.get(p.productoId)) !== JSON.stringify(oferta)) throw new Error('Un producto tiene descuentos distintos en dos sliders.')
+      precios.set(p.productoId, oferta)
     }
   }
   return precios
 }
 
+/** Precio final en pesos: los porcentajes siguen el precio habitual vigente. Extras aparte. */
+export function precioConOferta(habitual, oferta) {
+  const base = Number(habitual)
+  if (!Number.isFinite(base) || base <= 0) return 0
+  if (oferta && typeof oferta === 'object') {
+    const porcentaje = Number(oferta.porcentaje)
+    return Number.isFinite(porcentaje) && porcentaje > 0 && porcentaje < 100
+      ? Math.min(base, Math.max(1, Math.round(base * (1 - porcentaje / 100)))) : base
+  }
+  const precio = Number(oferta)
+  return Number.isFinite(precio) && precio > 0 ? Math.min(base, precio) : base
+}
+
 export function aplicarOfertasAlMenu(menu, sliders) {
   const precios = preciosDeSliders(sliders)
   const transformar = (p) => {
-    const oferta = precios.get(String(p.productId || p.id))
     const habitual = Number(p.unitPrice)
+    const oferta = precioConOferta(habitual, precios.get(String(p.productId || p.id)))
     // Un precio de catálogo que bajó por debajo de la oferta nunca sube.
     if (!(oferta > 0 && oferta < habitual) || p.isDailyMenu) return p
     return { ...p, unitPrice: oferta, price: `$${oferta.toLocaleString('es-AR')}`, ofertaCapta: { precio: oferta, habitual } }
@@ -67,7 +83,7 @@ export function validarLineasDeOferta(items, menu, sliders) {
     const producto = catalogo.get(id)
     if (precios.has(id) && !producto) throw precioDesactualizado()
     const habitual = Number(producto?.unitPrice)
-    const oferta = precios.get(id)
+    const oferta = precioConOferta(habitual, precios.get(id))
     const vigente = oferta > 0 && oferta < habitual
     if (!vigente) {
       if (linea.ofertaCapta) throw precioDesactualizado()
