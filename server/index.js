@@ -1,5 +1,6 @@
 import 'dotenv/config'
 import { celularDelPedidoValido, MENSAJE_CELULAR_DE_MESA, MENSAJE_CELULAR_INVALIDO } from '../shared/celular.js'
+import { esDominioDeLaApp } from '../shared/appCapta.js'
 import express from 'express'
 import { getServerConfig } from './config.js'
 import { createMenuRepository } from './repositories/menuRepository.js'
@@ -151,6 +152,12 @@ app.get('/api/delivery/buscar', async (req, res) => {
 })
 
 // "Explora": productos con foto de distintos comercios (slider de la pantalla principal).
+app.get('/api/delivery/sliders', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store')
+  try { res.json(await repository.slidersVitrina(String(req.query.ciudad ?? ''))) }
+  catch { res.status(503).json({ sliders: [] }) }
+})
+
 app.get('/api/delivery/explora', async (req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300')
   try {
@@ -186,7 +193,7 @@ app.get('/api/accounts/:accountId/menu', async (req, res) => {
   res.setHeader('Cache-Control', 'no-store, max-age=0')
 
   try {
-    const menu = await repository.getMenuByAccountId(req.params.accountId)
+    const menu = await repository.getMenuByAccountId(req.params.accountId, { app: esDominioDeLaApp(req.headers.host) || req.query.vitrina === '1' })
 
     if (!menu || (req.query.accion === 'carta-capta' && !menuPublicadoEnCapta(menu))) {
       res.status(404).json({

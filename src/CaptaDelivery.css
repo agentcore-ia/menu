@@ -3810,3 +3810,12 @@ body {
   display: grid;
   gap: 12px;
 }
+
+/* Ofertas configuradas desde Plataforma > Vitrina. */
+.cd-ofertas .cd-titulo-seccion { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cd-ofertas .cd-titulo-seccion h2 { font-size: 19px; letter-spacing: -.5px; }
+.cd-ofertas-etiqueta { flex: none; color: #af3509; background: #fff0e4; border-radius: 7px; padding: 5px 8px; font-size: 11px; font-weight: 800; }
+.cd-ofertas .cd-explora-card { background: #fff; border: 1px solid #eee5df; border-radius: 18px; padding-bottom: 12px; overflow: hidden; }
+.cd-ofertas .cd-explora-card > strong, .cd-ofertas .cd-explora-local { margin-inline: 10px; }
+.cd-explora-precio del { display: block; font-size: 11px; font-weight: 500; opacity: .8; }
+.cd-oferta-descuento { position: absolute; top: 9px; left: 9px; border-radius: 7px; background: #ff5100; color: #fff; font-size: 12px; font-weight: 900; padding: 5px 7px; }

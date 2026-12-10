@@ -25,6 +25,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/api/delivery/sliders", "destination": "/api/accounts/capta/menu?accion=sliders" },
     { "source": "/privacidad", "destination": "/capta/privacidad.html" },
     { "source": "/eliminar-datos", "destination": "/capta/eliminar-datos.html" },
     {

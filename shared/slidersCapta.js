@@ -1,0 +1,100 @@
+// Sliders y precios exclusivos de la app. El precio habitual del negocio no se modifica.
+export const SLIDERS_INICIALES = [{ id: 'lanzamiento', titulo: 'OFERTAS DE LANZAMIENTO', activo: true, productos: [] }]
+export const UUID_PRODUCTO = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export function normalizarSliders(crudo) {
+  const vistos = new Set()
+  return (Array.isArray(crudo) ? crudo : SLIDERS_INICIALES).slice(0, 12).flatMap((s) => {
+    const id = String(s?.id ?? '').slice(0, 40)
+    const titulo = String(s?.titulo ?? '').replace(/\s+/g, ' ').trim().slice(0, 60)
+    if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(id) || !titulo || vistos.has(id)) return []
+    vistos.add(id)
+    const ids = new Set()
+    const productos = (Array.isArray(s.productos) ? s.productos : []).slice(0, 30).flatMap((p) => {
+      const productoId = String(p?.productoId ?? '').toLowerCase()
+      if (!UUID_PRODUCTO.test(productoId) || ids.has(productoId)) return []
+      ids.add(productoId)
+      const precio = p.precio === null || p.precio === undefined || p.precio === '' ? null : Number(p.precio)
+      if (precio !== null && (!Number.isInteger(precio) || precio <= 0 || precio > 100000000)) return []
+      return [{ productoId, precio }]
+    })
+    return [{ id, titulo, activo: s.activo !== false, productos }]
+  })
+}
+
+export function preciosDeSliders(sliders) {
+  const precios = new Map()
+  for (const s of normalizarSliders(sliders)) {
+    if (!s.activo) continue
+    for (const p of s.productos) if (p.precio !== null) {
+      if (precios.has(p.productoId) && precios.get(p.productoId) !== p.precio) throw new Error('Un producto tiene precios distintos en dos sliders.')
+      precios.set(p.productoId, p.precio)
+    }
+  }
+  return precios
+}
+
+export function aplicarOfertasAlMenu(menu, sliders) {
+  const precios = preciosDeSliders(sliders)
+  const transformar = (p) => {
+    const oferta = precios.get(String(p.productId || p.id))
+    const habitual = Number(p.unitPrice)
+    // Un precio de catálogo que bajó por debajo de la oferta nunca sube.
+    if (!(oferta > 0 && oferta < habitual) || p.isDailyMenu) return p
+    return { ...p, unitPrice: oferta, price: `$${oferta.toLocaleString('es-AR')}`, ofertaCapta: { precio: oferta, habitual } }
+  }
+  return {
+    ...menu,
+    categories: (menu.categories || []).map((c) => ({ ...c, items: (c.items || []).map(transformar) })),
+    cartAddonItems: (menu.cartAddonItems || []).map(transformar),
+    cartBeverageItems: (menu.cartBeverageItems || []).map(transformar),
+  }
+}
+
+function precioDesactualizado() {
+  const e = new Error('Cambió una oferta de Capta. Actualizá el menú y revisá el carrito antes de confirmar.')
+  e.code = 'CAPTA_OFFER_CHANGED'
+  e.statusCode = 409
+  return e
+}
+
+/** Recalcula el importe de una oferta con opciones del catálogo, antes de guardar un pedido. */
+export function validarLineasDeOferta(items, menu, sliders) {
+  const precios = preciosDeSliders(sliders)
+  const catalogo = new Map((menu.categories || []).flatMap((c) => c.items || []).filter((p) => !p.isDailyMenu).map((p) => [String(p.productId || p.id), p]))
+  return items.map((linea) => {
+    const id = String(linea.productId || '')
+    const producto = catalogo.get(id)
+    if (precios.has(id) && !producto) throw precioDesactualizado()
+    const habitual = Number(producto?.unitPrice)
+    const oferta = precios.get(id)
+    const vigente = oferta > 0 && oferta < habitual
+    if (!vigente) {
+      if (linea.ofertaCapta) throw precioDesactualizado()
+      return linea
+    }
+    if (!producto || producto.availableForOrder === false || !Number.isInteger(linea.quantity) || linea.quantity < 1 || linea.quantity > 999) throw precioDesactualizado()
+    const grupos = (producto.optionGroups || []).filter((g) => !/included|incluye/i.test(`${g.display || ''} ${g.type || ''} ${g.title || ''}`))
+    const selecciones = linea.seleccionesCapta && typeof linea.seleccionesCapta === 'object' ? linea.seleccionesCapta : {}
+    let extras = 0
+    for (const grupo of grupos) {
+      const valor = selecciones[grupo.id]
+      const elegidos = Array.isArray(valor) ? valor : valor ? [valor] : []
+      const multiple = grupo.selection === 'multiple' || Number(grupo.selectionLimit) > 1
+      const max = multiple ? Number(grupo.maxSelect || grupo.selectionLimit || 0) : 1
+      const min = Math.max(Number(grupo.minSelect || 0), grupo.required ? 1 : 0)
+      // Los selectores especiales de sabores, sin recargo, conservan su validación habitual.
+      const conPrecio = grupo.options.some((o) => Number(o?.price || 0) !== 0)
+      if (conPrecio && (elegidos.length < min || (max > 0 && elegidos.length > max))) throw precioDesactualizado()
+      if (grupo.kind !== 'cantidades' && new Set(elegidos).size !== elegidos.length) throw precioDesactualizado()
+      for (const elegido of elegidos) {
+        const opcion = grupo.options.find((o) => String(typeof o === 'string' ? o : o.value ?? o.label) === String(elegido))
+        if (!opcion) throw precioDesactualizado()
+        extras += Number(opcion.price || 0)
+      }
+    }
+    const unitPrice = Math.max(0, oferta + extras)
+    if (!Number.isFinite(unitPrice) || Math.abs(Number(linea.unitPrice) - unitPrice) > 0.01) throw precioDesactualizado()
+    return { ...linea, name: producto.name, unitPrice }
+  })
+}

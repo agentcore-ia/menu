@@ -15,6 +15,8 @@
  * `label` va en plural porque es un filtro ("Heladerias"), y `singular` es lo
  * que dice la tarjeta de un local ("Heladeria").
  */
+import { normalizarSliders } from './slidersCapta.js'
+
 const CATEGORIAS_BASE = [
   { id: 'comida', label: 'Casas de comida', singular: 'Casa de comida' },
   { id: 'sushi', label: 'Sushi', singular: 'Sushi' },
@@ -77,7 +79,7 @@ export const TEXTOS_BASE = {
   buscador: 'Buscá qué pedir',
   promoHoy: 'Promo de hoy',
 }
-export const SECCIONES_BASE = { explora: true, categorias: true, promos: true }
+export const SECCIONES_BASE = { explora: true, categorias: true, promos: true, banners: true, beneficios: true, repetir: true, promosHoy: true }
 
 const TEXTOS = { ...TEXTOS_BASE }
 const SECCIONES = { ...SECCIONES_BASE }
@@ -119,7 +121,7 @@ function direccion(valor) {
  */
 export function normalizarConfigVitrina(crudo) {
   const c = crudo && typeof crudo === 'object' && !Array.isArray(crudo) ? crudo : {}
-  const salida = { categorias: null, grupos: null, banners: null, textos: {}, secciones: {} }
+  const salida = { categorias: null, grupos: null, banners: null, textos: {}, secciones: {}, sliders: normalizarSliders(c.sliders) }
 
   if (Array.isArray(c.categorias)) {
     const vistos = new Set()

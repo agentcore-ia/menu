@@ -1,3 +1,4 @@
+import { esDominioDeLaApp } from '../../../shared/appCapta.js'
 import { getServerConfig } from '../../../server/config.js'
 import { createMenuRepository } from '../../../server/repositories/menuRepository.js'
 import { createOrderRepository } from '../../../server/repositories/orderRepository.js'
@@ -73,6 +74,12 @@ export default async function handler(req, res) {
   }
 
   // "Explora" (/api/delivery/explora): el slider de productos de la pantalla principal.
+  if (req.query.accion === 'sliders') {
+    try { res.status(200).json(await repository.slidersVitrina(String(req.query.ciudad ?? ''))) }
+    catch { res.status(503).json({ sliders: [] }) }
+    return
+  }
+
   if (req.query.accion === 'explora') {
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300')
     try {
@@ -99,7 +106,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const menu = await repository.getMenuByAccountId(req.query.accountId)
+    const menu = await repository.getMenuByAccountId(req.query.accountId, { app: esDominioDeLaApp(req.headers.host) || req.query.vitrina === '1' })
 
     if (!menu || (req.query.accion === 'carta-capta' && !menuPublicadoEnCapta(menu))) {
       res.status(404).json({

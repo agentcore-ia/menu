@@ -1,3 +1,5 @@
+import { preciosDeSliders, validarLineasDeOferta } from '../../shared/slidersCapta.js'
+import { createMenuRepository } from './menuRepository.js'
 import { envioLoPagaElLocal } from '../../shared/envioDelLocal.js'
 import { appHabilitada, CLAVE_AJUSTE_APP, esPedidoDeLaApp, MENSAJE_APP_SIN_LANZAR } from '../../shared/appCapta.js'
 import {
@@ -204,6 +206,17 @@ export class SupabaseOrderRepository {
     await this.validateDayRestrictedItems(Array.isArray(payload.items) ? payload.items : [])
     await this.validatePromoSchedule(restaurant.id, Array.isArray(payload.items) ? payload.items : [])
     await this.validateDailyMenuHorario(restaurant, Array.isArray(payload.items) ? payload.items : [])
+
+    // Ofertas exclusivas de la app: precio y extras del catálogo, nunca del navegador.
+    if (deLaApp) {
+      const filas = await this.request('/capta_vitrina_config?id=eq.1&select=config')
+      const sliders = filas?.[0]?.config?.sliders
+      const items = Array.isArray(payload.items) ? payload.items : []
+      if (preciosDeSliders(sliders).size || items.some((p) => p.ofertaCapta)) {
+        const menu = await createMenuRepository(this.config).getMenuByAccountId(accountId)
+        payload = { ...payload, items: validarLineasDeOferta(items, menu, sliders) }
+      }
+    }
 
     const loyaltySettings = await this.fetchLoyaltySettings(restaurant.id)
     const customer = await this.upsertCustomer(restaurant, payload.customer)
