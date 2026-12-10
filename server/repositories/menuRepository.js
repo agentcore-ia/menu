@@ -1,6 +1,7 @@
 import { MockMenuRepository } from './mockMenuRepository.js'
 import { SqlMenuRepository } from './sqlMenuRepository.js'
 import { SupabaseMenuRepository } from './supabaseMenuRepository.js'
+import { aplicarOfertasAlMenu } from '../../shared/slidersCapta.js'
 import { enrichMenu } from '../presentation/enrichMenu.js'
 
 export function createMenuRepository(config) {
@@ -15,9 +16,18 @@ export function createMenuRepository(config) {
   }
 
   return {
-    async getMenuByAccountId(accountId) {
+    async getMenuByAccountId(accountId, { app = false } = {}) {
       const menu = await repository.getMenuByAccountId(accountId)
-      return menu ? enrichMenu(menu) : null
+      if (!menu) return null
+      const completo = enrichMenu(menu)
+      if (!app || typeof repository.cargarConfigVitrina !== 'function') return completo
+      const config = await repository.cargarConfigVitrina()
+      return aplicarOfertasAlMenu(completo, config.sliders)
+    },
+
+    async slidersVitrina(ciudad) {
+      if (typeof repository.slidersVitrina !== 'function') return { sliders: [] }
+      return repository.slidersVitrina(ciudad)
     },
 
     // La vitrina de Capta Delivery. Solo la sabe armar Supabase: con datos de

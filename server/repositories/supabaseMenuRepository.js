@@ -1,3 +1,4 @@
+import { normalizarSliders, preciosDeSliders } from '../../shared/slidersCapta.js'
 import { envioLoPagaElLocal } from '../../shared/envioDelLocal.js'
 import {
   isMissingSupabaseRelationError,
@@ -790,6 +791,7 @@ export class SupabaseMenuRepository {
 
     const { vendibles, localPorId } = productosDeLaVitrina.datos
     const ciudadBuscada = normalizarTexto(ciudad)
+    const ofertas = preciosDeSliders((await this.cargarConfigVitrina()).sliders)
     const deLaCiudad = ciudadBuscada
       ? vendibles.filter((p) => normalizarTexto(localPorId.get(p.restaurant_id)?.ciudad) === ciudadBuscada)
       : vendibles
@@ -806,7 +808,8 @@ export class SupabaseMenuRepository {
           id: p.id,
           nombre: p.name,
           descripcion: String(p.description || '').slice(0, 140),
-          precio: Number(p.price) || 0,
+          precio: Math.min(ofertas.get(String(p.id)) ?? Infinity, Number(p.price) || 0),
+          precioHabitual: (ofertas.get(String(p.id)) ?? Infinity) < Number(p.price) ? Number(p.price) : null,
           foto: p.image_url || null,
           local: {
             slug: local.slug,
@@ -833,6 +836,28 @@ export class SupabaseMenuRepository {
    * destacados) y se mezcla por dia, para que no salgan siempre los mismos ni
    * un solo comercio se coma el slider. Abiertos primero.
    */
+  async slidersVitrina(ciudad = '') {
+    const config = await this.cargarConfigVitrina()
+    await this.buscarEnVitrina('xx')
+    const cache = productosDeLaVitrina.datos
+    if (!cache) return { sliders: [] }
+    const porId = new Map(cache.vendibles.map((p) => [String(p.id), p]))
+    const ciudadPedida = normalizarTexto(ciudad)
+    return { sliders: normalizarSliders(config.sliders).filter((s) => s.activo).map((s) => ({
+      id: s.id, titulo: s.titulo,
+      productos: s.productos.flatMap((e) => {
+        const p = porId.get(e.productoId)
+        const local = p && cache.localPorId.get(p.restaurant_id)
+        if (!p || !local || !p.image_url || (ciudadPedida && normalizarTexto(local.ciudad) !== ciudadPedida)) return []
+        const habitual = Number(p.price)
+        const promocion = e.precio !== null && e.precio < habitual
+        return [{ id: p.id, nombre: p.name, foto: p.image_url, precio: promocion ? e.precio : habitual,
+          precioHabitual: promocion ? habitual : null, local: { slug: local.slug, nombre: local.nombre, abierto: local.abierto,
+          programable: local.programable, proximaApertura: local.proximaApertura, tiempo: local.tiempo, logo: local.logo, color: local.color } }]
+      }),
+    })).filter((s) => s.productos.length) }
+  }
+
   async explorarVitrina(ciudad = '', limite = 16) {
     // Carga (o reutiliza) los productos de la vitrina que guarda la busqueda.
     await this.buscarEnVitrina('xx')
@@ -840,6 +865,7 @@ export class SupabaseMenuRepository {
     if (!cache) return { productos: [] }
     const { vendibles, localPorId } = cache
     const ciudadPedida = normalizarTexto(ciudad)
+    const ofertas = preciosDeSliders((await this.cargarConfigVitrina()).sliders)
     const dia = new Date().toISOString().slice(0, 10)
     const mezcla = (texto) => {
       let h = 2166136261
@@ -901,7 +927,8 @@ export class SupabaseMenuRepository {
           id: p.id,
           nombre: p.name,
           descripcion: String(p.description || '').slice(0, 100),
-          precio: Number(p.price) || 0,
+          precio: Math.min(ofertas.get(String(p.id)) ?? Infinity, Number(p.price) || 0),
+          precioHabitual: (ofertas.get(String(p.id)) ?? Infinity) < Number(p.price) ? Number(p.price) : null,
           foto: p.image_url,
           destacado: p.destacado === true,
           local: {

@@ -407,6 +407,25 @@ function PromosDeHoy({ locales }) {
  * uno abre su ficha en el menu del comercio. Si no hay nada para mostrar (sin
  * fotos, ciudad sin comercios abiertos) la seccion no aparece.
  */
+function SlidersDelInicio({ ciudad }) {
+  const [datos, setDatos] = useState({ ciudad: null, sliders: [] })
+  useEffect(() => {
+    const abortar = new AbortController()
+    fetch(`/api/delivery/sliders?ciudad=${encodeURIComponent(ciudad || '')}`, { signal: abortar.signal })
+      .then((r) => r.ok ? r.json() : { sliders: [] })
+      .then((d) => { if (!abortar.signal.aborted) setDatos({ ciudad, sliders: Array.isArray(d.sliders) ? d.sliders : [] }) })
+      .catch(() => {})
+    return () => abortar.abort()
+  }, [ciudad])
+  if (datos.ciudad !== ciudad) return null
+  return datos.sliders.map((s) => (
+    <section className="cd-tira cd-explora cd-ofertas" key={s.id} aria-label={s.titulo}>
+      <div className="cd-titulo-seccion"><h2>{s.titulo}</h2><span className="cd-ofertas-etiqueta">{s.productos.some((p) => p.precioHabitual) ? 'Solo en Capta' : 'Para vos'}</span></div>
+      <div className="cd-carrusel">{s.productos.map((p) => <ProductoExplora key={p.id} p={p} />)}</div>
+    </section>
+  ))
+}
+
 function Explora({ ciudad }) {
   const [productos, setProductos] = useState([])
   useEffect(() => {
@@ -459,7 +478,8 @@ function ProductoExplora({ p }) {
     >
       <span className="cd-explora-foto">
         <img src={p.foto} alt="" loading="lazy" onError={() => setSinFoto(true)} />
-        <span className="cd-explora-precio">{pesos(p.precio)}</span>
+        <span className="cd-explora-precio">{p.precioHabitual ? <del>{pesos(p.precioHabitual)}</del> : null}{pesos(p.precio)}</span>
+        {p.precioHabitual ? <span className="cd-oferta-descuento">−{Math.round((1 - p.precio / p.precioHabitual) * 100)}%</span> : null}
       </span>
       <strong>{p.nombre}</strong>
       <span className="cd-explora-local">
@@ -1958,7 +1978,7 @@ export default function CaptaDeliveryApp() {
           <>
             {pedidoActivo ? <TarjetaPedidoActivo pedido={pedidoActivo} /> : null}
             {/* Sin la configuracion todavia no se sabe que banners van: nada de banners de fabrica que despues cambian. */}
-            {cargando ? (
+            {!seccionVitrina('banners') ? null : cargando ? (
               <section className="cd-carrusel-hero" aria-hidden="true">
                 <div className="cd-carrusel-pista cd-carrusel-esperando">
                   <div className="cd-slide" />
@@ -1968,7 +1988,9 @@ export default function CaptaDeliveryApp() {
               <Carrusel ciudad={ciudad} promos={conPromo} />
             )}
 
-            <BeneficiosParaVos cupones={cupones} locales={locales} elegido={beneficioElegido} onElegir={elegirBeneficio} />
+            {seccionVitrina('beneficios') ? <BeneficiosParaVos cupones={cupones} locales={locales} elegido={beneficioElegido} onElegir={elegirBeneficio} /> : null}
+
+            {!cargando ? <SlidersDelInicio ciudad={ciudad} /> : null}
 
             {seccionVitrina('categorias') ? <Categorias onElegir={abrirGrupo} onVerTodas={() => setHoja('categorias')} /> : null}
 
@@ -2033,9 +2055,9 @@ export default function CaptaDeliveryApp() {
               </div>
             ) : null}
 
-            {!cargando && paraRepetir.length ? <VolverAPedir pedidos={paraRepetir} /> : null}
+            {!cargando && seccionVitrina('repetir') && paraRepetir.length ? <VolverAPedir pedidos={paraRepetir} /> : null}
 
-            {!cargando && conPromo.length ? <PromosDeHoy locales={conPromo} /> : null}
+            {!cargando && seccionVitrina('promosHoy') && conPromo.length ? <PromosDeHoy locales={conPromo} /> : null}
           </>
         ) : null}
 

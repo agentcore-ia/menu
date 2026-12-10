@@ -8841,7 +8841,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
     setDocumentTitle(getAccountDocumentTitle(accountId))
     setDocumentManifest(`/api/accounts/${encodeURIComponent(accountId)}/manifest.webmanifest`)
     registerMenuServiceWorker()
-  }, [accountId, demo])
+  }, [accountId, demo, desdeCapta])
 
   useEffect(() => {
     if (demo) return undefined
@@ -8883,7 +8883,10 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
       setErrorMessage('')
 
       try {
-        const consultaCarta = cuentaMenuCompartido(window.location.hostname, window.location.pathname) ? '?accion=carta-capta' : ''
+        const qsMenu = new URLSearchParams()
+        if (cuentaMenuCompartido(window.location.hostname, window.location.pathname)) qsMenu.set('accion', 'carta-capta')
+        if (desdeCapta) qsMenu.set('vitrina', '1')
+        const consultaCarta = qsMenu.size ? `?${qsMenu}` : ''
         const response = await fetch(`/api/accounts/${accountId}/menu${consultaCarta}`, { cache: 'no-store' })
         const payload = await response.json()
 
@@ -8936,7 +8939,10 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
     const refrescar = async () => {
       if (document.visibilityState !== 'visible') return
       try {
-        const consultaCarta = cuentaMenuCompartido(window.location.hostname, window.location.pathname) ? '?accion=carta-capta' : ''
+        const qsMenu = new URLSearchParams()
+        if (cuentaMenuCompartido(window.location.hostname, window.location.pathname)) qsMenu.set('accion', 'carta-capta')
+        if (desdeCapta) qsMenu.set('vitrina', '1')
+        const consultaCarta = qsMenu.size ? `?${qsMenu}` : ''
         const respuesta = await fetch(`/api/accounts/${accountId}/menu${consultaCarta}`, { cache: 'no-store' })
         if (!respuesta.ok) return
         const datos = await respuesta.json()
@@ -10009,6 +10015,8 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
           id: item.id,
           productId: item.productId || (item.isDailyMenu ? null : item.id),
           name: item.name,
+          ofertaCapta: item.ofertaCapta || null,
+          seleccionesCapta: configuration?.seleccionesCapta || {},
           price: formatPrice(unitPrice, currencySymbol),
           unitPrice,
           quantity,
@@ -11019,6 +11027,8 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
         unitPrice: item.unitPrice,
         quantity: item.quantity,
         notes: item.notes || '',
+        ofertaCapta: item.ofertaCapta || null,
+        seleccionesCapta: item.seleccionesCapta || {},
       })),
       redemptions: rewardRedemptions.map((item) => ({
         rewardId: item.rewardId,
@@ -12371,6 +12381,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                 onAdd={() => {
                   handleAddItem(selectedDish, detailQuantity, {
                     summary: buildSelectionSummary(detailSelectableGroups, selectedOptions),
+                    seleccionesCapta: selectedOptions,
                     unitPrice:
                       (selectedDish.unitPrice ?? toNumericPrice(selectedDish.price)) + detailExtraTotal,
                   })
@@ -12532,6 +12543,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                     onClick={() => {
                       handleAddItem(selectedDish, detailQuantity, {
                         summary: buildSelectionSummary(detailSelectableGroups, selectedOptions),
+                    seleccionesCapta: selectedOptions,
                         unitPrice:
                           (selectedDish.unitPrice ?? toNumericPrice(selectedDish.price)) + detailExtraTotal,
                       })
@@ -12943,6 +12955,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                         onClick={() => {
                           handleAddItem(selectedDish, 6, {
                             summary: buildSelectionSummary(detailSelectableGroups, selectedOptions),
+                    seleccionesCapta: selectedOptions,
                             unitPrice:
                               (selectedDish.unitPrice ?? toNumericPrice(selectedDish.price)) + detailExtraTotal,
                           })
@@ -12958,6 +12971,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                         onClick={() => {
                           handleAddItem(selectedDish, 12, {
                             summary: buildSelectionSummary(detailSelectableGroups, selectedOptions),
+                    seleccionesCapta: selectedOptions,
                             unitPrice:
                               (selectedDish.unitPrice ?? toNumericPrice(selectedDish.price)) + detailExtraTotal,
                           })
@@ -12977,6 +12991,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                     onClick={() => {
                       handleAddItem(selectedDish, detailQuantity, {
                         summary: buildSelectionSummary(detailSelectableGroups, selectedOptions),
+                    seleccionesCapta: selectedOptions,
                         unitPrice:
                           (selectedDish.unitPrice ?? toNumericPrice(selectedDish.price)) + detailExtraTotal,
                       })
@@ -13061,6 +13076,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                   onClick={() => {
                     handleAddItem(selectedDish, detailQuantity, {
                       summary: buildSelectionSummary(detailSelectableGroups, selectedOptions),
+                    seleccionesCapta: selectedOptions,
                       unitPrice:
                         (selectedDish.unitPrice ?? toNumericPrice(selectedDish.price)) + detailExtraTotal,
                     })
