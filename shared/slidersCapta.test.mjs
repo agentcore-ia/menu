@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { normalizarSliders, preciosDeSliders, aplicarOfertasAlMenu, validarLineasDeOferta } from './slidersCapta.js'
+import { normalizarSliders, preciosDeSliders, precioConOferta, aplicarOfertasAlMenu, validarLineasDeOferta } from './slidersCapta.js'
 import { aplicarConfigVitrina, seccionVitrina } from './vitrinaCapta.js'
 
 const id = '12345678-1234-1234-1234-123456789abc'
@@ -62,4 +62,38 @@ test('puede ocultar Explorá, banners, beneficios y las demás tiras sin perder 
   assert.equal(config.sliders[0].productos[0].precio, 8000)
   for (const clave of ['explora', 'banners', 'beneficios', 'repetir', 'promosHoy']) assert.equal(seccionVitrina(clave), false)
   aplicarConfigVitrina(null)
+})
+
+test('porcentaje sobre precio vigente, con redondeo a pesos y sin modificar catálogo habitual', () => {
+  const porcentaje = [{ ...sliders[0], productos: [{ productoId: id, precio: null, porcentaje: 20 }] }]
+  const app = aplicarOfertasAlMenu(menu, porcentaje)
+  assert.equal(app.categories[0].items[0].unitPrice, 8000)
+  assert.equal(menu.categories[0].items[0].unitPrice, 10000)
+  assert.equal(precioConOferta(8100, { porcentaje: 20 }), 6480)
+  assert.equal(precioConOferta(8100, { porcentaje: 12.5 }), 7088)
+  assert.equal(precioConOferta(1, { porcentaje: 99 }), 1)
+  assert.equal(precioConOferta(8100, undefined), 8100)
+  assert.equal(precioConOferta(8100, { porcentaje: 100 }), 8100)
+  const actualizado = aplicarOfertasAlMenu({ categories: [{ items: [{ ...producto, unitPrice: 12000 }] }] }, porcentaje)
+  assert.equal(actualizado.categories[0].items[0].unitPrice, 9600)
+})
+
+test('valida porcentajes, exclusión mutua y conflictos; admite la misma regla repetida', () => {
+  for (const porcentaje of [-1, 0, 100, 99.999, Infinity, 'texto']) {
+    const s = normalizarSliders([{ ...sliders[0], productos: [{ productoId: id, precio: null, porcentaje }] }])
+    assert.equal(s[0].productos.length, 0)
+  }
+  assert.equal(normalizarSliders([{ ...sliders[0], productos: [{ productoId: id, precio: 8000, porcentaje: 20 }] }])[0].productos.length, 0)
+  const a = { ...sliders[0], productos: [{ productoId: id, precio: null, porcentaje: 20 }] }
+  assert.equal(preciosDeSliders([a, { ...a, id: 'otro' }]).size, 1)
+  assert.throws(() => preciosDeSliders([a, { ...a, id: 'otro', productos: [{ productoId: id, precio: null, porcentaje: 30 }] }]))
+})
+
+test('checkout calcula el porcentaje y suma extras del catálogo; rechaza importes viejos', () => {
+  const porcentaje = [{ ...sliders[0], productos: [{ productoId: id, precio: null, porcentaje: 20 }] }]
+  const conExtras = { categories: [{ items: [{ ...producto, optionGroups: [{ id: 'extra', title: 'Extra', options: [{ value: 'queso', price: 1000 }] }] }] }] }
+  const resultado = validarLineasDeOferta([{ ...linea, quantity: 2, unitPrice: 9000, seleccionesCapta: { extra: 'queso' } }], conExtras, porcentaje)
+  assert.equal(resultado[0].unitPrice, 9000)
+  cambiado(() => validarLineasDeOferta([{ ...linea, unitPrice: 7500 }], menu, porcentaje))
+  cambiado(() => validarLineasDeOferta([linea], { categories: [{ items: [{ ...producto, unitPrice: 12000 }] }] }, porcentaje))
 })

@@ -1,4 +1,4 @@
-import { normalizarSliders, preciosDeSliders } from '../../shared/slidersCapta.js'
+import { normalizarSliders, preciosDeSliders, precioConOferta } from '../../shared/slidersCapta.js'
 import { envioLoPagaElLocal } from '../../shared/envioDelLocal.js'
 import {
   isMissingSupabaseRelationError,
@@ -808,8 +808,8 @@ export class SupabaseMenuRepository {
           id: p.id,
           nombre: p.name,
           descripcion: String(p.description || '').slice(0, 140),
-          precio: Math.min(ofertas.get(String(p.id)) ?? Infinity, Number(p.price) || 0),
-          precioHabitual: (ofertas.get(String(p.id)) ?? Infinity) < Number(p.price) ? Number(p.price) : null,
+          precio: precioConOferta(Number(p.price), ofertas.get(String(p.id))),
+          precioHabitual: precioConOferta(Number(p.price), ofertas.get(String(p.id))) < Number(p.price) ? Number(p.price) : null,
           foto: p.image_url || null,
           local: {
             slug: local.slug,
@@ -850,10 +850,12 @@ export class SupabaseMenuRepository {
       productos: s.productos.flatMap((e) => {
         const p = porId.get(e.productoId)
         const local = p && cache.localPorId.get(p.restaurant_id)
-        if (!p || !local || !p.image_url || (ciudadPedida && normalizarTexto(local.ciudad) !== ciudadPedida)) return []
+        if (!p || !local || (ciudadPedida && normalizarTexto(local.ciudad) !== ciudadPedida)) return []
         const habitual = Number(p.price)
-        const promocion = e.precio !== null && e.precio < habitual
-        return [{ id: p.id, nombre: p.name, foto: p.image_url, precio: promocion ? e.precio : habitual,
+        const precio = precioConOferta(habitual, e.porcentaje != null ? { porcentaje: e.porcentaje } : e.precio)
+        const promocion = precio < habitual
+        const foto = p.image_url || (/helad|formato.?tama/i.test(`${p.category || ''} ${p.name || ''}`) ? '/gelato/flavor-fresa.png' : local.logo || null)
+        return [{ id: p.id, nombre: p.name, foto, precio,
           precioHabitual: promocion ? habitual : null, local: { slug: local.slug, nombre: local.nombre, abierto: local.abierto,
           programable: local.programable, proximaApertura: local.proximaApertura, tiempo: local.tiempo, logo: local.logo, color: local.color } }]
       }),
@@ -929,8 +931,8 @@ export class SupabaseMenuRepository {
           id: p.id,
           nombre: p.name,
           descripcion: String(p.description || '').slice(0, 100),
-          precio: Math.min(ofertas.get(String(p.id)) ?? Infinity, Number(p.price) || 0),
-          precioHabitual: (ofertas.get(String(p.id)) ?? Infinity) < Number(p.price) ? Number(p.price) : null,
+          precio: precioConOferta(Number(p.price), ofertas.get(String(p.id))),
+          precioHabitual: precioConOferta(Number(p.price), ofertas.get(String(p.id))) < Number(p.price) ? Number(p.price) : null,
           foto: p.image_url,
           destacado: p.destacado === true,
           local: {

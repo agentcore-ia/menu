@@ -421,7 +421,7 @@ function SlidersDelInicio({ ciudad }) {
   return datos.sliders.map((s) => (
     <section className="cd-tira cd-explora cd-ofertas" key={s.id} aria-label={s.titulo}>
       <div className="cd-titulo-seccion"><h2>{s.titulo}</h2><span className="cd-ofertas-etiqueta">{s.productos.some((p) => p.precioHabitual) ? 'Solo en Capta' : 'Para vos'}</span></div>
-      <div className="cd-carrusel">{s.productos.map((p) => <ProductoExplora key={p.id} p={p} />)}</div>
+      <div className="cd-carrusel">{s.productos.map((p) => <ProductoExplora key={p.id} p={p} permitirSinFoto />)}</div>
     </section>
   ))
 }
@@ -458,10 +458,10 @@ function Explora({ ciudad }) {
   )
 }
 
-function ProductoExplora({ p }) {
+function ProductoExplora({ p, permitirSinFoto = false }) {
   const [sinFoto, setSinFoto] = useState(false)
   const [avisoCerrado, setAvisoCerrado] = useState(false)
-  if (sinFoto) return null
+  if (sinFoto && !permitirSinFoto) return null
   const local = p.local
   const href = `/${encodeURIComponent(local.slug)}?vitrina=1&producto=${encodeURIComponent(p.id)}`
   return (
@@ -477,7 +477,7 @@ function ProductoExplora({ p }) {
       }}
     >
       <span className="cd-explora-foto">
-        <img src={p.foto} alt="" loading="lazy" onError={() => setSinFoto(true)} />
+        {p.foto && !sinFoto ? <img src={p.foto} alt="" loading="lazy" onError={() => setSinFoto(true)} /> : <span className="cd-producto-sin-foto"><Icono nombre="shopping_bag" /></span>}
         <span className="cd-explora-precio">{p.precioHabitual ? <del>{pesos(p.precioHabitual)}</del> : null}{pesos(p.precio)}</span>
         {p.precioHabitual ? <span className="cd-oferta-descuento">−{Math.round((1 - p.precio / p.precioHabitual) * 100)}%</span> : null}
       </span>
@@ -493,7 +493,7 @@ function ProductoExplora({ p }) {
     {avisoCerrado ? createPortal(
       <Hoja titulo={`${local.nombre} está cerrado`} onCerrar={() => setAvisoCerrado(false)}>
         <div className="cd-aviso-cerrado">
-          <img src={p.foto} alt="" />
+          {p.foto && !sinFoto ? <img src={p.foto} alt="" /> : null}
           <p className="cd-hoja-texto">
             {local.programable
               ? `Ahora no está atendiendo, pero podés dejar tu pedido de ${p.nombre} programado para cuando abra.`
