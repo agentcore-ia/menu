@@ -810,6 +810,7 @@ export class SupabaseMenuRepository {
           descripcion: String(p.description || '').slice(0, 140),
           precio: precioConOferta(Number(p.price), ofertas.get(String(p.id))),
           precioHabitual: precioConOferta(Number(p.price), ofertas.get(String(p.id))) < Number(p.price) ? Number(p.price) : null,
+          porcentajeDescuento: ofertas.get(String(p.id))?.porcentaje ?? null,
           foto: p.image_url || null,
           local: {
             slug: local.slug,
@@ -856,7 +857,7 @@ export class SupabaseMenuRepository {
         const promocion = precio < habitual
         const foto = p.image_url || (/helad|formato.?tama/i.test(`${p.category || ''} ${p.name || ''}`) ? '/gelato/flavor-fresa.png' : local.logo || null)
         return [{ id: p.id, nombre: p.name, foto, precio,
-          precioHabitual: promocion ? habitual : null, local: { slug: local.slug, nombre: local.nombre, abierto: local.abierto,
+          precioHabitual: promocion ? habitual : null, porcentajeDescuento: promocion ? e.porcentaje ?? null : null, local: { slug: local.slug, nombre: local.nombre, abierto: local.abierto,
           programable: local.programable, proximaApertura: local.proximaApertura, tiempo: local.tiempo, logo: local.logo, color: local.color } }]
       }),
     })).filter((s) => s.productos.length) }
@@ -933,6 +934,7 @@ export class SupabaseMenuRepository {
           descripcion: String(p.description || '').slice(0, 100),
           precio: precioConOferta(Number(p.price), ofertas.get(String(p.id))),
           precioHabitual: precioConOferta(Number(p.price), ofertas.get(String(p.id))) < Number(p.price) ? Number(p.price) : null,
+          porcentajeDescuento: ofertas.get(String(p.id))?.porcentaje ?? null,
           foto: p.image_url,
           destacado: p.destacado === true,
           local: {

@@ -479,7 +479,7 @@ function ProductoExplora({ p, permitirSinFoto = false }) {
       <span className="cd-explora-foto">
         {p.foto && !sinFoto ? <img src={p.foto} alt="" loading="lazy" onError={() => setSinFoto(true)} /> : <span className="cd-producto-sin-foto"><Icono nombre="shopping_bag" /></span>}
         <span className="cd-explora-precio">{p.precioHabitual ? <del>{pesos(p.precioHabitual)}</del> : null}{pesos(p.precio)}</span>
-        {p.precioHabitual ? <span className="cd-oferta-descuento">−{Math.round((1 - p.precio / p.precioHabitual) * 100)}%</span> : null}
+        {p.precioHabitual ? <span className="cd-oferta-descuento">−{Number(p.porcentajeDescuento ?? (1 - p.precio / p.precioHabitual) * 100).toLocaleString('es-AR', { maximumFractionDigits: 2 })}%</span> : null}
       </span>
       <strong>{p.nombre}</strong>
       <span className="cd-explora-local">
