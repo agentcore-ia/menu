@@ -838,12 +838,14 @@ export class SupabaseMenuRepository {
    */
   async slidersVitrina(ciudad = '') {
     const config = await this.cargarConfigVitrina()
+    const activos = normalizarSliders(config.sliders).filter((s) => s.activo && s.productos.length > 0)
+    if (!activos.length) return { sliders: [] }
     await this.buscarEnVitrina('xx')
     const cache = productosDeLaVitrina.datos
     if (!cache) return { sliders: [] }
     const porId = new Map(cache.vendibles.map((p) => [String(p.id), p]))
     const ciudadPedida = normalizarTexto(ciudad)
-    return { sliders: normalizarSliders(config.sliders).filter((s) => s.activo).map((s) => ({
+    return { sliders: activos.map((s) => ({
       id: s.id, titulo: s.titulo,
       productos: s.productos.flatMap((e) => {
         const p = porId.get(e.productoId)

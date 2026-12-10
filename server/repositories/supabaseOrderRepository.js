@@ -212,7 +212,8 @@ export class SupabaseOrderRepository {
       const filas = await this.request('/capta_vitrina_config?id=eq.1&select=config')
       const sliders = filas?.[0]?.config?.sliders
       const items = Array.isArray(payload.items) ? payload.items : []
-      if (preciosDeSliders(sliders).size || items.some((p) => p.ofertaCapta)) {
+      const precios = preciosDeSliders(sliders)
+      if (items.some((p) => p.ofertaCapta || precios.has(String(p.productId || '')))) {
         const menu = await createMenuRepository(this.config).getMenuByAccountId(accountId)
         payload = { ...payload, items: validarLineasDeOferta(items, menu, sliders) }
       }

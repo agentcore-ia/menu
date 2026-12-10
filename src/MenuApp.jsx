@@ -8961,7 +8961,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
       window.clearInterval(cada)
       document.removeEventListener('visibilitychange', alVolver)
     }
-  }, [accountId, status, controlaStock])
+  }, [accountId, status, controlaStock, desdeCapta, demo])
 
   // Animacion de agregado: anota los toques y, cada vez que se agrega algo,
   // lanza la bolita al carrito (src/animacionCarrito.js). Igual en todos los menus.

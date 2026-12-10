@@ -1,6 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createMenuRepository } from './repositories/menuRepository.js'
+import { SupabaseMenuRepository } from './repositories/supabaseMenuRepository.js'
+
+test('un slider vacío u oculto no carga el catálogo de todos los negocios', async () => {
+  const repo = new SupabaseMenuRepository({})
+  repo.buscarEnVitrina = async () => { throw new Error('No debe cargar el catálogo') }
+  for (const sliders of [undefined, [], [{ id: 'oculto', titulo: 'Oculto', activo: false, productos: [{ productoId: '12345678-1234-1234-1234-123456789abc', precio: 8000 }] }]]) {
+    repo.cargarConfigVitrina = async () => ({ sliders })
+    assert.deepEqual(await repo.slidersVitrina('Chivilcoy'), { sliders: [] })
+  }
+})
 
 test('el mismo catálogo entrega precio habitual al negocio y precio promocional a Capta', async () => {
   const originalFetch = globalThis.fetch
