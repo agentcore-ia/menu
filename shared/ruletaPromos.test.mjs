@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { pedidoConPromosLanzamiento, aplicarOfertasAlMenu, MENSAJE_RULETA_NO_ACUMULABLE } from './slidersCapta.js'
+import { pedidoConPromosLanzamiento, aplicarOfertasAlMenu, validarBeneficiosDeLanzamiento, MENSAJE_LANZAMIENTO_NO_ACUMULABLE } from './slidersCapta.js'
 import { canjeConRegalos } from './puntosCapta.js'
 import { SupabaseOrderRepository } from '../server/repositories/supabaseOrderRepository.js'
 
@@ -28,26 +28,26 @@ test('el menú marca las ofertas de lanzamiento para explicar la incompatibilida
   assert.equal(aplicarOfertasAlMenu(menu, [{ ...sliders[0], id: 'otra-promo' }]).categories[0].items[0].ofertaCapta.lanzamiento, undefined)
 })
 
-test('con lanzamiento no se canjean regalos de ruleta, sí saldo común y regalos de otro origen', () => {
+test('con lanzamiento no se canjea ningún regalo ni saldo de puntos', () => {
   const regalos = [{ id: 'ruleta', origen: 'ruleta', restantes: 100, paga: 'local' }, { id: 'otro', origen: 'invitacion', restantes: 100, paga: 'local' }]
   const antes = structuredClone(regalos)
   const r = canjeConRegalos({ puntos: 300, regalos, local: ['r1'], items, comida: 8000, envio: 2500, promosLanzamiento: true }, config)
-  assert.deepEqual(r.regalos.map((g) => g.id), ['otro'])
-  assert.equal(r.comun.pesos, 600)
-  assert.equal(r.pesos, 800)
+  assert.deepEqual(r.regalos, [])
+  assert.equal(r.comun.pesos, 0)
+  assert.equal(r.pesos, 0)
   assert.deepEqual(regalos, antes, 'el premio no se elimina ni se consume')
   assert.equal(canjeConRegalos({ puntos: 0, regalos, local: ['r1'], items, comida: 8000, envio: 2500 }, config).regalos.length, 2)
 })
 
-function repoCupon(t, { origen = 'ruleta', activo = true, tipo = 'monto' } = {}) {
+function repoCupon(t, { origen = 'ruleta', activo = true, tipo = 'monto', publico = false } = {}) {
   t.mock.method(globalThis, 'fetch', async () => Response.json({ cliente: { telefono: tel } }))
   const repo = Object.create(SupabaseOrderRepository.prototype)
   const writes = []
-  repo.cuponDeCapta = async () => ({ id: 'c1', codigo: 'PREMIO', activo: true, exclusivo: true, tipo, valor: 1000, producto_id: id })
+  repo.cuponDeCapta = async () => ({ id: 'c1', codigo: 'PREMIO', activo: true, exclusivo: !publico, tipo, valor: 1000, producto_id: id })
   repo.usosDeCupon = async () => 0
   repo.request = async (ruta, opciones = {}) => {
     if (opciones.method && opciones.method !== 'GET') { writes.push(ruta); throw new Error('No debe gastar el premio') }
-    if (ruta.startsWith('/capta_cupones_cuentas')) return [{ origen }]
+    if (ruta.startsWith('/capta_cupones_cuentas')) return publico ? [] : [{ origen }]
     if (ruta.startsWith('/capta_vitrina_config')) return [{ config: { sliders: [{ ...sliders[0], activo }] } }]
     throw new Error(`Consulta inesperada: ${ruta}`)
   }
@@ -60,17 +60,21 @@ test('el servidor bloquea todos los tipos de cupones ganados, incluso sin etique
     const { repo, writes } = repoCupon(t, { tipo })
     const r = await repo.evaluarCuponDeCapta({ ...solicitud, promosLanzamiento: false })
     assert.equal(r.ok, false, tipo)
-    assert.equal(r.motivo, MENSAJE_RULETA_NO_ACUMULABLE)
+    assert.equal(r.motivo, MENSAJE_LANZAMIENTO_NO_ACUMULABLE)
     await assert.rejects(repo.aplicarCuponDeCapta(solicitud), (e) => e.statusCode === 422)
     assert.equal(writes.length, 0)
   }
 })
 
-test('sin lanzamiento puede usar el premio; los cupones ajenos a ruleta conservan sus reglas', async (t) => {
+test('sin lanzamiento puede usar beneficios; con lanzamiento se bloquean también invitaciones y cupones públicos', async (t) => {
   const sinPromo = repoCupon(t, { activo: false })
   assert.equal((await sinPromo.repo.evaluarCuponDeCapta(solicitud)).ok, true)
   const invitacion = repoCupon(t, { origen: 'invitacion' })
-  assert.equal((await invitacion.repo.evaluarCuponDeCapta(solicitud)).ok, true)
+  assert.equal((await invitacion.repo.evaluarCuponDeCapta(solicitud)).ok, false)
+  const publico = repoCupon(t, { publico: true })
+  assert.equal((await publico.repo.evaluarCuponDeCapta(solicitud)).ok, false)
+  const publicoSinPromo = repoCupon(t, { publico: true, activo: false })
+  assert.equal((await publicoSinPromo.repo.evaluarCuponDeCapta(solicitud)).ok, true)
 })
 
 test('si no se puede comprobar la promoción, no permite gastar el premio a ciegas', async (t) => {
@@ -99,7 +103,46 @@ test('el canje directo de puntos no permite gastar un regalo de ruleta con lanza
   assert.equal(regalos[0].restantes, 100)
   assert.equal((await repo.canjearPuntosDeCapta({ ...datos, items: [{ productId: otro, quantity: 1, unitPrice: 8000 }] })).pesos, 200)
   repo.puntosDeCapta = async () => ({ telefono: tel, cuentaId: 'cuenta', puntos: 300, config })
-  const comunes = await repo.canjearPuntosDeCapta({ ...datos, pesosPedidos: 600 })
-  assert.equal(comunes.comun.pesos, 600)
-  assert.equal(comunes.regalos.length, 0)
+  await assert.rejects(repo.canjearPuntosDeCapta({ ...datos, pesosPedidos: 600 }), (e) => e.code === 'BENEFICIO_NO_ACUMULABLE')
+})
+
+test('la creación del pedido bloquea cualquier beneficio antes de registrar o consumir nada', async () => {
+  for (const beneficio of [{ cuponCapta: 'PUBLICO' }, { codigoDescuento: 'LOCAL12' }, { puntosCapta: 100 }, { redemptions: [{ rewardId: 'premio', quantity: 1 }] }]) {
+    assert.throws(() => validarBeneficiosDeLanzamiento({ items, ...beneficio }, sliders), (e) => e.code === 'BENEFICIO_NO_ACUMULABLE' && e.statusCode === 422)
+  }
+  assert.doesNotThrow(() => validarBeneficiosDeLanzamiento({ items }, sliders))
+  assert.doesNotThrow(() => validarBeneficiosDeLanzamiento({ items, cuponCapta: 'PUBLICO' }, [{ ...sliders[0], activo: false }]))
+
+  const repo = Object.create(SupabaseOrderRepository.prototype)
+  repo.fetchRestaurant = async () => ({ id: 'r1', horarios: {} })
+  repo.appTomaPedidos = async () => true
+  for (const nombre of ['validateCashOnlyItems', 'validateDayRestrictedItems', 'validatePromoSchedule', 'validateDailyMenuHorario']) repo[nombre] = async () => {}
+  let writes = 0
+  repo.request = async (ruta, opciones = {}) => {
+    if (opciones.method && opciones.method !== 'GET') writes++
+    assert.match(ruta, /^\/capta_vitrina_config/)
+    return [{ config: { sliders } }]
+  }
+  repo.upsertCustomer = async () => { writes++; throw new Error('No debe crear cliente') }
+  for (const beneficio of [{ cuponCapta: 'PUBLICO' }, { codigoDescuento: 'LOCAL12' }, { redemptions: [{ rewardId: 'premio', quantity: 1 }] }]) {
+    await assert.rejects(repo.createOrder('local', { desdeVitrina: true, items, customer: { phone: tel }, paymentMethod: 'efectivo', deliveryType: 'delivery', ...beneficio }), (e) => e.code === 'BENEFICIO_NO_ACUMULABLE')
+  }
+  assert.equal(writes, 0)
+})
+
+test('el código del propio negocio también se bloquea con lanzamiento en la app', async () => {
+  const repo = Object.create(SupabaseOrderRepository.prototype)
+  repo.request = async (ruta, opciones = {}) => {
+    assert.equal(opciones.method, undefined)
+    assert.match(ruta, /^\/capta_vitrina_config/)
+    return [{ config: { sliders } }]
+  }
+  const datos = { codigo: 'LOCAL12', restaurant: { id: 'r1' }, comida: 8000, items, desdeVitrina: true }
+  assert.deepEqual(await repo.evaluarCodigoDelLocal(datos), { ok: false, motivo: MENSAJE_LANZAMIENTO_NO_ACUMULABLE })
+  await assert.rejects(repo.aplicarCodigoDelLocal(datos), (e) => e.statusCode === 422 && e.message === MENSAJE_LANZAMIENTO_NO_ACUMULABLE)
+  repo.request = async (ruta) => {
+    assert.match(ruta, /^\/codigos_descuento/)
+    return [{ codigo: 'LOCAL12', porcentaje: 10, vence_at: '2100-01-01T00:00:00Z' }]
+  }
+  assert.equal((await repo.evaluarCodigoDelLocal({ ...datos, desdeVitrina: false })).pesos, 800, 'el menú propio conserva sus códigos habituales')
 })
