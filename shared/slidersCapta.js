@@ -38,6 +38,20 @@ export function preciosDeSliders(sliders) {
   return precios
 }
 
+export const MENSAJE_RULETA_NO_ACUMULABLE = 'Los premios de la ruleta no se pueden combinar con las ofertas de lanzamiento. Usá tu premio en un pedido sin estas promociones.'
+
+/** El origen del premio se verifica contra la cuenta; las promociones salen de la configuración del servidor. */
+function idsDePromosLanzamiento(sliders) {
+  return new Set(normalizarSliders(sliders)
+    .filter((s) => s.id === 'lanzamiento' && s.activo)
+    .flatMap((s) => s.productos.filter((p) => p.precio !== null || p.porcentaje != null).map((p) => p.productoId)))
+}
+
+export function pedidoConPromosLanzamiento(items, sliders) {
+  const ids = idsDePromosLanzamiento(sliders)
+  return (items || []).some((p) => Number(p.quantity) > 0 && ids.has(String(p.productId || '').toLowerCase()))
+}
+
 /** Una misma oferta activa tiene una sola regla de comisión, aunque aparezca en dos tiras. */
 export function productosSinComisionDeSliders(sliders) {
   const reglas = new Map()
@@ -85,12 +99,13 @@ export function precioConOferta(habitual, oferta) {
 
 export function aplicarOfertasAlMenu(menu, sliders) {
   const precios = preciosDeSliders(sliders)
+  const lanzamiento = idsDePromosLanzamiento(sliders)
   const transformar = (p) => {
     const habitual = Number(p.unitPrice)
     const oferta = precioConOferta(habitual, precios.get(String(p.productId || p.id)))
     // Un precio de catálogo que bajó por debajo de la oferta nunca sube.
     if (!(oferta > 0 && oferta < habitual) || p.isDailyMenu) return p
-    return { ...p, unitPrice: oferta, price: `$${oferta.toLocaleString('es-AR')}`, ofertaCapta: { precio: oferta, habitual } }
+    return { ...p, unitPrice: oferta, price: `$${oferta.toLocaleString('es-AR')}`, ofertaCapta: { precio: oferta, habitual, ...(lanzamiento.has(String(p.productId || p.id)) ? { lanzamiento: true } : {}) } }
   }
   return {
     ...menu,

@@ -149,7 +149,7 @@ const vencimiento = (r) => (r.venceAt ? Date.parse(r.venceAt) : Number.POSITIVE_
  * `local`: como se puede nombrar al local (su id, su direccion). `items`: [{ productId, unitPrice,
  * quantity }]. `pesosPedidos`: lo que pidio usar el cliente (sin pasarlo: todo lo posible).
  */
-export function canjeConRegalos({ puntos, regalos = [], local = [], items = [], comida, envio, ahora = Date.now() }, config, pesosPedidos) {
+export function canjeConRegalos({ puntos, regalos = [], local = [], items = [], comida, envio, promosLanzamiento = false, ahora = Date.now() }, config, pesosPedidos) {
   const c = configDePuntos(config)
   const v = c.valorDelPunto
   const plata = Math.max(0, Math.round(num(comida)))
@@ -166,6 +166,7 @@ export function canjeConRegalos({ puntos, regalos = [], local = [], items = [], 
 
   const usados = []
   const candidatos = regalos
+    .filter((r) => !(promosLanzamiento && r.origen === 'ruleta'))
     .filter((r) => seAplica(r, nombres, ahora))
     .sort((a, b) => especificidad(a) - especificidad(b) || vencimiento(a) - vencimiento(b))
   for (const r of candidatos) {
