@@ -536,6 +536,7 @@ export class SupabaseMenuRepository {
         // La decide el interruptor de Ajustes, no tener un alias cargado
         // (shared/transferencia.js): apagarla y dejar los datos es lo normal.
         transferencia: datosDeTransferencia(restaurant),
+        transferenciaManual: app && !mercadoPagoHabilitado && Boolean(datosDeTransferencia(restaurant)),
         // Un local puede tener Mercado Pago conectado (para verificar las
         // transferencias que le entran) y aun asi no querer cobrar por Mercado
         // Pago en el menu: horarios._settings.menuSinMercadoPago. Apaga las dos
