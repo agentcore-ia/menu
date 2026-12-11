@@ -1,7 +1,7 @@
 import { MockMenuRepository } from './mockMenuRepository.js'
 import { SqlMenuRepository } from './sqlMenuRepository.js'
 import { SupabaseMenuRepository } from './supabaseMenuRepository.js'
-import { aplicarOfertasAlMenu } from '../../shared/slidersCapta.js'
+import { aplicarOfertasAlMenu, aplicarCuposAlMenu } from '../../shared/slidersCapta.js'
 import { enrichMenu } from '../presentation/enrichMenu.js'
 
 export function createMenuRepository(config) {
@@ -22,7 +22,8 @@ export function createMenuRepository(config) {
       const completo = enrichMenu(menu)
       if (!app || preciosHabituales || typeof repository.cargarConfigVitrina !== 'function') return completo
       const config = await repository.cargarConfigVitrina()
-      return aplicarOfertasAlMenu(completo, config.sliders)
+      const cupos = await repository.cargarCuposLanzamiento(config.sliders)
+      return aplicarCuposAlMenu(aplicarOfertasAlMenu(completo, config.sliders), cupos)
     },
 
     async slidersVitrina(ciudad) {

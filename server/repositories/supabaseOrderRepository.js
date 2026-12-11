@@ -1,4 +1,4 @@
-import { preciosDeSliders, validarLineasDeOferta, productosSinComisionDeSliders, comisionDeOfertas, puntosDeOfertas, pedidoConPromosLanzamiento, validarBeneficiosDeLanzamiento, idsDePromosLanzamiento, MENSAJE_LANZAMIENTO_NO_ACUMULABLE, UUID_PRODUCTO } from '../../shared/slidersCapta.js'
+import { preciosDeSliders, validarLineasDeOferta, validarMaximoDeLanzamiento, productosSinComisionDeSliders, comisionDeOfertas, puntosDeOfertas, pedidoConPromosLanzamiento, validarBeneficiosDeLanzamiento, idsDePromosLanzamiento, MENSAJE_LANZAMIENTO_NO_ACUMULABLE, UUID_PRODUCTO } from '../../shared/slidersCapta.js'
 import { createMenuRepository } from './menuRepository.js'
 import { envioLoPagaElLocal } from '../../shared/envioDelLocal.js'
 import { appHabilitada, cuentaDePruebaHabilitada, CLAVE_AJUSTE_APP, esPedidoDeLaApp, MENSAJE_APP_SIN_LANZAR } from '../../shared/appCapta.js'
@@ -216,6 +216,7 @@ export class SupabaseOrderRepository {
       validarBeneficiosDeLanzamiento(payload, sliders)
       slidersDelPedido = sliders
       const items = Array.isArray(payload.items) ? payload.items : []
+      validarMaximoDeLanzamiento(items, sliders)
       const precios = preciosDeSliders(sliders)
       const exentos = productosSinComisionDeSliders(sliders)
       if (items.some((p) => p.ofertaCapta || precios.has(String(p.productId || '')) || exentos.has(String(p.productId || '')))) {
@@ -528,6 +529,7 @@ export class SupabaseOrderRepository {
           source: payload.mesa_id ? 'qr_mesa' : 'menu_digital',
           table_id: resolvedTableId,
           transcription: {
+            ...(deLaApp ? { limitesLanzamiento: { version: 1 } } : {}),
             ...(transferenciaManual ? { transferenciaManualCapta: {
               version: 1, avisadaAt: null, datos: datosDeTransferencia(restaurant),
               puntosLocalPendientes: calculateEarnedPoints(discountedSubtotal, loyaltySettings),
@@ -2381,6 +2383,12 @@ export class SupabaseOrderRepository {
 
     if (!response.ok) {
       const detail = await response.text()
+      let mensaje
+      try { mensaje = JSON.parse(detail).message } catch { /* Error no estructurado. */ }
+      const promo = typeof mensaje === 'string' && /^(CAPTA_PROMO_[A-Z_]+):\s*(.*)$/.exec(mensaje)
+      if (promo) {
+        const error = new Error(promo[2]); error.code = promo[1]; error.statusCode = 409; throw error
+      }
       throw new Error(`Supabase order error: ${response.status} ${detail}`)
     }
 

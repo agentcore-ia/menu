@@ -3822,3 +3822,4 @@ body {
 
 .cd-producto-sin-foto { display: grid; place-items: center; width: 100%; height: 100%; background: #fff0e4; color: #c64b15; }
 .cd-producto-sin-foto .cd-icono { font-size: 54px; }
+.cd-oferta-agotada{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;background:rgba(20,20,20,.55);color:#fff;font-size:18px;font-weight:900;letter-spacing:.12em;border-radius:inherit}.cd-explora-card[aria-disabled=true]{cursor:default}

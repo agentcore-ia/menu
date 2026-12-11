@@ -1,6 +1,7 @@
 // Sliders y precios exclusivos de la app. El precio habitual del negocio no se modifica.
 export const SLIDERS_INICIALES = [{ id: 'lanzamiento', titulo: 'OFERTAS DE LANZAMIENTO', activo: true, productos: [] }]
 export const UUID_PRODUCTO = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const limite = (v, max = 1000000) => Number.isInteger(Number(v)) && Number(v) > 0 && Number(v) <= max ? Number(v) : null
 
 export function normalizarSliders(crudo) {
   const vistos = new Set()
@@ -18,10 +19,41 @@ export function normalizarSliders(crudo) {
       if (precio !== null && (!Number.isInteger(precio) || precio <= 0 || precio > 100000000)) return []
       const porcentaje = p.porcentaje === null || p.porcentaje === undefined || p.porcentaje === '' ? null : Number(p.porcentaje)
       if (porcentaje !== null && (!Number.isFinite(porcentaje) || porcentaje <= 0 || porcentaje > 99.99 || precio !== null)) return []
-      return [{ productoId, precio, ...(porcentaje !== null ? { porcentaje: Math.round(porcentaje * 100) / 100 } : {}), ...(p.sinComision === true ? { sinComision: true } : {}) }]
+      const limites = Object.fromEntries(['limiteClientes', 'limiteDiario', 'maxPorPedido'].flatMap((k) => limite(p[k], k === 'maxPorPedido' ? 999 : 1000000) ? [[k, Number(p[k])]] : []))
+      return [{ productoId, precio, ...(porcentaje !== null ? { porcentaje: Math.round(porcentaje * 100) / 100 } : {}), ...(p.sinComision === true ? { sinComision: true } : {}), ...limites, ...(UUID_PRODUCTO.test(p.campaniaId || '') ? { campaniaId: p.campaniaId.toLowerCase() } : {}) }]
     })
     return [{ id, titulo, activo: s.activo !== false, productos }]
   })
+}
+
+export function limitesDeLanzamiento(sliders) {
+  return new Map(normalizarSliders(sliders).filter((s) => s.id === 'lanzamiento' && s.activo)
+    .flatMap((s) => s.productos.filter((p) => (p.precio !== null || p.porcentaje != null) && (p.limiteClientes || p.limiteDiario || p.maxPorPedido)).map((p) => [p.productoId, p])))
+}
+
+export function validarMaximoDeLanzamiento(items, sliders) {
+  const cantidades = new Map()
+  for (const p of items || []) cantidades.set(String(p.productId), (cantidades.get(String(p.productId)) || 0) + Number(p.quantity || 0))
+  for (const [id, p] of limitesDeLanzamiento(sliders)) if (p.maxPorPedido && cantidades.get(id) > p.maxPorPedido) {
+    const error = new Error(`Esta promoción permite hasta ${p.maxPorPedido} unidades por pedido.`)
+    error.code = 'CAPTA_PROMO_MAXIMO'; error.statusCode = 409; throw error
+  }
+}
+
+export function aplicarCuposAlMenu(menu, cupos) {
+  const idsMenu = new Set([...(menu.categories || []).flatMap((c) => c.items || []), ...(menu.cartAddonItems || []), ...(menu.cartBeverageItems || [])].map((p) => String(p.productId || p.id)))
+  const porId = new Map((cupos || []).filter((c) => idsMenu.has(c.producto_id)).map((c) => [c.producto_id, c]))
+  const cambiar = (p) => {
+    const c = porId.get(String(p.productId || p.id))
+    if (!c) return p
+    const max = c.agotado ? 0 : c.max_por_pedido || null
+    return { ...p, promoAgotada: c.agotado === true,
+      availableForOrder: c.agotado ? false : p.availableForOrder,
+      maxQuantity: max == null ? p.maxQuantity : Math.min(typeof p.maxQuantity === 'number' ? p.maxQuantity : Infinity, max),
+      maxPromoPorPedido: c.max_por_pedido || null }
+  }
+  return { ...menu, tieneCuposLanzamiento: porId.size > 0, categories: (menu.categories || []).map((c) => ({ ...c, items: (c.items || []).map(cambiar) })),
+    cartAddonItems: (menu.cartAddonItems || []).map(cambiar), cartBeverageItems: (menu.cartBeverageItems || []).map(cambiar) }
 }
 
 export function preciosDeSliders(sliders) {
