@@ -1,4 +1,5 @@
 import { cuentaPuedeUsarBeneficios } from '../shared/beneficiosCuenta.js'
+import { MENSAJE_BENEFICIOS_NO_ACUMULABLES, validarBeneficiosDelPedido } from '../shared/beneficiosPedido.js'
 import { MENSAJE_LANZAMIENTO_NO_ACUMULABLE } from '../shared/slidersCapta.js'
 import { cuentaMenuCompartido, enlaceMenuCapta } from '../shared/menuCompartido.js'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
@@ -9479,6 +9480,10 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
   const cuponProbando = revisarCupon && !resultadoActual
   const beneficioPendiente = Boolean(!tienePromoLanzamiento && cuponSolicitado && hasOrderItems && !resultadoActual)
   const elegirCupon = (codigo) => {
+    if (desdeLaVitrina && codigo) {
+      setUsarPuntosCapta(false)
+      setRewardRedemptions([])
+    }
     setCuponSolicitado(codigo)
     setCuponTexto('')
     setIntentoCupon((previo) => previo + 1)
@@ -9589,7 +9594,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
   const puntosParaMostrar = (puntosCapta?.puntos || 0) + puntosDeRegaloAca
 
   const celularVerificado = Boolean(celularDelPedido && sesionCapta?.cliente?.telefono === celularDelPedido && cuentaPuedeUsarBeneficios(sesionCapta.cliente))
-  const descuentoCapta = !tienePromoLanzamiento && usarPuntosCapta && celularVerificado ? canjeCapta.pesos : 0
+  const descuentoCapta = !tienePromoLanzamiento && !cuponSolicitado && !rewardRedemptions.length && usarPuntosCapta && celularVerificado ? canjeCapta.pesos : 0
   const orderTotal = Math.max(
     0,
     cartTotal + selectedDeliveryFee + paymentSurchargeAmount - descuentoCapta - descuentoCupon,
@@ -10686,7 +10691,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
     const availablePoints = loyaltyData?.balance ?? 0
     const pointsCost = Number(reward.pointsCost ?? 0)
 
-    if (!reward.redeemable || redemptionPointsTotal + pointsCost > availablePoints) {
+    if (!reward.redeemable || (desdeLaVitrina ? pointsCost : redemptionPointsTotal + pointsCost) > availablePoints) {
       setLoyaltyMessage('Todavia no alcanzan los puntos para sumar este canje.')
       return
     }
@@ -10699,7 +10704,13 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
     })
     setLoyaltyMessage('Canje agregado al pedido.')
 
+    if (desdeLaVitrina) {
+      elegirCupon('')
+      setUsarPuntosCapta(false)
+    }
+
     setRewardRedemptions((current) => {
+      if (desdeLaVitrina) current = []
       const existing = current.find((line) => line.rewardId === reward.id)
       const isDiscount = reward.rewardType === 'discount'
 
@@ -10737,6 +10748,10 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
   }
 
   function handleSetRewardQuantity(rewardId, quantity) {
+    if (desdeLaVitrina && quantity > 1) {
+      setLoyaltyMessage(MENSAJE_BENEFICIOS_NO_ACUMULABLES)
+      return
+    }
     const availablePoints = loyaltyData?.balance ?? 0
 
     setRewardRedemptions((current) => {
@@ -11095,6 +11110,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
     }
 
     try {
+      validarBeneficiosDelPedido(payload)
       const response = await fetch(`/api/accounts/${accountId}/orders`, {
         method: 'POST',
         headers: {
@@ -13736,6 +13752,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                     vueltas o el cliente llego con uno en el link). */}
                 {(desdeLaVitrina || menu?.tieneCodigosDescuento || cuponSolicitado) && !isTableOrder && hasOrderItems ? (
                   <div className="capta-cupon-checkout">
+                    {desdeLaVitrina ? <p className="capta-puntos-checkout-nota">{MENSAJE_BENEFICIOS_NO_ACUMULABLES}</p> : null}
                     <div className="capta-cupon-cabecera">
                       <span>{desdeLaVitrina ? 'Cupón o código de descuento' : 'Código de descuento'}</span>
                     </div>
@@ -13826,6 +13843,8 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                         tokenPendiente={sesionCapta?.token}
                         onVerificado={(sesion) => {
                           setSesionCapta(sesion)
+                          elegirCupon('')
+                          setRewardRedemptions([])
                           setUsarPuntosCapta(true)
                         }}
                       />
@@ -13835,7 +13854,13 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                           <input
                             type="checkbox"
                             checked={usarPuntosCapta}
-                            onChange={(event) => setUsarPuntosCapta(event.target.checked)}
+                            onChange={(event) => {
+                              if (event.target.checked) {
+                                elegirCupon('')
+                                setRewardRedemptions([])
+                              }
+                              setUsarPuntosCapta(event.target.checked)
+                            }}
                           />
                           <span>
                             Usar {formatPrice(canjeCapta.pesos, currencySymbol)} en este pedido
