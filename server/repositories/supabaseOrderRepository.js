@@ -1,7 +1,7 @@
 import { preciosDeSliders, validarLineasDeOferta, productosSinComisionDeSliders, comisionDeOfertas, puntosDeOfertas, pedidoConPromosLanzamiento, validarBeneficiosDeLanzamiento, idsDePromosLanzamiento, MENSAJE_LANZAMIENTO_NO_ACUMULABLE, UUID_PRODUCTO } from '../../shared/slidersCapta.js'
 import { createMenuRepository } from './menuRepository.js'
 import { envioLoPagaElLocal } from '../../shared/envioDelLocal.js'
-import { appHabilitada, CLAVE_AJUSTE_APP, esPedidoDeLaApp, MENSAJE_APP_SIN_LANZAR } from '../../shared/appCapta.js'
+import { appHabilitada, cuentaDePruebaHabilitada, CLAVE_AJUSTE_APP, esPedidoDeLaApp, MENSAJE_APP_SIN_LANZAR } from '../../shared/appCapta.js'
 import {
   calculateEarnedPoints,
   isMissingSupabaseRelationError,
@@ -35,10 +35,11 @@ export class SupabaseOrderRepository {
   }
 
   /** Si capta.ar ya toma pedidos. Sin la fila, o si no se puede leer, no. */
-  async appTomaPedidos() {
+  async appTomaPedidos(cuenta, { soloPrueba = false } = {}) {
     try {
       const filas = await this.request(`/capta_ajustes?clave=eq.${CLAVE_AJUSTE_APP}&select=valor`)
-      return appHabilitada(filas?.[0]?.valor)
+      const valor = filas?.[0]?.valor
+      return (!soloPrueba && appHabilitada(valor)) || cuentaDePruebaHabilitada(valor, cuenta)
     } catch (error) {
       console.error('No se pudo leer si la app de Capta toma pedidos:', error?.message)
       return false
@@ -63,7 +64,7 @@ export class SupabaseOrderRepository {
       desdeVitrina: payload.desdeVitrina,
       mesa: payload.deliveryType === 'mesa',
     })
-    if (deLaApp && !(await this.appTomaPedidos())) {
+    if (deLaApp && !(await this.appTomaPedidos(leido.slug))) {
       const error = new Error(MENSAJE_APP_SIN_LANZAR)
       error.code = 'ORDER_TAKING_PAUSED'
       error.statusCode = 409
@@ -834,7 +835,8 @@ export class SupabaseOrderRepository {
     const slug = slugify(accountId)
     // tiempo_entrega: el anticipo de los pedidos programados (shared/pedidoProgramado.js).
     const select = 'id,slug,name,phone,delivery_fee,city,horarios,plan_code,stock_strict_mode,tiempo_entrega,' +
-      'transfer_payment_enabled,transfer_payment_alias,transfer_payment_cvu'
+      'transfer_payment_enabled,transfer_payment_alias,transfer_payment_cvu,' +
+      'transfer_payment_holder,transfer_payment_bank,transfer_payment_instructions'
     const exactRows = await this.request(
       `/restaurants?slug=eq.${encodeURIComponent(slug)}&select=${select}&limit=1`,
     )

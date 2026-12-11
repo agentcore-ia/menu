@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { APERTURA_PEDIDOS_CAPTA, appEnPrelanzamiento, appHabilitada, esDominioDeLaApp, esPedidoDeLaApp } from './appCapta.js'
+import { APERTURA_PEDIDOS_CAPTA, appEnPrelanzamiento, appHabilitada, cuentaDePruebaHabilitada, esDominioDeLaApp, esPedidoDeLaApp } from './appCapta.js'
 import { SupabaseOrderRepository } from '../server/repositories/supabaseOrderRepository.js'
 
 test('solo un habilitado: true explicito abre los pedidos', () => {
@@ -8,6 +8,26 @@ test('solo un habilitado: true explicito abre los pedidos', () => {
     assert.equal(appHabilitada(v, APERTURA_PEDIDOS_CAPTA), false, JSON.stringify(v))
   }
   assert.equal(appHabilitada({ habilitado: true }, APERTURA_PEDIDOS_CAPTA), true)
+})
+
+test('la excepción de una cuenta de prueba no abre la plataforma ni otros negocios', async (t) => {
+  t.mock.method(Date, 'now', () => APERTURA_PEDIDOS_CAPTA)
+  const valor = { habilitado: false, cuentasDePrueba: ['totta'] }
+  assert.equal(appHabilitada(valor), false)
+  assert.equal(cuentaDePruebaHabilitada(valor, 'totta'), true)
+  for (const cuenta of [undefined, '', 'pronto', ['totta'], 'TOTTA']) {
+    assert.equal(cuentaDePruebaHabilitada(valor, cuenta), false)
+  }
+  assert.equal(cuentaDePruebaHabilitada(valor, 'totta', APERTURA_PEDIDOS_CAPTA - 1), false)
+  assert.equal(cuentaDePruebaHabilitada({ cuentasDePrueba: 'totta' }, 'totta'), false)
+  const repo = repositorio([{ valor }])
+  assert.equal(await repo.appTomaPedidos(), false)
+  assert.equal(await repo.appTomaPedidos('pronto'), false)
+  assert.equal(await repo.appTomaPedidos('totta'), true)
+  assert.equal(await repositorio([{ valor: { habilitado: true } }]).appTomaPedidos('pronto', { soloPrueba: true }), false)
+  repo.fetchRestaurant = async () => ({ id: 'r1', slug: 'pronto', horarios: {} })
+  await assert.rejects(repo.createOrder('pronto', { hostDelPedido: 'capta.ar', cuenta: 'totta', cuentasDePrueba: ['pronto'] }),
+    (e) => e.code === 'ORDER_TAKING_PAUSED')
 })
 
 test('los pedidos se abren el 11 de diciembre a medianoche de Argentina, nunca antes', () => {

@@ -168,9 +168,9 @@ app.get('/api/delivery/explora', async (req, res) => {
 })
 
 // Si la app (capta.ar) ya toma pedidos, para avisarle al cliente antes de que arme uno.
-app.get('/api/delivery/estado', async (_req, res) => {
+app.get('/api/delivery/estado', async (req, res) => {
   res.setHeader('Cache-Control', 'no-store, max-age=0')
-  res.json({ pedidos: (await orderRepository.appTomaPedidos?.()) ?? true })
+  res.json({ pedidos: (await orderRepository.appTomaPedidos?.(req.query.cuenta)) ?? false })
 })
 
 // La vitrina de Capta Delivery: los locales que reparten con Capta. Publica y
@@ -195,7 +195,8 @@ app.get('/api/accounts/:accountId/menu', async (req, res) => {
   try {
     const menu = await repository.getMenuByAccountId(req.params.accountId, { app: esDominioDeLaApp(req.headers.host) || req.query.vitrina === '1' })
 
-    if (!menu || (req.query.accion === 'carta-capta' && !menuPublicadoEnCapta(menu))) {
+    if (!menu || (req.query.accion === 'carta-capta' && !menuPublicadoEnCapta(menu)
+      && !(await orderRepository.appTomaPedidos?.(menu.accountId, { soloPrueba: true })))) {
       res.status(404).json({
         error: 'MENU_NOT_FOUND',
         message: 'No se encontró un menú para esa cuenta.',

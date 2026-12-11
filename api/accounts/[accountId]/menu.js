@@ -50,7 +50,7 @@ export default async function handler(req, res) {
   // Si la app (capta.ar) ya toma pedidos (/api/delivery/estado): mismo camino.
   if (req.query.accion === 'estado-app') {
     res.setHeader('Cache-Control', 'no-store, max-age=0')
-    res.status(200).json({ pedidos: (await createOrderRepository(config).appTomaPedidos?.()) ?? true })
+    res.status(200).json({ pedidos: (await createOrderRepository(config).appTomaPedidos?.(req.query.cuenta)) ?? false })
     return
   }
 
@@ -108,7 +108,8 @@ export default async function handler(req, res) {
   try {
     const menu = await repository.getMenuByAccountId(req.query.accountId, { app: esDominioDeLaApp(req.headers.host) || req.query.vitrina === '1' })
 
-    if (!menu || (req.query.accion === 'carta-capta' && !menuPublicadoEnCapta(menu))) {
+    if (!menu || (req.query.accion === 'carta-capta' && !menuPublicadoEnCapta(menu)
+      && !(await createOrderRepository(config).appTomaPedidos?.(menu.accountId, { soloPrueba: true })))) {
       res.status(404).json({
         error: 'MENU_NOT_FOUND',
         message: 'No se encontro un menu para esa cuenta.',

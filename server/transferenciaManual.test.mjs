@@ -2,6 +2,15 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { SupabaseOrderRepository } from './repositories/supabaseOrderRepository.js'
 
+test('el pedido carga también titular, banco e instrucciones para congelar los datos de transferencia', async () => {
+  const repo = new SupabaseOrderRepository({})
+  repo.request = async (ruta) => {
+    for (const campo of ['transfer_payment_holder', 'transfer_payment_bank', 'transfer_payment_instructions']) assert.ok(ruta.includes(campo), campo)
+    return [{ id: 'local-prueba', slug: 'totta' }]
+  }
+  assert.equal((await repo.fetchRestaurant('totta')).slug, 'totta')
+})
+
 test('solo las transferencias de Capta sin conexión usan confirmación manual; no cambia otros canales ni MP conectado', async () => {
   const repo = new SupabaseOrderRepository({})
   repo.request = async () => []

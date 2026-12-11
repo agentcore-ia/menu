@@ -36,3 +36,11 @@ export function esPedidoDeLaApp({ host, desdeVitrina, mesa } = {}) {
 export function appHabilitada(valor, ahora = Date.now()) {
   return valor?.habilitado === true && !appEnPrelanzamiento(ahora)
 }
+
+// Excepción explícita administrada en la base para cuentas de prueba. El servidor
+// compara el slug del restaurante leído, nunca un indicador enviado en el pedido.
+export function cuentaDePruebaHabilitada(valor, cuenta, ahora = Date.now()) {
+  return !appEnPrelanzamiento(ahora) && typeof cuenta === 'string'
+    && /^[a-z0-9][a-z0-9-]{0,99}$/.test(cuenta)
+    && Array.isArray(valor?.cuentasDePrueba) && valor.cuentasDePrueba.includes(cuenta)
+}

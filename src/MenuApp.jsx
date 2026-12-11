@@ -9120,6 +9120,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
   // Entrando por la app (capta.ar), que todavia no se lanzo: se mira, no se pide.
   const appSinPedidos = useAppSinPedidos(
     !demo && mesaId == null && (desdeCapta || esDominioDeLaApp(window.location.hostname)),
+    accountId,
   )
   const pwaPromptEnabled = presentation.theme?.pwaInstallPromptEnabled === true
   const rawCategories = menu?.categories ?? emptyCategories
