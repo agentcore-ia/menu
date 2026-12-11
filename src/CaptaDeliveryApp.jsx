@@ -411,11 +411,13 @@ function SlidersDelInicio({ ciudad }) {
   const [datos, setDatos] = useState({ ciudad: null, sliders: [] })
   useEffect(() => {
     const abortar = new AbortController()
-    fetch(`/api/delivery/sliders?ciudad=${encodeURIComponent(ciudad || '')}`, { signal: abortar.signal })
+    const consultar = () => fetch(`/api/delivery/sliders?ciudad=${encodeURIComponent(ciudad || '')}`, { signal: abortar.signal, cache: 'no-store' })
       .then((r) => r.ok ? r.json() : { sliders: [] })
       .then((d) => { if (!abortar.signal.aborted) setDatos({ ciudad, sliders: Array.isArray(d.sliders) ? d.sliders : [] }) })
       .catch(() => {})
-    return () => abortar.abort()
+    void consultar()
+    const reloj = window.setInterval(consultar, 30000)
+    return () => { abortar.abort(); window.clearInterval(reloj) }
   }, [ciudad])
   if (datos.ciudad !== ciudad) return null
   return datos.sliders.map((s) => (
@@ -469,7 +471,9 @@ function ProductoExplora({ p, permitirSinFoto = false }) {
     <a
       className={`cd-explora-card ${local.abierto ? '' : 'cd-explora-cerrado'}`}
       href={href}
+      aria-disabled={p.agotado === true}
       onClick={(evento) => {
+        if (p.agotado) { evento.preventDefault(); return }
         // Cerrado: primero se avisa, y si toma pedidos para mas tarde se ofrece programar.
         if (local.abierto) return
         evento.preventDefault()
@@ -477,6 +481,7 @@ function ProductoExplora({ p, permitirSinFoto = false }) {
       }}
     >
       <span className="cd-explora-foto">
+        {p.agotado ? <span className="cd-oferta-agotada" role="status">AGOTADO</span> : null}
         {p.foto && !sinFoto ? <img src={p.foto} alt="" loading="lazy" onError={() => setSinFoto(true)} /> : <span className="cd-producto-sin-foto"><Icono nombre="shopping_bag" /></span>}
         <span className="cd-explora-precio">{p.precioHabitual ? <del>{pesos(p.precioHabitual)}</del> : null}{pesos(p.precio)}</span>
         {p.precioHabitual ? <span className="cd-oferta-descuento">−{Number(p.porcentajeDescuento ?? (1 - p.precio / p.precioHabitual) * 100).toLocaleString('es-AR', { maximumFractionDigits: 2 })}%</span> : null}

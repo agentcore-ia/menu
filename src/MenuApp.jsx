@@ -8354,7 +8354,8 @@ function CaptaFila({ item, onOpenDish, onAddItem, renderProductMedia }) {
         {item.description ? <p>{item.description}</p> : null}
         <strong>{item.price}</strong>
         {item.destacado ? <em className="cu-etiqueta">Más pedido</em> : null}
-        {sinStock ? <em className="cu-etiqueta gris">{item.fueraDeHorario ? `Se pide ${item.fueraDeHorario}` : 'Sin stock'}</em> : null}
+        {sinStock ? <em className="cu-etiqueta gris">{item.promoAgotada ? 'AGOTADO' : item.fueraDeHorario ? `Se pide ${item.fueraDeHorario}` : 'Sin stock'}</em> : null}
+        {!sinStock && item.maxPromoPorPedido ? <em className="cu-etiqueta gris">Máximo {item.maxPromoPorPedido} por pedido</em> : null}
       </button>
       <div className="cu-fila-lado">
         {item.hasCustomImage ? (
@@ -8933,7 +8934,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
   // carga una sola vez, asi que un producto que se agoto seguia viendose disponible hasta recargar. Si el
   // local controla el stock (modo estricto), se vuelve a pedir el menu cada minuto y al volver a la pestana.
   const controlaStock = Boolean(
-    menu?.categories?.some((categoria) => categoria?.items?.some((item) => item?.stock?.strict === true)),
+    menu?.tieneCuposLanzamiento || menu?.categories?.some((categoria) => categoria?.items?.some((item) => item?.stock?.strict === true)),
   )
   useEffect(() => {
     if (status !== 'ready' || !controlaStock) return undefined
@@ -9975,6 +9976,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
     }
 
     const maxQuantity = typeof item.maxQuantity === 'number' ? item.maxQuantity : null
+    if (item.promoAgotada) { setOrderingNotice('AGOTADO. Se terminó el cupo disponible de esta promoción.'); return false }
     const currentQuantity = cart.reduce(
       (total, line) => total + (line.id === item.id ? Number(line.quantity || 0) : 0),
       0,
@@ -9988,7 +9990,9 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
 
     if (item.availableForOrder === false || (maxQuantity !== null && currentQuantity + quantity > maxQuantity)) {
       setOrderingNotice(
-        maxQuantity === 0
+        item.maxPromoPorPedido && maxQuantity === item.maxPromoPorPedido
+          ? `Esta promoción permite hasta ${item.maxPromoPorPedido} unidades por pedido.`
+          : maxQuantity === 0
           ? `${item.name} esta sin stock.`
           : `Solo quedan ${maxQuantity} unidades disponibles de ${item.name}.`,
       )
@@ -10060,6 +10064,11 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
 
   function handleSetItemQuantity(lineId, quantity) {
     setCart((current) => {
+      const elegida = current.find((p) => p.lineId === lineId)
+      if (elegida && typeof elegida.maxQuantity === 'number') {
+        const otras = current.filter((p) => p.lineId !== lineId && p.id === elegida.id).reduce((n, p) => n + Number(p.quantity || 0), 0)
+        quantity = Math.min(quantity, Math.max(0, elegida.maxQuantity - otras))
+      }
       if (quantity <= 0) {
         return current.filter((line) => line.lineId !== lineId)
       }
@@ -11254,7 +11263,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
     : true
   // Lo que dice el boton cuando no se puede agregar: el menu del dia fuera de
   // su horario no esta agotado, se pide mas tarde (shared/horarioMenuDelDia.js).
-  const detailBlockedLabel = selectedDish?.fueraDeHorario ? `Se pide ${selectedDish.fueraDeHorario}` : 'Sin stock'
+  const detailBlockedLabel = selectedDish?.promoAgotada ? 'AGOTADO' : selectedDish?.fueraDeHorario ? `Se pide ${selectedDish.fueraDeHorario}` : 'Sin stock'
   const detailStockBlocked = Boolean(
     selectedDish &&
       (selectedDish.availableForOrder === false ||

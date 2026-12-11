@@ -1,4 +1,4 @@
-import { normalizarSliders, preciosDeSliders, precioConOferta, productoVisibleEnCanal } from '../../shared/slidersCapta.js'
+import { normalizarSliders, preciosDeSliders, precioConOferta, productoVisibleEnCanal, limitesDeLanzamiento } from '../../shared/slidersCapta.js'
 import { envioLoPagaElLocal } from '../../shared/envioDelLocal.js'
 import {
   isMissingSupabaseRelationError,
@@ -842,6 +842,7 @@ export class SupabaseMenuRepository {
    */
   async slidersVitrina(ciudad = '') {
     const config = await this.cargarConfigVitrina()
+    const cupos = new Map((await this.cargarCuposLanzamiento(config.sliders)).map((c) => [c.producto_id, c]))
     const activos = normalizarSliders(config.sliders).filter((s) => s.activo && s.productos.length > 0)
     if (!activos.length) return { sliders: [] }
     await this.buscarEnVitrina('xx')
@@ -859,11 +860,17 @@ export class SupabaseMenuRepository {
         const precio = precioConOferta(habitual, e.porcentaje != null ? { porcentaje: e.porcentaje } : e.precio, p.capta_launch_exclusive === true)
         const promocion = p.capta_launch_exclusive !== true && precio < habitual
         const foto = p.image_url || (/helad|formato.?tama/i.test(`${p.category || ''} ${p.name || ''}`) ? '/gelato/flavor-fresa.png' : local.logo || null)
-        return [{ id: p.id, nombre: p.name, foto, precio,
+        return [{ id: p.id, nombre: p.name, foto, precio, agotado: cupos.get(p.id)?.agotado === true,
           precioHabitual: promocion ? habitual : null, porcentajeDescuento: promocion ? e.porcentaje ?? null : null, local: { slug: local.slug, nombre: local.nombre, abierto: local.abierto,
           programable: local.programable, proximaApertura: local.proximaApertura, tiempo: local.tiempo, logo: local.logo, color: local.color } }]
       }),
     })).filter((s) => s.productos.length) }
+  }
+
+  async cargarCuposLanzamiento(sliders) {
+    const ids = [...limitesDeLanzamiento(sliders).keys()]
+    if (!ids.length) return []
+    return this.rpc('capta_cupos_lanzamiento', { p_productos: ids })
   }
 
   async explorarVitrina(ciudad = '', limite = 16) {
