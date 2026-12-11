@@ -38,7 +38,18 @@ export function preciosDeSliders(sliders) {
   return precios
 }
 
-export const MENSAJE_RULETA_NO_ACUMULABLE = 'Los premios de la ruleta no se pueden combinar con las ofertas de lanzamiento. Usá tu premio en un pedido sin estas promociones.'
+export const MENSAJE_LANZAMIENTO_NO_ACUMULABLE = 'Las ofertas de lanzamiento no son acumulables con cupones, premios ni canjes de puntos. Usá tus beneficios en un pedido sin estas promociones.'
+
+export function validarBeneficiosDeLanzamiento(payload, sliders) {
+  const solicitaBeneficio = String(payload.cuponCapta || '').trim() || String(payload.codigoDescuento || '').trim()
+    || Number(payload.puntosCapta) > 0 || (Array.isArray(payload.redemptions) && payload.redemptions.length > 0)
+  if (solicitaBeneficio && pedidoConPromosLanzamiento(payload.items, sliders)) {
+    const error = new Error(MENSAJE_LANZAMIENTO_NO_ACUMULABLE)
+    error.code = 'BENEFICIO_NO_ACUMULABLE'
+    error.statusCode = 422
+    throw error
+  }
+}
 
 /** El origen del premio se verifica contra la cuenta; las promociones salen de la configuración del servidor. */
 function idsDePromosLanzamiento(sliders) {

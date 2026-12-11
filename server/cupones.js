@@ -49,6 +49,8 @@ export async function cupones(req, res) {
       codigo: b.codigo,
       restaurant,
       comida: Number(b.comida) || 0,
+      items: Array.isArray(b.items) ? b.items : [],
+      desdeVitrina: b.desdeVitrina === true,
     })
     if (delLocal) {
       res.status(200).json(

@@ -1,5 +1,5 @@
 import { cuentaPuedeUsarBeneficios } from '../shared/beneficiosCuenta.js'
-import { MENSAJE_RULETA_NO_ACUMULABLE } from '../shared/slidersCapta.js'
+import { MENSAJE_LANZAMIENTO_NO_ACUMULABLE } from '../shared/slidersCapta.js'
 import { cuentaMenuCompartido, enlaceMenuCapta } from '../shared/menuCompartido.js'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
@@ -9429,6 +9429,11 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
   const [intentoCupon, setIntentoCupon] = useState(0)
   const [cuponesAlAlcance, setCuponesAlAlcance] = useState([])
   const tienePromoLanzamiento = desdeLaVitrina && cart.some((line) => line.ofertaCapta?.lanzamiento === true)
+  useEffect(() => {
+    if (!tienePromoLanzamiento) return
+    setRewardRedemptions((actuales) => actuales.length ? [] : actuales)
+    setUsarPuntosCapta(false)
+  }, [tienePromoLanzamiento])
   const contextoCupon = useMemo(() => ({
     codigo: cuponSolicitado,
     slug: accountId,
@@ -9445,14 +9450,14 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
   // Desde la app hace falta el celular y el envio resuelto (los cupones de Capta dependen de eso). En
   // el menu del local solo hay codigos del local: un porcentaje de la comida, no necesita nada mas.
   const revisarCupon = Boolean(
-    cuponSolicitado && hasOrderItems && !isTableOrder && (!desdeLaVitrina || (celularDelPedido && !envioPendiente)),
+    !tienePromoLanzamiento && cuponSolicitado && hasOrderItems && !isTableOrder && (!desdeLaVitrina || (celularDelPedido && !envioPendiente)),
   )
   const resultadoActual = revisarCupon && resultadoCupon?.contexto === contextoCupon && resultadoCupon.intento === intentoCupon
     ? resultadoCupon
     : null
-  const cuponAplicado = resultadoActual?.datos?.ok ? resultadoActual.datos : null
+  const cuponAplicado = !tienePromoLanzamiento && resultadoActual?.datos?.ok ? resultadoActual.datos : null
   const cuponProbando = revisarCupon && !resultadoActual
-  const beneficioPendiente = Boolean(cuponSolicitado && hasOrderItems && !resultadoActual)
+  const beneficioPendiente = Boolean(!tienePromoLanzamiento && cuponSolicitado && hasOrderItems && !resultadoActual)
   const elegirCupon = (codigo) => {
     setCuponSolicitado(codigo)
     setCuponTexto('')
@@ -9564,7 +9569,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
   const puntosParaMostrar = (puntosCapta?.puntos || 0) + puntosDeRegaloAca
 
   const celularVerificado = Boolean(celularDelPedido && sesionCapta?.cliente?.telefono === celularDelPedido && cuentaPuedeUsarBeneficios(sesionCapta.cliente))
-  const descuentoCapta = usarPuntosCapta && celularVerificado ? canjeCapta.pesos : 0
+  const descuentoCapta = !tienePromoLanzamiento && usarPuntosCapta && celularVerificado ? canjeCapta.pesos : 0
   const orderTotal = Math.max(
     0,
     cartTotal + selectedDeliveryFee + paymentSurchargeAmount - descuentoCapta - descuentoCupon,
@@ -10637,6 +10642,10 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
   }
 
   function handleAddRewardRedemption(reward) {
+    if (tienePromoLanzamiento) {
+      setLoyaltyMessage(MENSAJE_LANZAMIENTO_NO_ACUMULABLE)
+      return
+    }
     if (orderingBlocked) {
       setLoyaltyMessage(orderingClosedMessage)
       showOrderingClosedNotice()
@@ -13698,8 +13707,8 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                       <div className="capta-cupon-aplicado" aria-live="polite">
                         <span>
                           <strong>{cuponAplicado?.codigo || cuponSolicitado}</strong>
-                          <small>
-                            {cuponAplicado
+                          <small className={tienePromoLanzamiento ? 'capta-cupon-error' : undefined}>
+                            {tienePromoLanzamiento ? MENSAJE_LANZAMIENTO_NO_ACUMULABLE : cuponAplicado
                               ? `${cuponAplicado.titulo} · −${formatPrice(cuponAplicado.pesos, currencySymbol)}`
                               : resultadoActual?.datos?.motivo || (cuponProbando
                                 ? 'Validando beneficio…'
@@ -13725,6 +13734,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                             autoCapitalize="characters"
                             autoComplete="off"
                             aria-label="Código de descuento"
+                            disabled={tienePromoLanzamiento}
                             onKeyDown={(event) => {
                               if (event.key === 'Enter') {
                                 event.preventDefault()
@@ -13734,7 +13744,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                           />
                           <button
                             type="button"
-                            disabled={!cuponTexto.trim() || cuponProbando}
+                            disabled={tienePromoLanzamiento || !cuponTexto.trim() || cuponProbando}
                             onClick={() => elegirCupon(cuponTexto.trim())}
                           >
                             {cuponProbando ? '…' : 'Aplicar'}
@@ -13744,11 +13754,11 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                           <div className="capta-cupon-chips">
                             {cuponesAlAlcance.map((c) => (
                               <button key={c.codigo} type="button" onClick={() => elegirCupon(c.codigo)}
-                                disabled={tienePromoLanzamiento && c.origen === 'ruleta'}
-                                title={tienePromoLanzamiento && c.origen === 'ruleta' ? MENSAJE_RULETA_NO_ACUMULABLE : undefined}>
+                                disabled={tienePromoLanzamiento}
+                                title={tienePromoLanzamiento ? MENSAJE_LANZAMIENTO_NO_ACUMULABLE : undefined}>
                                 <b>{c.texto}</b>
                                 <span>{c.propio ? 'Tuyo · ' : ''}{c.codigo}</span>
-                                {tienePromoLanzamiento && c.origen === 'ruleta' ? <small>No acumulable con lanzamiento</small> : null}
+                                {tienePromoLanzamiento ? <small>No acumulable con lanzamiento</small> : null}
                               </button>
                             ))}
                           </div>
@@ -13758,7 +13768,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                   </div>
                 ) : null}
 
-                {tienePromoLanzamiento ? <p className="capta-puntos-checkout-nota" role="status">{MENSAJE_RULETA_NO_ACUMULABLE}</p> : null}
+                {tienePromoLanzamiento ? <p className="capta-puntos-checkout-nota" role="status">{MENSAJE_LANZAMIENTO_NO_ACUMULABLE}</p> : null}
 
                 {/* Los puntos de Capta Delivery. Aparecen solo si el cliente
                     entro desde la app y tiene algo para usar. */}

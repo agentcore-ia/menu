@@ -21467,6 +21467,10 @@ html:has(.menu-modo-kiosco) #root {
   font: 600 12px / 1.35 var(--font-body, system-ui);
 }
 
+.capta-cupon-aplicado small.capta-cupon-error {
+  color: #b91c1c;
+}
+
 .capta-cupon-chips {
   display: flex;
   flex-wrap: wrap;

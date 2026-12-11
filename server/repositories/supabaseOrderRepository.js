@@ -1,4 +1,4 @@
-import { preciosDeSliders, validarLineasDeOferta, productosSinComisionDeSliders, comisionDeOfertas, pedidoConPromosLanzamiento, MENSAJE_RULETA_NO_ACUMULABLE } from '../../shared/slidersCapta.js'
+import { preciosDeSliders, validarLineasDeOferta, productosSinComisionDeSliders, comisionDeOfertas, pedidoConPromosLanzamiento, validarBeneficiosDeLanzamiento, MENSAJE_LANZAMIENTO_NO_ACUMULABLE, UUID_PRODUCTO } from '../../shared/slidersCapta.js'
 import { createMenuRepository } from './menuRepository.js'
 import { envioLoPagaElLocal } from '../../shared/envioDelLocal.js'
 import { appHabilitada, CLAVE_AJUSTE_APP, esPedidoDeLaApp, MENSAJE_APP_SIN_LANZAR } from '../../shared/appCapta.js'
@@ -212,6 +212,7 @@ export class SupabaseOrderRepository {
     if (deLaApp) {
       const filas = await this.request('/capta_vitrina_config?id=eq.1&select=config')
       const sliders = filas?.[0]?.config?.sliders
+      validarBeneficiosDeLanzamiento(payload, sliders)
       slidersDelPedido = sliders
       const items = Array.isArray(payload.items) ? payload.items : []
       const precios = preciosDeSliders(sliders)
@@ -311,6 +312,8 @@ export class SupabaseOrderRepository {
       restaurant,
       comida: discountedSubtotal,
       esMesa: Boolean(payload.mesa_id),
+      items: orderProducts,
+      desdeVitrina: deLaApp,
     })
     const comidaTrasElCodigo = Math.max(0, discountedSubtotal - codigoLocal.pesos)
 
@@ -1876,27 +1879,24 @@ export class SupabaseOrderRepository {
     if (!desdeVitrina) return vacio
     if (!(Number(pesosPedidos) > 0)) return vacio
 
+    if (await this.tienePromosLanzamiento(items)) {
+      const error = new Error(MENSAJE_LANZAMIENTO_NO_ACUMULABLE)
+      error.code = 'BENEFICIO_NO_ACUMULABLE'
+      error.statusCode = 422
+      throw error
+    }
+
     const cuenta = await this.puntosDeCapta(telefono)
     if (!cuenta) return vacio
     const regalos = await this.regalosDePuntos(cuenta.telefono)
     if (!regalos.length && (!cuenta.config.activo || cuenta.puntos <= 0)) return vacio
 
-    const promosLanzamiento = regalos.some((r) => r.origen === 'ruleta') && await this.tienePromosLanzamiento(items)
     const contexto = { puntos: cuenta.puntos, regalos, local: [restaurant?.id, restaurant?.slug].filter(Boolean), items, comida, envio }
     const canje = canjeConRegalos(
-      { ...contexto, promosLanzamiento },
+      contexto,
       cuenta.config,
       pesosPedidos,
     )
-    if (promosLanzamiento && Number(pesosPedidos) > canje.pesos) {
-      const sinRestriccion = canjeConRegalos(contexto, cuenta.config, pesosPedidos)
-      if (sinRestriccion.pesos > canje.pesos) {
-        const error = new Error(MENSAJE_RULETA_NO_ACUMULABLE)
-        error.code = 'BENEFICIO_NO_ACUMULABLE'
-        error.statusCode = 422
-        throw error
-      }
-    }
     if (canje.pesos <= 0) return vacio
     return { ...canje, cuentaId: cuenta.cuentaId, telefono: cuenta.telefono, saldoPrevio: cuenta.puntos }
   }
@@ -1986,9 +1986,10 @@ export class SupabaseOrderRepository {
    * Devuelve null si no es un codigo del local (puede ser un cupon de Capta), o
    * { ok: true, fila, pesos } / { ok: false, motivo }.
    */
-  async evaluarCodigoDelLocal({ codigo, restaurant, comida }) {
+  async evaluarCodigoDelLocal({ codigo, restaurant, comida, items, desdeVitrina }) {
     const limpio = normalizarCodigoLocal(codigo)
     if (limpio.length < 6 || !restaurant?.id) return null
+    if (desdeVitrina === true && await this.tienePromosLanzamiento(items)) return { ok: false, motivo: MENSAJE_LANZAMIENTO_NO_ACUMULABLE }
     const filas = await this.request(
       `/codigos_descuento?restaurant_id=eq.${restaurant.id}&codigo=eq.${encodeURIComponent(limpio)}&select=*&limit=1`,
     )
@@ -2007,13 +2008,13 @@ export class SupabaseOrderRepository {
   }
 
   /** Para crear el pedido: sin codigo no hay descuento; con codigo malo se rechaza. */
-  async aplicarCodigoDelLocal({ codigo, restaurant, comida, esMesa }) {
+  async aplicarCodigoDelLocal({ codigo, restaurant, comida, esMesa, items, desdeVitrina }) {
     const vacio = { pesos: 0, codigo: null, porcentaje: null, etiqueta: null, fila: null }
     if (!normalizarCodigoLocal(codigo)) return vacio
 
     const r = esMesa
       ? { ok: false, motivo: 'Los códigos de descuento valen para pedidos con envío o para retirar.' }
-      : (await this.evaluarCodigoDelLocal({ codigo, restaurant, comida })) ?? { ok: false, motivo: 'Ese código no existe.' }
+      : (await this.evaluarCodigoDelLocal({ codigo, restaurant, comida, items, desdeVitrina })) ?? { ok: false, motivo: 'Ese código no existe.' }
     if (!r.ok) {
       const error = new Error(r.motivo)
       error.code = 'CUPON_INVALIDO'
@@ -2122,7 +2123,7 @@ export class SupabaseOrderRepository {
 
   /** Nunca usa las banderas del navegador para decidir si una oferta está activa. */
   async tienePromosLanzamiento(items) {
-    if (!Array.isArray(items) || !items.length) return false
+    if (!Array.isArray(items) || !items.some((p) => UUID_PRODUCTO.test(String(p?.productId || '')))) return false
     const filas = await this.request('/capta_vitrina_config?id=eq.1&select=config')
     return pedidoConPromosLanzamiento(items, filas?.[0]?.config?.sliders)
   }
@@ -2168,8 +2169,8 @@ export class SupabaseOrderRepository {
       return { ok: false, motivo: 'Tu cupón venció.' }
     }
 
-    if (billetera?.[0]?.origen === 'ruleta' && await this.tienePromosLanzamiento(items)) {
-      return { ok: false, motivo: MENSAJE_RULETA_NO_ACUMULABLE }
+    if (await this.tienePromosLanzamiento(items)) {
+      return { ok: false, motivo: MENSAJE_LANZAMIENTO_NO_ACUMULABLE }
     }
 
     const motivo = motivoNoAplica(cupon, {
