@@ -5,6 +5,7 @@
 // asi no hay que cambiar cada boton. Si algo falla, el link sigue siendo un link normal.
 import { useEffect, useState } from 'react'
 import { guardarSeguimientoPedido } from './pedidoActivo.js'
+import { useTrafico } from './useTrafico.js'
 
 const HOST_SEGUIMIENTO = 'seguimiento.capta.ar'
 
@@ -33,6 +34,7 @@ function espacioDeLaBarra(barra) {
 
 export function VisorSeguimiento() {
   const [url, setUrl] = useState(null)
+  useTrafico('seguimiento', '', Boolean(url))
   // Lo que ocupa la barra de abajo (desde su borde de arriba hasta el fondo de la pantalla): el seguimiento
   // termina ahi, y el visor sigue blanco por detras de la barra. Antes el visor terminaba arriba de la barra y
   // por la barra (semitransparente, y en pantallas anchas flotando separada del borde) se asomaba el inicio.

@@ -6,10 +6,12 @@ import { mandados } from '../../../server/mandados.js'
 import { cuenta } from '../../../server/cuenta.js'
 import { cupones } from '../../../server/cupones.js'
 import { pedidoActivo } from '../../../server/pedidoActivo.js'
+import { registrarTrafico } from '../../../server/trafico.js'
 import { createOrderRepository } from '../../../server/repositories/orderRepository.js'
 import { ACCIONES_QUE_MANDAN, frenarPorIp, TOPES } from '../../../server/frenoIp.js'
 
 export default async function handler(req, res) {
+  if (req.query?.ruta === 'trafico') return registrarTrafico(req, res)
   // ¿El pedido ya esta pago? Lo pregunta el menu cuando el cliente vuelve de
   // Mercado Pago. Entra por esta funcion con un rewrite (vercel.json), igual que
   // la tarjeta: sumar un archivo mas es pasarse del limite de funciones. Va

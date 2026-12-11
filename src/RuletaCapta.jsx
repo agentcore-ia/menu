@@ -135,7 +135,7 @@ export function RuletaCapta({ token, activa = true, onGano }) {
                 <span>{premio.titulo}</span>
                 <small>{premio.donde}</small>
                 <small>
-                  Ya está guardado en tu cuenta: lo podés usar durante {resultado.diasValidez} días, al hacer tu pedido.
+                  {premio.sinVencimiento || /^[\d.,\s]+puntos$/i.test(premio.texto || '') ? 'Tus puntos ya están guardados en tu cuenta y no tienen vencimiento.' : <>Ya está guardado en tu cuenta: lo podés usar durante {resultado.diasValidez} días, al hacer tu pedido.</>}
                 </small>
               </>
             ) : (

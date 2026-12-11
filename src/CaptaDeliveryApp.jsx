@@ -1,4 +1,5 @@
 import { cuentaPuedeUsarBeneficios } from '../shared/beneficiosCuenta.js'
+import { useTrafico } from './useTrafico.js'
 // La vitrina de Capta Delivery: una sola pantalla con todos los locales que
 // reparten con Capta, para que el cliente elija y entre a pedir.
 //
@@ -1491,6 +1492,7 @@ export default function CaptaDeliveryApp() {
       return null
     }
   }) // ciudad · categorias · puntos · datos · mandado
+  useTrafico(hoja === 'puntos' ? 'puntos' : hoja === 'registro' ? 'registro' : hoja === 'mandado' ? 'mandado' : hoja === 'locales-beneficio' ? 'beneficios' : ['pedidos','guardados','perfil'].includes(vista) ? vista : busqueda.trim().length > 1 ? 'busqueda' : ['todos','grupo'].includes(vista) ? 'negocios' : 'inicio')
   const [dondeDelMandado, setDondeDelMandado] = useState('')
   // Los ultimos pedidos de este telefono, para "Volver a pedir" y "Pedidos".
   const [ultimosPedidos] = useState(() => leerUltimosPedidos(almacenDelNavegador()))

@@ -1,4 +1,5 @@
 import { cuentaPuedeUsarBeneficios } from '../shared/beneficiosCuenta.js'
+import { useTrafico } from './useTrafico.js'
 import { MENSAJE_BENEFICIOS_NO_ACUMULABLES, validarBeneficiosDelPedido } from '../shared/beneficiosPedido.js'
 import { MENSAJE_LANZAMIENTO_NO_ACUMULABLE } from '../shared/slidersCapta.js'
 import { cuentaMenuCompartido, enlaceMenuCapta } from '../shared/menuCompartido.js'
@@ -9380,6 +9381,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
   // Sube cuando gana algo en la ruleta: hay que volver a pedir sus cupones.
   const [vueltaRuleta, setVueltaRuleta] = useState(0)
   const desdeLaVitrina = desdeCapta && !demo
+  useTrafico(isCheckoutOpen ? 'checkout' : isCartOpen ? 'carrito' : selectedDish || gelatoBuilderOpen ? 'producto' : isLoyaltyOpen ? 'puntos' : isCommunityOpen ? 'registro' : 'negocio', accountId, desdeLaVitrina)
   const celularDelPedido = celularValido(orderForm.phone) ? normalizarCelular(orderForm.phone) : ''
   const tokenSesionCapta = sesionCapta?.token || null
   useEffect(() => {

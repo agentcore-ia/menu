@@ -16,6 +16,7 @@ import { mandados } from './mandados.js'
 import { cuenta } from './cuenta.js'
 import { cupones } from './cupones.js'
 import { pedidoActivo } from './pedidoActivo.js'
+import { registrarTrafico } from './trafico.js'
 import { atenderLlamadoDeMesa, wifiDeLaMesa } from './llamadosDeMesa.js'
 import { menuParaElCliente } from './menuPublico.js'
 import { menuPublicadoEnCapta } from '../shared/menuCompartido.js'
@@ -26,6 +27,7 @@ const orderRepository = createOrderRepository(config)
 const loyaltyRepository = createLoyaltyRepository(config)
 const adminRepository = createAdminRepository(config)
 const app = express()
+app.post('/api/delivery/trafico', express.json({ limit: '4kb' }), registrarTrafico)
 
 app.post('/api/admin/products/:productId/video-upload', express.raw({ type: 'video/*', limit: '50mb' }), async (req, res) => {
   try {
