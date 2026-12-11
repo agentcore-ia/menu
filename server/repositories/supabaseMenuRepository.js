@@ -1,4 +1,4 @@
-import { normalizarSliders, preciosDeSliders, precioConOferta } from '../../shared/slidersCapta.js'
+import { normalizarSliders, preciosDeSliders, precioConOferta, productoVisibleEnCanal } from '../../shared/slidersCapta.js'
 import { envioLoPagaElLocal } from '../../shared/envioDelLocal.js'
 import {
   isMissingSupabaseRelationError,
@@ -337,16 +337,17 @@ export class SupabaseMenuRepository {
     this.config = config
   }
 
-  async getMenuByAccountId(accountId) {
+  async getMenuByAccountId(accountId, { app = false } = {}) {
     const restaurant = await this.fetchRestaurant(accountId)
 
     if (!restaurant) {
       return null
     }
 
+    const sliders = app ? (await this.cargarConfigVitrina()).sliders : []
     const [products, presentationConfig, loyalty, stockAvailability, dailyMenu, mercadoPagoHabilitado, tarjetaHabilitada] =
       await Promise.all([
-        this.fetchProducts(restaurant.id),
+        this.fetchProducts(restaurant.id, { app, sliders }),
         this.fetchPresentationConfig(restaurant.id),
         this.fetchLoyaltyProgram(restaurant.id),
         this.fetchStockAvailability(restaurant.id),
@@ -763,7 +764,7 @@ export class SupabaseMenuRepository {
       const ids = [...localPorId.keys()]
       const productos = ids.length
         ? await this.requestAll(
-            `/products?restaurant_id=in.(${ids.map((id) => `"${id}"`).join(',')})&available=eq.true&select=id,restaurant_id,name,description,price,category,image_url,aliases,destacado&order=id.asc`,
+            `/products?restaurant_id=in.(${ids.map((id) => `"${id}"`).join(',')})&or=(available.eq.true,capta_launch_exclusive.eq.true)&select=id,restaurant_id,name,description,price,category,image_url,aliases,destacado,available,capta_launch_exclusive&order=id.asc`,
           )
         : []
       // Sin stock no se muestra: en los locales que controlan el stock, un producto
@@ -791,11 +792,12 @@ export class SupabaseMenuRepository {
 
     const { vendibles, localPorId } = productosDeLaVitrina.datos
     const ciudadBuscada = normalizarTexto(ciudad)
-    const ofertas = preciosDeSliders((await this.cargarConfigVitrina()).sliders)
+    const sliders = (await this.cargarConfigVitrina()).sliders
+    const ofertas = preciosDeSliders(sliders)
     const deLaCiudad = ciudadBuscada
       ? vendibles.filter((p) => normalizarTexto(localPorId.get(p.restaurant_id)?.ciudad) === ciudadBuscada)
       : vendibles
-    const encontrados = buscarProductos(deLaCiudad, texto, {
+    const encontrados = buscarProductos(deLaCiudad.filter((p) => productoVisibleEnCanal(p, { app: true, sliders })), texto, {
       abierto: (p) => localPorId.get(p.restaurant_id)?.abierto === true,
       // El rubro del local: "helado" trae los productos de las heladerias.
       rubro: (p) => localPorId.get(p.restaurant_id)?.categoria || '',
@@ -808,8 +810,8 @@ export class SupabaseMenuRepository {
           id: p.id,
           nombre: p.name,
           descripcion: String(p.description || '').slice(0, 140),
-          precio: precioConOferta(Number(p.price), ofertas.get(String(p.id))),
-          precioHabitual: precioConOferta(Number(p.price), ofertas.get(String(p.id))) < Number(p.price) ? Number(p.price) : null,
+          precio: precioConOferta(Number(p.price), ofertas.get(String(p.id)), p.capta_launch_exclusive === true),
+          precioHabitual: p.capta_launch_exclusive !== true && precioConOferta(Number(p.price), ofertas.get(String(p.id))) < Number(p.price) ? Number(p.price) : null,
           porcentajeDescuento: ofertas.get(String(p.id))?.porcentaje ?? null,
           foto: p.image_url || null,
           local: {
@@ -851,10 +853,10 @@ export class SupabaseMenuRepository {
       productos: s.productos.flatMap((e) => {
         const p = porId.get(e.productoId)
         const local = p && cache.localPorId.get(p.restaurant_id)
-        if (!p || !local || (ciudadPedida && normalizarTexto(local.ciudad) !== ciudadPedida)) return []
+        if (!p || !local || (p.capta_launch_exclusive === true && s.id !== 'lanzamiento') || !productoVisibleEnCanal(p, { app: true, sliders: config.sliders }) || (ciudadPedida && normalizarTexto(local.ciudad) !== ciudadPedida)) return []
         const habitual = Number(p.price)
-        const precio = precioConOferta(habitual, e.porcentaje != null ? { porcentaje: e.porcentaje } : e.precio)
-        const promocion = precio < habitual
+        const precio = precioConOferta(habitual, e.porcentaje != null ? { porcentaje: e.porcentaje } : e.precio, p.capta_launch_exclusive === true)
+        const promocion = p.capta_launch_exclusive !== true && precio < habitual
         const foto = p.image_url || (/helad|formato.?tama/i.test(`${p.category || ''} ${p.name || ''}`) ? '/gelato/flavor-fresa.png' : local.logo || null)
         return [{ id: p.id, nombre: p.name, foto, precio,
           precioHabitual: promocion ? habitual : null, porcentajeDescuento: promocion ? e.porcentaje ?? null : null, local: { slug: local.slug, nombre: local.nombre, abierto: local.abierto,
@@ -880,7 +882,7 @@ export class SupabaseMenuRepository {
 
     const candidatos = vendibles.filter((p) => {
       const local = localPorId.get(p.restaurant_id)
-      if (!local || !p.image_url) return false
+      if (!local || !p.image_url || p.capta_launch_exclusive === true) return false
       if (ciudadPedida && normalizarTexto(local.ciudad) !== ciudadPedida) return false
       return local.abierto === true || local.programable === true
     })
@@ -969,13 +971,14 @@ export class SupabaseMenuRepository {
     return insensitiveRows[0] ?? null
   }
 
-  async fetchProducts(restaurantId) {
+  async fetchProducts(restaurantId, { app = false, sliders = [] } = {}) {
     // De a paginas: la base corta en 1000 filas por consulta y un local con mas productos (Moli
     // express: 2.830) mostraba solo los primeros 1000. El `id` final desempata para que las paginas no
     // repitan ni se salteen filas.
-    return this.requestAll(
-      `/products?restaurant_id=eq.${restaurantId}&available=eq.true&select=*&order=category.asc,name.asc,id.asc`,
+    const products = await this.requestAll(
+      `/products?restaurant_id=eq.${restaurantId}&${app ? 'or=(available.eq.true,capta_launch_exclusive.eq.true)' : 'available=eq.true'}&select=*&order=category.asc,name.asc,id.asc`,
     )
+    return products.filter((p) => productoVisibleEnCanal(p, { app, sliders }))
   }
 
   async fetchStockAvailability(restaurantId) {
@@ -1169,6 +1172,7 @@ export class SupabaseMenuRepository {
 
       groups.get(categoryId).items.push({
         id: product.id,
+        ...(product.capta_launch_exclusive === true ? { captaExclusivo: true } : {}),
         name: product.name,
         description: product.description ?? '',
         unitPrice: Number(product.price ?? 0),
@@ -1237,7 +1241,7 @@ export class SupabaseMenuRepository {
     const enHorario = menuDelDiaDisponible(horario)
     const fueraDeHorario = enHorario ? null : textoHorarioMenuDelDia(horario)
     const items = dailyItems
-      .filter((item) => item?.available !== false)
+      .filter((item) => item?.available !== false && productById.get(item.product_id)?.capta_launch_exclusive !== true)
       .map((item, index) => {
         const product = item.product_id ? productById.get(item.product_id) : null
         const customImage = String(product?.image_url ?? '').trim()

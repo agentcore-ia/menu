@@ -16,11 +16,11 @@ export function createMenuRepository(config) {
   }
 
   return {
-    async getMenuByAccountId(accountId, { app = false } = {}) {
-      const menu = await repository.getMenuByAccountId(accountId)
+    async getMenuByAccountId(accountId, { app = false, preciosHabituales = false } = {}) {
+      const menu = await repository.getMenuByAccountId(accountId, { app })
       if (!menu) return null
       const completo = enrichMenu(menu)
-      if (!app || typeof repository.cargarConfigVitrina !== 'function') return completo
+      if (!app || preciosHabituales || typeof repository.cargarConfigVitrina !== 'function') return completo
       const config = await repository.cargarConfigVitrina()
       return aplicarOfertasAlMenu(completo, config.sliders)
     },

@@ -52,10 +52,15 @@ export function validarBeneficiosDeLanzamiento(payload, sliders) {
 }
 
 /** El origen del premio se verifica contra la cuenta; las promociones salen de la configuración del servidor. */
-function idsDePromosLanzamiento(sliders) {
+export function idsDePromosLanzamiento(sliders) {
   return new Set(normalizarSliders(sliders)
     .filter((s) => s.id === 'lanzamiento' && s.activo)
     .flatMap((s) => s.productos.filter((p) => p.precio !== null || p.porcentaje != null).map((p) => p.productoId)))
+}
+
+export function productoVisibleEnCanal(producto, { app = false, sliders = [] } = {}) {
+  if (producto.capta_launch_exclusive !== true) return producto.available !== false
+  return app && idsDePromosLanzamiento(sliders).has(String(producto.id).toLowerCase())
 }
 
 export function pedidoConPromosLanzamiento(items, sliders) {
@@ -110,7 +115,7 @@ export function comisionDeOfertas(items, sliders, baseComisionable) {
 }
 
 /** Precio final en pesos: los porcentajes siguen el precio habitual vigente. Extras aparte. */
-export function precioConOferta(habitual, oferta) {
+export function precioConOferta(habitual, oferta, exclusivo = false) {
   const base = Number(habitual)
   if (!Number.isFinite(base) || base <= 0) return 0
   if (oferta && typeof oferta === 'object') {
@@ -119,7 +124,7 @@ export function precioConOferta(habitual, oferta) {
       ? Math.min(base, Math.max(1, Math.round(base * (1 - porcentaje / 100)))) : base
   }
   const precio = Number(oferta)
-  return Number.isFinite(precio) && precio > 0 ? Math.min(base, precio) : base
+  return Number.isFinite(precio) && precio > 0 ? (exclusivo ? precio : Math.min(base, precio)) : base
 }
 
 export function aplicarOfertasAlMenu(menu, sliders) {
@@ -127,10 +132,10 @@ export function aplicarOfertasAlMenu(menu, sliders) {
   const lanzamiento = idsDePromosLanzamiento(sliders)
   const transformar = (p) => {
     const habitual = Number(p.unitPrice)
-    const oferta = precioConOferta(habitual, precios.get(String(p.productId || p.id)))
+    const oferta = precioConOferta(habitual, precios.get(String(p.productId || p.id)), p.captaExclusivo === true)
     // Un precio de catálogo que bajó por debajo de la oferta nunca sube.
-    if (!(oferta > 0 && oferta < habitual) || p.isDailyMenu) return p
-    return { ...p, unitPrice: oferta, price: `$${oferta.toLocaleString('es-AR')}`, ofertaCapta: { precio: oferta, habitual, ...(lanzamiento.has(String(p.productId || p.id)) ? { lanzamiento: true } : {}) } }
+    if (!(oferta > 0 && (oferta < habitual || p.captaExclusivo === true)) || p.isDailyMenu) return p
+    return { ...p, unitPrice: oferta, price: `$${oferta.toLocaleString('es-AR')}`, ofertaCapta: { precio: oferta, ...(p.captaExclusivo ? {} : { habitual }), ...(lanzamiento.has(String(p.productId || p.id)) ? { lanzamiento: true } : {}) } }
   }
   return {
     ...menu,
@@ -157,8 +162,8 @@ export function validarLineasDeOferta(items, menu, sliders) {
     const producto = catalogo.get(id)
     if ((precios.has(id) || exentos.has(id)) && !producto) throw precioDesactualizado()
     const habitual = Number(producto?.unitPrice)
-    const oferta = precioConOferta(habitual, precios.get(id))
-    const vigente = oferta > 0 && oferta < habitual
+    const oferta = precioConOferta(habitual, precios.get(id), producto?.captaExclusivo === true)
+    const vigente = oferta > 0 && (oferta < habitual || producto?.captaExclusivo === true)
     if (!vigente && linea.ofertaCapta) throw precioDesactualizado()
     if (!vigente && !exentos.has(id)) {
       return linea
