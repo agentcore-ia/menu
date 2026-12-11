@@ -6,16 +6,16 @@
 import { useEffect, useState } from 'react'
 import { appEnPrelanzamiento } from '../shared/appCapta.js'
 
-export function useAppSinPedidos(activo) {
-  const [cerrada, setCerrada] = useState(appEnPrelanzamiento)
+export function useAppSinPedidos(activo, cuenta) {
+  const [estado, setEstado] = useState({ cuenta: null, cerrada: true })
 
   useEffect(() => {
     if (!activo) return undefined
     let vivo = true
-    const consultar = () => fetch('/api/delivery/estado', { cache: 'no-store' })
+    const consultar = () => fetch(`/api/delivery/estado${cuenta ? `?cuenta=${encodeURIComponent(cuenta)}` : ''}`, { cache: 'no-store' })
       .then((respuesta) => (respuesta.ok ? respuesta.json() : null))
       .then((datos) => {
-        if (vivo && datos) setCerrada(appEnPrelanzamiento() || datos.pedidos !== true)
+        if (vivo && datos) setEstado({ cuenta, cerrada: appEnPrelanzamiento() || datos.pedidos !== true })
       })
       .catch(() => {})
     void consultar()
@@ -24,7 +24,7 @@ export function useAppSinPedidos(activo) {
       vivo = false
       window.clearInterval(intervalo)
     }
-  }, [activo])
+  }, [activo, cuenta])
 
-  return Boolean(activo && (appEnPrelanzamiento() || cerrada))
+  return Boolean(activo && (appEnPrelanzamiento() || estado.cuenta !== cuenta || estado.cerrada))
 }
