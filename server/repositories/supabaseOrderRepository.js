@@ -1,4 +1,4 @@
-import { preciosDeSliders, validarLineasDeOferta, productosSinComisionDeSliders, comisionDeOfertas, puntosDeOfertas, pedidoConPromosLanzamiento, validarBeneficiosDeLanzamiento, MENSAJE_LANZAMIENTO_NO_ACUMULABLE, UUID_PRODUCTO } from '../../shared/slidersCapta.js'
+import { preciosDeSliders, validarLineasDeOferta, productosSinComisionDeSliders, comisionDeOfertas, puntosDeOfertas, pedidoConPromosLanzamiento, validarBeneficiosDeLanzamiento, idsDePromosLanzamiento, MENSAJE_LANZAMIENTO_NO_ACUMULABLE, UUID_PRODUCTO } from '../../shared/slidersCapta.js'
 import { createMenuRepository } from './menuRepository.js'
 import { envioLoPagaElLocal } from '../../shared/envioDelLocal.js'
 import { appHabilitada, CLAVE_AJUSTE_APP, esPedidoDeLaApp, MENSAJE_APP_SIN_LANZAR } from '../../shared/appCapta.js'
@@ -218,11 +218,12 @@ export class SupabaseOrderRepository {
       const precios = preciosDeSliders(sliders)
       const exentos = productosSinComisionDeSliders(sliders)
       if (items.some((p) => p.ofertaCapta || precios.has(String(p.productId || '')) || exentos.has(String(p.productId || '')))) {
-        const menu = await createMenuRepository(this.config).getMenuByAccountId(accountId)
+        const menu = await createMenuRepository(this.config).getMenuByAccountId(accountId, { app: true, preciosHabituales: true })
         payload = { ...payload, items: validarLineasDeOferta(items, menu, sliders) }
       }
     }
 
+    await this.validarExclusivosDelPedido(restaurant.id, payload.items, deLaApp, slidersDelPedido)
     const loyaltySettings = await this.fetchLoyaltySettings(restaurant.id)
     const customer = await this.upsertCustomer(restaurant, payload.customer)
     const conversation = await this.ensureWhatsappConversation(restaurant, customer)
@@ -1217,6 +1218,19 @@ export class SupabaseOrderRepository {
         })
       }
 
+      throw error
+    }
+  }
+
+  async validarExclusivosDelPedido(restaurantId, items, deLaApp, sliders) {
+    const ids = [...new Set((items || []).map((p) => String(p.productId || '')).filter((id) => UUID_PRODUCTO.test(id)))]
+    if (!ids.length) return
+    const productos = await this.request(`/products?id=in.(${ids.join(',')})&capta_launch_exclusive=eq.true&select=id,restaurant_id`)
+    const activos = idsDePromosLanzamiento(sliders)
+    if (productos.some((p) => !deLaApp || String(p.restaurant_id) !== String(restaurantId) || !activos.has(String(p.id)))) {
+      const error = new Error('Este producto solo está disponible en las ofertas de lanzamiento de Capta.')
+      error.code = 'CAPTA_EXCLUSIVE_PRODUCT'
+      error.statusCode = 409
       throw error
     }
   }
