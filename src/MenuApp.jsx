@@ -22,6 +22,7 @@ import { useAppSinPedidos } from './estadoDeLaApp.js'
 import { esDominioDeLaApp, MENSAJE_APP_SIN_LANZAR } from '../shared/appCapta.js'
 import { seguirToques, volarAlCarrito } from './animacionCarrito.js'
 import BarraCapta from './BarraCapta.jsx'
+import BabsonPremioBanner from './BabsonPremioBanner.jsx'
 import { turnosParaProgramar } from '../shared/pedidoProgramado.js'
 import { guardarUltimoPedido, rearmarCarrito, ultimoPedidoDe } from '../shared/volverAPedir.js'
 import { guardarBeneficioElegido, leerBeneficioElegido, leerSesion } from './sesionCapta.js'
@@ -9604,6 +9605,9 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
   )
 
   const loyaltySettings = menu?.loyalty?.settings ?? null
+  const premioCenaBabson = !desdeLaVitrina && String(accountId || menu?.accountId || '').toLowerCase() === 'babson' && loyaltySettings?.enabled
+    ? menu?.loyalty?.rewards?.find((premio) => premio.isActive !== false && String(premio.title || '').trim().toLowerCase() === 'cena para 2 personas')
+    : null
   const pointsName = loyaltyData?.settings?.pointsName ?? loyaltySettings?.pointsName ?? 'puntos'
   const loyaltyEarnPreview = useMemo(
     () => calculateLoyaltyEarnPreview(cartTotal, loyaltySettings),
@@ -11545,6 +11549,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
           )}
 
           <main className="content-panel">
+            {status === 'ready' && premioCenaBabson ? <BabsonPremioBanner premio={premioCenaBabson} onVerPuntos={handleOpenLoyalty} /> : null}
             {status === 'error' ? (
               <section className="state-panel">
                 <p>{errorMessage}</p>
@@ -11596,7 +11601,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
               <>
                 {/* La plantilla de pizzeria no tiene barra inferior: sin este boton el
                     cliente no tenia por donde entrar a sus puntos. */}
-                {templateId === 'pizzeria' && loyaltySettings?.enabled ? (
+                {templateId === 'pizzeria' && loyaltySettings?.enabled && !premioCenaBabson ? (
                   <button type="button" className="pizzeria-puntos-boton" onClick={handleOpenLoyalty}>
                     <span className="pizzeria-puntos-icono"><IconAward /></span>
                     <span className="pizzeria-puntos-texto">
