@@ -1,4 +1,5 @@
 import { cuentaPuedeUsarBeneficios } from '../shared/beneficiosCuenta.js'
+import { MENSAJE_RULETA_NO_ACUMULABLE } from '../shared/slidersCapta.js'
 import { cuentaMenuCompartido, enlaceMenuCapta } from '../shared/menuCompartido.js'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
@@ -9427,6 +9428,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
   const [resultadoCupon, setResultadoCupon] = useState(null)
   const [intentoCupon, setIntentoCupon] = useState(0)
   const [cuponesAlAlcance, setCuponesAlAlcance] = useState([])
+  const tienePromoLanzamiento = desdeLaVitrina && cart.some((line) => line.ofertaCapta?.lanzamiento === true)
   const contextoCupon = useMemo(() => ({
     codigo: cuponSolicitado,
     slug: accountId,
@@ -9549,10 +9551,11 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
         items: cart.map((line) => ({ productId: line.productId || null, unitPrice: line.unitPrice, quantity: line.quantity })),
         comida: Math.max(0, cartTotal - cuponEnComida),
         envio: Math.max(0, selectedDeliveryFee - cuponEnEnvio),
+        promosLanzamiento: tienePromoLanzamiento,
       },
       puntosCapta.config,
     )
-  }, [puntosCapta, hasOrderItems, cart, menu?.accountId, accountId, cartTotal, selectedDeliveryFee, cuponEnComida, cuponEnEnvio])
+  }, [puntosCapta, hasOrderItems, cart, menu?.accountId, accountId, cartTotal, selectedDeliveryFee, cuponEnComida, cuponEnEnvio, tienePromoLanzamiento])
   // Los puntos que tiene para ESTE local: el saldo comun mas los regalos que valen aca.
   const regalosDeEsteLocal = (puntosCapta?.regalos || []).filter(
     (r) => !r.locales?.length || r.locales.includes(menu?.accountId) || r.locales.includes(accountId),
@@ -13740,9 +13743,12 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                         {cuponesAlAlcance.length ? (
                           <div className="capta-cupon-chips">
                             {cuponesAlAlcance.map((c) => (
-                              <button key={c.codigo} type="button" onClick={() => elegirCupon(c.codigo)}>
+                              <button key={c.codigo} type="button" onClick={() => elegirCupon(c.codigo)}
+                                disabled={tienePromoLanzamiento && c.origen === 'ruleta'}
+                                title={tienePromoLanzamiento && c.origen === 'ruleta' ? MENSAJE_RULETA_NO_ACUMULABLE : undefined}>
                                 <b>{c.texto}</b>
                                 <span>{c.propio ? 'Tuyo · ' : ''}{c.codigo}</span>
+                                {tienePromoLanzamiento && c.origen === 'ruleta' ? <small>No acumulable con lanzamiento</small> : null}
                               </button>
                             ))}
                           </div>
@@ -13751,6 +13757,8 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                     )}
                   </div>
                 ) : null}
+
+                {tienePromoLanzamiento ? <p className="capta-puntos-checkout-nota" role="status">{MENSAJE_RULETA_NO_ACUMULABLE}</p> : null}
 
                 {/* Los puntos de Capta Delivery. Aparecen solo si el cliente
                     entro desde la app y tiene algo para usar. */}

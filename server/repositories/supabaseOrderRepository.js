@@ -1,4 +1,4 @@
-import { preciosDeSliders, validarLineasDeOferta, productosSinComisionDeSliders, comisionDeOfertas } from '../../shared/slidersCapta.js'
+import { preciosDeSliders, validarLineasDeOferta, productosSinComisionDeSliders, comisionDeOfertas, pedidoConPromosLanzamiento, MENSAJE_RULETA_NO_ACUMULABLE } from '../../shared/slidersCapta.js'
 import { createMenuRepository } from './menuRepository.js'
 import { envioLoPagaElLocal } from '../../shared/envioDelLocal.js'
 import { appHabilitada, CLAVE_AJUSTE_APP, esPedidoDeLaApp, MENSAJE_APP_SIN_LANZAR } from '../../shared/appCapta.js'
@@ -1881,11 +1881,22 @@ export class SupabaseOrderRepository {
     const regalos = await this.regalosDePuntos(cuenta.telefono)
     if (!regalos.length && (!cuenta.config.activo || cuenta.puntos <= 0)) return vacio
 
+    const promosLanzamiento = regalos.some((r) => r.origen === 'ruleta') && await this.tienePromosLanzamiento(items)
+    const contexto = { puntos: cuenta.puntos, regalos, local: [restaurant?.id, restaurant?.slug].filter(Boolean), items, comida, envio }
     const canje = canjeConRegalos(
-      { puntos: cuenta.puntos, regalos, local: [restaurant?.id, restaurant?.slug].filter(Boolean), items, comida, envio },
+      { ...contexto, promosLanzamiento },
       cuenta.config,
       pesosPedidos,
     )
+    if (promosLanzamiento && Number(pesosPedidos) > canje.pesos) {
+      const sinRestriccion = canjeConRegalos(contexto, cuenta.config, pesosPedidos)
+      if (sinRestriccion.pesos > canje.pesos) {
+        const error = new Error(MENSAJE_RULETA_NO_ACUMULABLE)
+        error.code = 'BENEFICIO_NO_ACUMULABLE'
+        error.statusCode = 422
+        throw error
+      }
+    }
     if (canje.pesos <= 0) return vacio
     return { ...canje, cuentaId: cuenta.cuentaId, telefono: cuenta.telefono, saldoPrevio: cuenta.puntos }
   }
@@ -1894,7 +1905,7 @@ export class SupabaseOrderRepository {
   async regalosDePuntos(telefono) {
     try {
       const filas = await this.request(
-        `/capta_puntos_bonos?telefono=eq.${telefono}&restantes=gt.0&select=id,restantes,restaurant_ids,producto_ids,productos_nombre,paga,vence_at,detalle&order=creado_at.asc&limit=50`,
+        `/capta_puntos_bonos?telefono=eq.${telefono}&restantes=gt.0&select=id,restantes,restaurant_ids,producto_ids,productos_nombre,paga,vence_at,detalle,origen&order=creado_at.asc&limit=50`,
       )
       const ahora = Date.now()
       return (Array.isArray(filas) ? filas : [])
@@ -1908,6 +1919,7 @@ export class SupabaseOrderRepository {
           paga: f.paga === 'local' ? 'local' : 'capta',
           venceAt: f.vence_at || null,
           detalle: f.detalle || '',
+          origen: f.origen || '',
         }))
     } catch (error) {
       // Son un extra: si no se pueden leer, el pedido sigue.
@@ -2108,6 +2120,13 @@ export class SupabaseOrderRepository {
     return !(Array.isArray(filas) && filas.length)
   }
 
+  /** Nunca usa las banderas del navegador para decidir si una oferta está activa. */
+  async tienePromosLanzamiento(items) {
+    if (!Array.isArray(items) || !items.length) return false
+    const filas = await this.request('/capta_vitrina_config?id=eq.1&select=config')
+    return pedidoConPromosLanzamiento(items, filas?.[0]?.config?.sliders)
+  }
+
   /**
    * Valida un cupon para un pedido y dice cuanto descuenta.
    * Devuelve { ok: true, cupon, pesos } o { ok: false, motivo }.
@@ -2128,7 +2147,7 @@ export class SupabaseOrderRepository {
       tel ? this.usosDeCupon(cupon.id, tel) : 0,
       cupon.solo_primer_pedido && tel ? this.esPrimerPedidoEnCapta(tel) : true,
       tel
-        ? this.request(`/capta_cupones_cuentas?cupon_id=eq.${cupon.id}&telefono=eq.${tel}&select=vence_at&limit=1`)
+        ? this.request(`/capta_cupones_cuentas?cupon_id=eq.${cupon.id}&telefono=eq.${tel}&select=vence_at,origen&limit=1`)
         : [],
     ])
 
@@ -2147,6 +2166,10 @@ export class SupabaseOrderRepository {
     const venceEnBilletera = billetera?.[0]?.vence_at
     if (venceEnBilletera && Date.parse(venceEnBilletera) < Date.now()) {
       return { ok: false, motivo: 'Tu cupón venció.' }
+    }
+
+    if (billetera?.[0]?.origen === 'ruleta' && await this.tienePromosLanzamiento(items)) {
+      return { ok: false, motivo: MENSAJE_RULETA_NO_ACUMULABLE }
     }
 
     const motivo = motivoNoAplica(cupon, {
@@ -2240,7 +2263,7 @@ export class SupabaseOrderRepository {
         billetera = cupones
           // Lo que ya es suyo se ve aunque todavia no empiece (premio con fecha): la tarjeta dice desde cuando.
           .filter((c) => vigentes({ ...c, desde: null }))
-          .map((c) => paraCliente(c, { venceEnTuCuenta: filas.find((f) => f.cupon_id === c.id)?.vence_at ?? null }))
+          .map((c) => paraCliente(c, { venceEnTuCuenta: filas.find((f) => f.cupon_id === c.id)?.vence_at ?? null, origen: filas.find((f) => f.cupon_id === c.id)?.origen || '' }))
       }
     }
     const idsLocales = [...new Set([...localesPorCupon.values()].flat())]
