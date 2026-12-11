@@ -28,6 +28,7 @@ import { aceptaTransferencia, datosDeTransferencia } from '../../shared/transfer
 import { leerHorarioMenuDelDia, menuDelDiaDisponible, textoHorarioMenuDelDia } from '../../shared/horarioMenuDelDia.js'
 import { aceptaProgramados, anticipoDelLocal, validarProgramado } from '../../shared/pedidoProgramado.js'
 import { celularDeLaSesion } from '../cuenta.js'
+import { validarBeneficiosDelPedido } from '../../shared/beneficiosPedido.js'
 
 export class SupabaseOrderRepository {
   constructor(config) {
@@ -64,6 +65,7 @@ export class SupabaseOrderRepository {
       desdeVitrina: payload.desdeVitrina,
       mesa: payload.deliveryType === 'mesa',
     })
+    validarBeneficiosDelPedido(payload, deLaApp)
     if (deLaApp && !(await this.appTomaPedidos(leido.slug))) {
       const error = new Error(MENSAJE_APP_SIN_LANZAR)
       error.code = 'ORDER_TAKING_PAUSED'
