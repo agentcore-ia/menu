@@ -38,7 +38,7 @@ export function preciosDeSliders(sliders) {
   return precios
 }
 
-export const MENSAJE_LANZAMIENTO_NO_ACUMULABLE = 'Las ofertas de lanzamiento no son acumulables con cupones, premios ni canjes de puntos. Usá tus beneficios en un pedido sin estas promociones.'
+export const MENSAJE_LANZAMIENTO_NO_ACUMULABLE = 'Las ofertas de lanzamiento no suman puntos ni son acumulables con cupones, premios o canjes de puntos. Usá tus beneficios en un pedido sin estas promociones.'
 
 export function validarBeneficiosDeLanzamiento(payload, sliders) {
   const solicitaBeneficio = String(payload.cuponCapta || '').trim() || String(payload.codigoDescuento || '').trim()
@@ -61,6 +61,20 @@ function idsDePromosLanzamiento(sliders) {
 export function pedidoConPromosLanzamiento(items, sliders) {
   const ids = idsDePromosLanzamiento(sliders)
   return (items || []).some((p) => Number(p.quantity) > 0 && ids.has(String(p.productId || '').toLowerCase()))
+}
+
+/** Regla fijada por el servidor al comprar; no depende de etiquetas del navegador ni de cambios futuros del slider. */
+export function puntosDeOfertas(items, sliders) {
+  const ids = idsDePromosLanzamiento(sliders)
+  let subtotal = 0
+  let subtotalSinPuntos = 0
+  for (const p of items || []) {
+    const importe = Number(p.unitPrice) * Number(p.quantity)
+    if (!Number.isFinite(importe) || importe <= 0) continue
+    subtotal += importe
+    if (ids.has(String(p.productId || '').toLowerCase())) subtotalSinPuntos += importe
+  }
+  return subtotalSinPuntos > 0 ? { version: 1, subtotalSinPuntos, subtotal } : null
 }
 
 /** Una misma oferta activa tiene una sola regla de comisión, aunque aparezca en dos tiras. */
