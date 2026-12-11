@@ -1,4 +1,4 @@
-import { preciosDeSliders, validarLineasDeOferta, productosSinComisionDeSliders, comisionDeOfertas, pedidoConPromosLanzamiento, validarBeneficiosDeLanzamiento, MENSAJE_LANZAMIENTO_NO_ACUMULABLE, UUID_PRODUCTO } from '../../shared/slidersCapta.js'
+import { preciosDeSliders, validarLineasDeOferta, productosSinComisionDeSliders, comisionDeOfertas, puntosDeOfertas, pedidoConPromosLanzamiento, validarBeneficiosDeLanzamiento, MENSAJE_LANZAMIENTO_NO_ACUMULABLE, UUID_PRODUCTO } from '../../shared/slidersCapta.js'
 import { createMenuRepository } from './menuRepository.js'
 import { envioLoPagaElLocal } from '../../shared/envioDelLocal.js'
 import { appHabilitada, CLAVE_AJUSTE_APP, esPedidoDeLaApp, MENSAJE_APP_SIN_LANZAR } from '../../shared/appCapta.js'
@@ -361,6 +361,9 @@ export class SupabaseOrderRepository {
     const comisionCaptaOfertas = payload.desdeVitrina === true
       ? comisionDeOfertas(orderProducts, slidersDelPedido, Math.max(0, total - deliveryFee))
       : null
+    const puntosCaptaOfertas = payload.desdeVitrina === true
+      ? puntosDeOfertas(orderProducts, slidersDelPedido)
+      : null
 
     let resolvedTableId = null;
     let resolvedTableName = null;
@@ -521,6 +524,7 @@ export class SupabaseOrderRepository {
           table_id: resolvedTableId,
           transcription: {
             ...(comisionCaptaOfertas ? { comisionCaptaOfertas } : {}),
+            ...(puntosCaptaOfertas ? { puntosCaptaOfertas } : {}),
             ...(esTelefonoPrueba ? { test: true } : {}),
             // scheduledFor (el dia) es lo que el panel ya marca "Programado";
             // programadoPara agrega la hora.
