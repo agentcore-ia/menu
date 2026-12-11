@@ -84,6 +84,15 @@ export function borrarSesion() {
   }
 }
 
+/** Actualiza los permisos temporales del servidor sin cambiar de cuenta ni pedir códigos. */
+export async function refrescarSesionGuardada(token) {
+  const datos = await pedirCuenta('GET', null, token)
+  if (!datos?.cliente || leerSesion()?.token !== token) return null
+  const sesion = { token, cliente: datos.cliente }
+  if (JSON.stringify(leerSesion()?.cliente) !== JSON.stringify(datos.cliente)) guardarSesion(sesion)
+  return sesion
+}
+
 /** Habla con /api/delivery/cuenta. Devuelve los datos o tira el mensaje para el cliente. */
 export async function pedirCuenta(metodo, cuerpo, token) {
   const respuesta = await fetch('/api/delivery/cuenta', {

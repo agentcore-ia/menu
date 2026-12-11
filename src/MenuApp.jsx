@@ -25,7 +25,7 @@ import BarraCapta from './BarraCapta.jsx'
 import BabsonPremioBanner from './BabsonPremioBanner.jsx'
 import { turnosParaProgramar } from '../shared/pedidoProgramado.js'
 import { guardarUltimoPedido, rearmarCarrito, ultimoPedidoDe } from '../shared/volverAPedir.js'
-import { guardarBeneficioElegido, leerBeneficioElegido, leerSesion } from './sesionCapta.js'
+import { guardarBeneficioElegido, leerBeneficioElegido, leerSesion, refrescarSesionGuardada, borrarSesion } from './sesionCapta.js'
 import { avisarDelPedido, enLaApp } from './avisosApp.js'
 import { normalizarCodigoLocal } from '../shared/codigoDescuento.js'
 import { abrirSeguimientoDelPedido, guardarSeguimientoDePago, guardarSeguimientoPedido } from './pedidoActivo.js'
@@ -9380,6 +9380,23 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
   const [vueltaRuleta, setVueltaRuleta] = useState(0)
   const desdeLaVitrina = desdeCapta && !demo
   const celularDelPedido = celularValido(orderForm.phone) ? normalizarCelular(orderForm.phone) : ''
+  const tokenSesionCapta = sesionCapta?.token || null
+  useEffect(() => {
+    if (!desdeLaVitrina || !tokenSesionCapta) return undefined
+    let vivo = true
+    const consultar = async () => {
+      try {
+        const actual = await refrescarSesionGuardada(tokenSesionCapta)
+        if (vivo && actual) setSesionCapta((anterior) => anterior?.token === tokenSesionCapta ? actual : anterior)
+      } catch (e) {
+        if (vivo && e.status === 401 && leerSesion()?.token === tokenSesionCapta) { borrarSesion(); setSesionCapta(null) }
+      }
+    }
+    void consultar()
+    const alVolver = () => { if (!document.hidden) void consultar() }
+    document.addEventListener('visibilitychange', alVolver)
+    return () => { vivo = false; document.removeEventListener('visibilitychange', alVolver) }
+  }, [desdeLaVitrina, tokenSesionCapta])
 
   useEffect(() => {
     if (!desdeLaVitrina || !celularDelPedido) return undefined
@@ -11091,8 +11108,13 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
         throw new Error(result.message ?? 'No se pudo enviar el pedido.')
       }
 
-      if (abrirSeguimiento && !sesionCapta?.token) {
-        guardarSeguimientoPedido(result.trackingToken)
+      if (abrirSeguimiento) {
+        guardarSeguimientoPedido(result.trackingToken, {
+          id: result.id, numero: result.orderNumber, local: menu?.accountName || '', slug: accountId,
+          total: result.total, fecha: new Date().toISOString(), terminado: false,
+          estado: result.status === 'pendiente_pago' ? 'Esperando el pago' : result.status === 'por_aceptar' ? 'Por confirmar' : 'Pedido recibido',
+          seguimiento: `https://seguimiento.capta.ar/seguimiento/${result.trackingToken}`,
+        })
       }
       // En la app de las tiendas: los avisos de este pedido llegan a este celular.
       avisarDelPedido(result.id, result.trackingToken)
@@ -11878,7 +11900,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
       ) : null}
 
       {/* La ruleta de bienvenida, si abrio su cuenta de Capta mientras pedia. */}
-      {desdeLaVitrina && sesionCapta?.cliente?.telefonoVerificado !== false ? <RuletaCapta token={sesionCapta?.token} onGano={() => setVueltaRuleta((v) => v + 1)} /> : null}
+      {desdeLaVitrina && cuentaPuedeUsarBeneficios(sesionCapta?.cliente) ? <RuletaCapta token={sesionCapta?.token} onGano={() => setVueltaRuleta((v) => v + 1)} /> : null}
 
       <InstallAppPrompt
         open={pwaPromptEnabled && installPromptOpen}

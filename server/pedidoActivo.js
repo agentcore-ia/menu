@@ -30,16 +30,23 @@ export async function pedidoActivo(req, res) {
     if (respuesta.status === 404) return res.status(404).json({})
     if (!respuesta.ok) return res.status(502).json({})
 
-    const { order } = await respuesta.json()
+    const { order, transferencia } = await respuesta.json()
     if (!order) return res.status(502).json({})
     // Terminado, o tan viejo que ya no se muestra aunque nadie lo haya cerrado.
     if (['delivered', 'completed', 'cancelled', 'pago_vencido'].includes(order.status) || pedidoVencido(order.created_at)) {
       return res.json({ terminado: true })
     }
     return res.json({
+      id: order.id,
       numero: order.order_number,
       local: order.restaurants?.name || '',
-      estado: ESTADOS[order.status] || 'Estado sin confirmar',
+      slug: order.restaurants?.slug || '',
+      fecha: order.created_at,
+      total: Number(order.total) || 0,
+      terminado: false,
+      estado: order.status === 'pendiente_pago' && transferencia?.manual
+        ? (transferencia.avisadaAt ? 'Verificando pago' : 'Esperando transferencia')
+        : ESTADOS[order.status] || 'Estado sin confirmar',
       seguimiento: `https://seguimiento.capta.ar/seguimiento/${token}`,
     })
   } catch {
