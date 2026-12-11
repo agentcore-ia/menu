@@ -6,6 +6,7 @@ import './demo-capta.css'
 
 const DEMO = '/demo'
 const MenuApp = lazy(() => import('./MenuApp.jsx'))
+const DemoCuponLanzamiento = lazy(() => import('./DemoCuponLanzamiento.jsx'))
 const MASCOTA = 'https://seguimiento.capta.ar/seguimiento-mascota'
 const moneda = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 })
 const hora = new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'America/Argentina/Buenos_Aires' })
@@ -172,6 +173,10 @@ export default function DemoCapta() {
   useEffect(() => {
     if (pedido) window.scrollTo(0, 0)
   }, [pedido, siguiendo])
+
+  if (new URLSearchParams(window.location.search).get('escena') === 'cupones-lanzamiento') {
+    return <Suspense fallback={<main className="capta-demo-seguimiento"><p role="status">Cargando ejemplo…</p></main>}><DemoCuponLanzamiento /></Suspense>
+  }
 
   if (!comercio) return <InicioDemo />
   if (siguiendo) return <SeguimientoDemo pedido={pedido} local={comercio.local} />

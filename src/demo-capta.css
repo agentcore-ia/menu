@@ -5,6 +5,34 @@
   --demo-borde: #eee1d6;
 }
 
+.capta-demo-cupon {
+  --theme-primary: #ff4b0a;
+  --theme-primary-text: #fff;
+  --theme-border: #eee1d6;
+  --theme-surface: #fff;
+  --theme-text: #241914;
+  --theme-muted: #655950;
+  --font-body: system-ui, sans-serif;
+  min-height: 100vh;
+  background: #faf8f5;
+  color: var(--theme-text);
+  font-family: var(--font-body);
+}
+.capta-demo-cupon-header { display: flex; align-items: center; gap: 12px; padding: 14px max(16px, calc((100% - 550px) / 2)); background: #fff; border-bottom: 1px solid #eee1d6; }
+.capta-demo-cupon-header img { border-radius: 12px; }
+.capta-demo-cupon-header strong { font-size: 1.15rem; letter-spacing: -.03em; }
+.capta-demo-cupon-controles { display: grid; gap: 12px; }
+.capta-demo-cupon-controles > div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.capta-demo-cupon-controles p { margin: 0; color: var(--demo-gris); font-size: .85rem; line-height: 1.5; }
+.capta-demo-cupon-controles a { color: var(--demo-acento); font-size: .8rem; }
+.capta-demo-cupon-producto { display: flex; justify-content: space-between; gap: 14px; font-size: .9rem; }
+.capta-demo-cupon-producto small { display: block; margin-top: 6px; color: #a63816; font-size: .75rem; font-weight: 750; }
+.capta-demo-cupon .capta-puntos-checkout-nota { margin: 0 4px; }
+.capta-demo-cupon .capta-cupon-aplicado { align-items: flex-start; }
+.capta-demo-cupon .capta-cupon-aplicado small { display: block; margin-top: 6px; line-height: 1.5; }
+.capta-demo-cupon .capta-cupon-aplicado button { min-height: 44px; flex-shrink: 0; }
+.capta-demo-cupon .capta-cupon-fila button { min-height: 44px; }
+
 .capta-demo-inicio { padding-bottom: 36px; }
 
 .capta-demo-etiqueta,
