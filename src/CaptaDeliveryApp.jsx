@@ -1532,8 +1532,9 @@ export default function CaptaDeliveryApp() {
   const invitoYa = useRef(false)
   // Si vuelve de "Continuar con Google/Facebook" ya esta entrando: no se lo invita encima.
   const [volvioDeUnaRed] = useState(() => Boolean(leerVueltaDeRed(window.location.hash)))
+  const beneficiosDeSesionHabilitados = cuentaPuedeUsarBeneficios(sesion?.cliente)
   useEffect(() => {
-    if (sesion?.token && cuentaPuedeUsarBeneficios(sesion.cliente)) return undefined
+    if (sesion?.token && beneficiosDeSesionHabilitados) return undefined
     let vivo = true
     pedirCuenta('POST', { accion: 'ruleta_publica' })
       .then((datos) => {
@@ -1545,7 +1546,7 @@ export default function CaptaDeliveryApp() {
     return () => {
       vivo = false
     }
-  }, [sesion?.token, sesion?.cliente?.telefonoVerificado, sesion?.cliente?.beneficiosHabilitados])
+  }, [sesion?.token, beneficiosDeSesionHabilitados])
   // Salta solo una vez por visita, en el inicio, sin otra cosa abierta, y no si llego por una
   // invitacion (esa ya tiene su propio cartel). Despues de "Ahora no" espera unos dias.
   const puedeAbrirInvitacion =
