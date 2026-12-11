@@ -13,13 +13,14 @@ export function VerificarCelular({ telefono, onVerificado, tokenPendiente = null
   const [trabajando, setTrabajando] = useState(false)
   const [error, setError] = useState('')
   const [esperar, setEsperar] = useState(0)
-  const [sinCodigo, setSinCodigo] = useState(false)
+  const [sinCodigo, setSinCodigo] = useState(null)
+  const [intento, setIntento] = useState(0)
 
   useEffect(() => {
     let vivo = true
-    pedirCuenta('POST', { accion: 'proveedores' }).then((r) => { if (vivo) setSinCodigo(r.beneficiosSinVerificacion === true) }).catch(() => {})
+    pedirCuenta('POST', { accion: 'proveedores' }).then((r) => { if (vivo) setSinCodigo(r.beneficiosSinVerificacion === true) }).catch(() => { if (vivo) setError('No pudimos consultar tus beneficios. Probá de nuevo.') })
     return () => { vivo = false }
-  }, [])
+  }, [intento])
 
   useEffect(() => {
     if (esperar <= 0) return undefined
@@ -76,7 +77,7 @@ export function VerificarCelular({ telefono, onVerificado, tokenPendiente = null
 
   return (
     <div className="capta-verificar">
-      {paso === 'inicio' ? (
+      {sinCodigo === null ? <p>Consultando tus beneficios…</p> : paso === 'inicio' ? (
         <>
           <p>{sinCodigo ? 'Usamos el celular que ingresaste para guardar tus beneficios. No necesitás un código.' : 'Para usar tus beneficios, verificá que este celular es tuyo. Te mandamos un código por WhatsApp.'}</p>
           <button type="button" disabled={trabajando} onClick={() => void pedirCodigo()}>
@@ -105,6 +106,7 @@ export function VerificarCelular({ telefono, onVerificado, tokenPendiente = null
         </>
       )}
       {error ? <p className="capta-verificar-error">{error}</p> : null}
+      {error && sinCodigo === null ? <button type="button" onClick={() => { setError(''); setIntento((n) => n + 1) }}>Reintentar</button> : null}
     </div>
   )
 }

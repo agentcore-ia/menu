@@ -36,10 +36,10 @@ import { leerEnCurso } from './mandadoEnCurso.js'
 import { VisorSeguimiento } from './VisorSeguimiento.jsx'
 import { useAppSinPedidos } from './estadoDeLaApp.js'
 import { MENSAJE_APP_SIN_LANZAR } from '../shared/appCapta.js'
-import { actualizarPedidos, consultarPedidoGuardado } from './pedidoActivo.js'
+import { actualizarPedidos, consultarPedidosGuardados, resumenesDePedidosGuardados, unirPedidosDeCuentaYDispositivo } from './pedidoActivo.js'
 import { cerrarPedidosVencidos } from '../shared/pedidoVencido.js'
 import { Ingresar, NombreDeLaCuenta, VueltaDeRedes } from './CuentaCapta.jsx'
-import { borrarSesion, celularLindo, guardarBeneficioElegido, leerBeneficioElegido, leerSesion, pedirCuenta, tomarBienvenida } from './sesionCapta.js'
+import { borrarSesion, celularLindo, guardarBeneficioElegido, guardarSesion, leerBeneficioElegido, leerSesion, pedirCuenta, tomarBienvenida } from './sesionCapta.js'
 import { tokenDeAvisos } from './avisosApp.js'
 import { capturarInvitacion, tomarRegalo } from './invitacionCapta.js'
 import { RegaloInvitacion } from './RegaloInvitacion.jsx'
@@ -1053,13 +1053,14 @@ function FilaPedidoDeCuenta({ p, local, repetible }) {
  * trae el dashboard por su celular verificado). Sin cuenta: lo que quedo en
  * este telefono, y la invitacion a entrar.
  */
-function MisPedidos({ locales, ultimos, mandadoEnCurso, sesion, pedidosCuenta, onEntro, onIrAlInicio }) {
+function MisPedidos({ locales, ultimos, mandadoEnCurso, sesion, pedidosCuenta, pedidosDispositivo, onEntro, onIrAlInicio }) {
   const conLocal = ultimos
     .map((pedido) => ({ pedido, local: locales.find((l) => l.slug === pedido.slug) }))
     .filter((x) => x.local)
   const repetibles = new Set(ultimos.map((u) => u.slug))
-  const enCurso = (pedidosCuenta || []).filter((p) => !p.terminado)
-  const anteriores = (pedidosCuenta || []).filter((p) => p.terminado)
+  const pedidos = unirPedidosDeCuentaYDispositivo(pedidosCuenta, pedidosDispositivo)
+  const enCurso = pedidos.filter((p) => !p.terminado)
+  const anteriores = pedidos.filter((p) => p.terminado)
 
   return (
     <section className="cd-pagina">
@@ -1078,9 +1079,9 @@ function MisPedidos({ locales, ultimos, mandadoEnCurso, sesion, pedidosCuenta, o
       ) : null}
 
       {sesion ? (
-        pedidosCuenta === null ? (
+        pedidosCuenta === null && !pedidos.length ? (
           <p className="cd-hoja-texto">Cargando tus pedidos…</p>
-        ) : pedidosCuenta.length ? (
+        ) : pedidos.length ? (
           <>
             {enCurso.length ? <h2 className="cd-pedidos-subtitulo">En curso</h2> : null}
             {enCurso.map((p) => (
@@ -1102,6 +1103,8 @@ function MisPedidos({ locales, ultimos, mandadoEnCurso, sesion, pedidosCuenta, o
         )
       ) : (
         <>
+          {enCurso.length ? <h2 className="cd-pedidos-subtitulo">En curso</h2> : null}
+          {enCurso.map((p) => <FilaPedidoDeCuenta key={p.seguimiento} p={p} local={locales.find((l) => l.slug === p.slug)} />)}
           {conLocal.map(({ pedido, local }) => (
             <div key={local.slug} className="cd-pedido-fila">
               <MiniLogo local={local} />
@@ -1529,8 +1532,9 @@ export default function CaptaDeliveryApp() {
   const invitoYa = useRef(false)
   // Si vuelve de "Continuar con Google/Facebook" ya esta entrando: no se lo invita encima.
   const [volvioDeUnaRed] = useState(() => Boolean(leerVueltaDeRed(window.location.hash)))
+  const beneficiosDeSesionHabilitados = cuentaPuedeUsarBeneficios(sesion?.cliente)
   useEffect(() => {
-    if (sesion?.token && sesion.cliente?.telefonoVerificado !== false) return undefined
+    if (sesion?.token && beneficiosDeSesionHabilitados) return undefined
     let vivo = true
     pedirCuenta('POST', { accion: 'ruleta_publica' })
       .then((datos) => {
@@ -1542,7 +1546,7 @@ export default function CaptaDeliveryApp() {
     return () => {
       vivo = false
     }
-  }, [sesion?.token, sesion?.cliente?.telefonoVerificado])
+  }, [sesion?.token, beneficiosDeSesionHabilitados])
   // Salta solo una vez por visita, en el inicio, sin otra cosa abierta, y no si llego por una
   // invitacion (esa ya tiene su propio cartel). Despues de "Ahora no" espera unos dias.
   const puedeAbrirInvitacion =
@@ -1648,7 +1652,7 @@ export default function CaptaDeliveryApp() {
   }, [sesion?.token])
   // Sus pedidos de todos los locales; null mientras se cargan.
   const [pedidosCuenta, setPedidosCuenta] = useState(null)
-  const [pedidoGuardado, setPedidoGuardado] = useState(null)
+  const [pedidosDispositivo, setPedidosDispositivo] = useState(resumenesDePedidosGuardados)
 
   // Con la cuenta abierta se traen sus datos y pedidos. Si la sesion vencio
   // (o la cerro en otro lado), se sale sola.
@@ -1663,6 +1667,7 @@ export default function CaptaDeliveryApp() {
         if (!vivo) return
         setPedidosCuenta(cerrarPedidosVencidos(datos?.pedidos))
         if (datos?.cliente) setSesion((s) => (s?.token === token ? { ...s, cliente: datos.cliente } : s))
+        if (datos?.cliente && leerSesion()?.token === token && JSON.stringify(leerSesion()?.cliente) !== JSON.stringify(datos.cliente)) guardarSesion({ token, cliente: datos.cliente })
       } catch (e) {
         if (!vivo) return
         if (e.status === 401) {
@@ -1681,12 +1686,12 @@ export default function CaptaDeliveryApp() {
   }, [token, verPedidos])
 
   useEffect(() => {
-    if (token || vista !== 'inicio') return undefined
+    if (!verPedidos) return undefined
     let vivo = true
     const detener = actualizarPedidos(async () => {
       try {
-        const pedido = await consultarPedidoGuardado()
-        if (vivo) setPedidoGuardado(pedido)
+        const pedidos = await consultarPedidosGuardados()
+        if (vivo) setPedidosDispositivo(pedidos)
       } catch {
         // Un fallo temporal no cambia el último estado confirmado.
       }
@@ -1695,15 +1700,13 @@ export default function CaptaDeliveryApp() {
       vivo = false
       detener()
     }
-  }, [token, vista])
+  }, [verPedidos])
 
-  const pedidoActivo = token
-    ? pedidosCuenta?.find((p) => !p.terminado && p.seguimiento)
-    : pedidoGuardado
+  const pedidoActivo = unirPedidosDeCuentaYDispositivo(pedidosCuenta, pedidosDispositivo).find((p) => !p.terminado && p.seguimiento)
 
   // Entro desde el popup de registro o volviendo de Google/Facebook. Una cuenta nueva ve la ruleta.
   const entroConCuenta = (nueva, esNueva) => {
-    setInvitarRegistro(nueva?.cliente?.telefonoVerificado === false)
+    setInvitarRegistro(Boolean(nueva?.token && !cuentaPuedeUsarBeneficios(nueva.cliente)))
     setPedidosCuenta(null)
     setSesion(nueva)
     if (!esNueva) setAvisoCupon('¡Hola de nuevo! Ya entraste a tu cuenta.')
@@ -2039,7 +2042,7 @@ export default function CaptaDeliveryApp() {
               </div>
             ) : null}
 
-            {(!sesion?.token || sesion.cliente?.telefonoVerificado === false) && !ofertaDeInvitacion && (giroSinCuenta || (vidrieraRuleta?.activa && vidrieraRuleta.gajos?.length > 1)) ? (
+            {(!sesion?.token || !cuentaPuedeUsarBeneficios(sesion.cliente)) && !ofertaDeInvitacion && (giroSinCuenta || (vidrieraRuleta?.activa && vidrieraRuleta.gajos?.length > 1)) ? (
               <button type="button" className="cd-giro-regalo" onClick={() => setInvitarRegistro(true)}>
                 <Rueda gajos={giroSinCuenta?.gajos || vidrieraRuleta.gajos} tranquila />
                 <span className="cd-giro-regalo-textos">
@@ -2189,6 +2192,7 @@ export default function CaptaDeliveryApp() {
             mandadoEnCurso={mandadoEnCurso}
             sesion={sesion}
             pedidosCuenta={pedidosCuenta}
+            pedidosDispositivo={pedidosDispositivo}
             onEntro={(nueva) => {
               setPedidosCuenta(null)
               setSesion(nueva)
@@ -2223,10 +2227,10 @@ export default function CaptaDeliveryApp() {
       <VisorSeguimiento />
 
       {/* La ruleta de bienvenida: despues del regalo de la invitacion, si lo hay. */}
-      {!giroSinCuenta && sesion?.cliente?.telefonoVerificado !== false ? <RuletaCapta token={sesion?.token} activa={!regalo} onGano={() => setVueltaRuleta((v) => v + 1)} /> : null}
+      {!giroSinCuenta && cuentaPuedeUsarBeneficios(sesion?.cliente) ? <RuletaCapta token={sesion?.token} activa={!regalo} onGano={() => setVueltaRuleta((v) => v + 1)} /> : null}
 
       {/* Para quien entra sin cuenta: al crearla se cierra y aparece la ruleta de arriba para girar. */}
-      {invitarRegistro && (!sesion?.token || sesion.cliente?.telefonoVerificado === false) ? (
+      {invitarRegistro && (!sesion?.token || !cuentaPuedeUsarBeneficios(sesion.cliente)) ? (
         <InvitacionRegistro vidriera={vidrieraRuleta} giroPendiente={giroSinCuenta} onGiro={setGiroSinCuenta} onAhoraNo={cerrarInvitacion} onEntro={entroConCuenta} sesionPendiente={sesion?.cliente?.telefonoVerificado === false ? sesion : null} />
       ) : null}
 

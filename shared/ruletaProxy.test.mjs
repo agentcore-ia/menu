@@ -54,7 +54,7 @@ test('no se puede aplicar ni un cupón público con el celular declarado sin ver
   repo.request = async () => { throw new Error('No debe consultar saldo ni consumos antes de verificar') }
   const r = await repo.evaluarCuponDeCapta({ codigo: 'PUBLICO', telefono: '2346000000', sesionCapta: 'c'.repeat(64), desdeVitrina: true })
   assert.equal(r.ok, false)
-  assert.match(r.motivo, /Verificá tu celular/)
+  assert.match(r.motivo, /Entrá a tu cuenta/)
 })
 
 test('se puede girar con registro pendiente, sin sesión verificada, y con la IP de la conexión', async (t) => {

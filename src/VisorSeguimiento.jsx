@@ -4,6 +4,7 @@
 // Toma todos los links de seguimiento de la vitrina (pedidos, mandados) con un solo escuchador de clicks,
 // asi no hay que cambiar cada boton. Si algo falla, el link sigue siendo un link normal.
 import { useEffect, useState } from 'react'
+import { guardarSeguimientoPedido } from './pedidoActivo.js'
 
 const HOST_SEGUIMIENTO = 'seguimiento.capta.ar'
 
@@ -64,6 +65,7 @@ export function VisorSeguimiento() {
     const params = new URLSearchParams(window.location.search)
     const codigo = params.get('seguir') || ''
     if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(codigo)) return undefined
+    guardarSeguimientoPedido(codigo)
     params.delete('seguir')
     const limpia = `${window.location.pathname}${params.toString() ? `?${params}` : ''}${window.location.hash}`
     try {
