@@ -744,8 +744,8 @@ function claveDeCiudad(ciudad) {
 
 const IMAGENES_DE_CIUDAD = {
   chivilcoy: [
-    { src: '/capta/prelanzamiento-beneficios.webp', alt: 'Conocé Capta antes que nadie. Registrate antes del lanzamiento y accedé a beneficios exclusivos.' },
-    { src: '/capta/prelanzamiento-fecha.webp', alt: 'Tu próximo pedido llega con Capta. Vas a poder pedir desde el viernes 11 de diciembre.' },
+    { src: '/capta/lanzamiento-capta.webp', alt: '¡Llegó Capta! Tus negocios favoritos, en una sola app.' },
+    { src: '/capta/lanzamiento-beneficios.webp', alt: 'Arrancamos con beneficios. Descubrí las ofertas de lanzamiento.' },
   ],
 }
 
@@ -769,7 +769,7 @@ function Carrusel({ ciudad, promos }) {
       ? delAdmin.filter((b) => b.activo).map((b) => ({ src: b.imagen, alt: b.alt || 'Capta Delivery', link: b.link }))
       : IMAGENES_DE_CIUDAD[clave] || []
     const lista = imagenes.map((imagen) => ({ id: imagen.src, tipo: 'imagen', ...imagen }))
-    // Durante el prelanzamiento, el carrusel de Chivilcoy muestra solo los dos anuncios.
+    // El carrusel de Chivilcoy muestra solo los dos banners de lanzamiento.
     if (clave !== 'chivilcoy' && seccionVitrina('promos')) for (const local of promos.slice(0, 3)) lista.push({ id: `promo-${local.slug}`, tipo: 'promo', local })
     const sanas = lista.filter((s) => !rotas.includes(s.id))
     return sanas.some((s) => s.tipo === 'imagen') ? sanas : [{ id: 'dibujado', tipo: 'dibujado' }, ...sanas]
