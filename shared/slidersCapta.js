@@ -18,13 +18,14 @@ export function normalizarSliders(crudo) {
       if (precio !== null && (!Number.isInteger(precio) || precio <= 0 || precio > 100000000)) return []
       const porcentaje = p.porcentaje === null || p.porcentaje === undefined || p.porcentaje === '' ? null : Number(p.porcentaje)
       if (porcentaje !== null && (!Number.isFinite(porcentaje) || porcentaje <= 0 || porcentaje > 99.99 || precio !== null)) return []
-      return [{ productoId, precio, ...(porcentaje !== null ? { porcentaje: Math.round(porcentaje * 100) / 100 } : {}) }]
+      return [{ productoId, precio, ...(porcentaje !== null ? { porcentaje: Math.round(porcentaje * 100) / 100 } : {}), ...(p.sinComision === true ? { sinComision: true } : {}) }]
     })
     return [{ id, titulo, activo: s.activo !== false, productos }]
   })
 }
 
 export function preciosDeSliders(sliders) {
+  productosSinComisionDeSliders(sliders)
   const precios = new Map()
   for (const s of normalizarSliders(sliders)) {
     if (!s.activo) continue
@@ -35,6 +36,38 @@ export function preciosDeSliders(sliders) {
     }
   }
   return precios
+}
+
+/** Una misma oferta activa tiene una sola regla de comisión, aunque aparezca en dos tiras. */
+export function productosSinComisionDeSliders(sliders) {
+  const reglas = new Map()
+  for (const s of normalizarSliders(sliders)) {
+    if (!s.activo) continue
+    for (const p of s.productos) {
+      const exento = p.sinComision === true
+      if (reglas.has(p.productoId) && reglas.get(p.productoId) !== exento) throw new Error('Un producto tiene comisiones distintas en dos sliders.')
+      reglas.set(p.productoId, exento)
+    }
+  }
+  return new Set([...reglas].filter(([, exento]) => exento).map(([id]) => id))
+}
+
+/** Se guarda en el pedido: los cambios posteriores del slider no alteran su liquidación. */
+export function comisionDeOfertas(items, sliders, baseComisionable) {
+  const exentos = productosSinComisionDeSliders(sliders)
+  let subtotal = 0
+  let subtotalExento = 0
+  for (const p of items) {
+    const importe = Number(p.unitPrice) * Number(p.quantity)
+    if (!Number.isFinite(importe) || importe <= 0) continue
+    subtotal += importe
+    if (exentos.has(String(p.productId || ''))) subtotalExento += importe
+  }
+  if (!(subtotalExento > 0 && subtotal > 0)) return null
+  const base = Math.max(0, Number(baseComisionable) || 0)
+  // Los descuentos generales y recargos se distribuyen entre las líneas del pedido.
+  const baseExenta = Math.min(base, Math.round(base * subtotalExento / subtotal))
+  return { version: 1, baseExenta, subtotalExento, subtotal }
 }
 
 /** Precio final en pesos: los porcentajes siguen el precio habitual vigente. Extras aparte. */
@@ -77,16 +110,17 @@ function precioDesactualizado() {
 /** Recalcula el importe de una oferta con opciones del catálogo, antes de guardar un pedido. */
 export function validarLineasDeOferta(items, menu, sliders) {
   const precios = preciosDeSliders(sliders)
+  const exentos = productosSinComisionDeSliders(sliders)
   const catalogo = new Map((menu.categories || []).flatMap((c) => c.items || []).filter((p) => !p.isDailyMenu).map((p) => [String(p.productId || p.id), p]))
   return items.map((linea) => {
     const id = String(linea.productId || '')
     const producto = catalogo.get(id)
-    if (precios.has(id) && !producto) throw precioDesactualizado()
+    if ((precios.has(id) || exentos.has(id)) && !producto) throw precioDesactualizado()
     const habitual = Number(producto?.unitPrice)
     const oferta = precioConOferta(habitual, precios.get(id))
     const vigente = oferta > 0 && oferta < habitual
-    if (!vigente) {
-      if (linea.ofertaCapta) throw precioDesactualizado()
+    if (!vigente && linea.ofertaCapta) throw precioDesactualizado()
+    if (!vigente && !exentos.has(id)) {
       return linea
     }
     if (!producto || producto.availableForOrder === false || !Number.isInteger(linea.quantity) || linea.quantity < 1 || linea.quantity > 999) throw precioDesactualizado()

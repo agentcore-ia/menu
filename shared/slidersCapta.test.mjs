@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { normalizarSliders, preciosDeSliders, precioConOferta, aplicarOfertasAlMenu, validarLineasDeOferta } from './slidersCapta.js'
+import { normalizarSliders, preciosDeSliders, precioConOferta, aplicarOfertasAlMenu, validarLineasDeOferta, productosSinComisionDeSliders, comisionDeOfertas } from './slidersCapta.js'
 import { aplicarConfigVitrina, seccionVitrina } from './vitrinaCapta.js'
 
 const id = '12345678-1234-1234-1234-123456789abc'
@@ -96,4 +96,38 @@ test('checkout calcula el porcentaje y suma extras del catálogo; rechaza import
   assert.equal(resultado[0].unitPrice, 9000)
   cambiado(() => validarLineasDeOferta([{ ...linea, unitPrice: 7500 }], menu, porcentaje))
   cambiado(() => validarLineasDeOferta([linea], { categories: [{ items: [{ ...producto, unitPrice: 12000 }] }] }, porcentaje))
+})
+
+test('sin comisión se configura por producto y solo admite el booleano verdadero', () => {
+  for (const valor of [false, 'true', 1, null, undefined]) {
+    const s = [{ ...sliders[0], productos: [{ productoId: id, precio: 8000, sinComision: valor }] }]
+    assert.equal(productosSinComisionDeSliders(s).size, 0)
+  }
+  const s = [{ ...sliders[0], productos: [{ productoId: id, precio: 8000, sinComision: true }] }]
+  assert.equal(normalizarSliders(s)[0].productos[0].sinComision, true)
+  assert.equal(productosSinComisionDeSliders(s).has(id), true)
+  assert.equal(productosSinComisionDeSliders([{ ...s[0], activo: false }]).size, 0)
+  assert.throws(() => preciosDeSliders([...s, { ...sliders[0], id: 'otra' }]))
+})
+
+test('pedido mixto: congela solo el importe de las ofertas seleccionadas, con cantidades y descuentos', () => {
+  const s = [{ ...sliders[0], productos: [{ productoId: id, precio: 8000, sinComision: true }] }]
+  const items = [linea, { productId: 'otro', quantity: 1, unitPrice: 12000, sinComision: true }]
+  assert.deepEqual(comisionDeOfertas(items, s, 20000), { version: 1, baseExenta: 8000, subtotalExento: 8000, subtotal: 20000 })
+  assert.equal(comisionDeOfertas(items, s, 18000).baseExenta, 7200)
+  assert.equal(comisionDeOfertas([{ ...linea, quantity: 2 }], s, 16000).baseExenta, 16000)
+  const guardado = comisionDeOfertas(items, s, 20000)
+  s[0].productos[0].sinComision = false
+  assert.equal(guardado.baseExenta, 8000, 'el pedido anterior no depende de cambios posteriores del slider')
+  assert.equal(comisionDeOfertas(items, s, 20000), null)
+  assert.equal(comisionDeOfertas(items, [], 20000), null, 'el navegador no puede inventar una exención')
+})
+
+test('sin comisión sin descuento de precio también valida catálogo, cantidad y extras', () => {
+  const s = [{ ...sliders[0], productos: [{ productoId: id, precio: null, sinComision: true }] }]
+  const item = { ...linea, unitPrice: 10000, ofertaCapta: null }
+  assert.equal(validarLineasDeOferta([item], menu, s)[0].unitPrice, 10000)
+  cambiado(() => validarLineasDeOferta([{ ...item, unitPrice: 1 }], menu, s))
+  cambiado(() => validarLineasDeOferta([{ ...item, quantity: -1 }], menu, s))
+  cambiado(() => validarLineasDeOferta([item], { categories: [] }, s))
 })

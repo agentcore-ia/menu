@@ -1,4 +1,4 @@
-import { preciosDeSliders, validarLineasDeOferta } from '../../shared/slidersCapta.js'
+import { preciosDeSliders, validarLineasDeOferta, productosSinComisionDeSliders, comisionDeOfertas } from '../../shared/slidersCapta.js'
 import { createMenuRepository } from './menuRepository.js'
 import { envioLoPagaElLocal } from '../../shared/envioDelLocal.js'
 import { appHabilitada, CLAVE_AJUSTE_APP, esPedidoDeLaApp, MENSAJE_APP_SIN_LANZAR } from '../../shared/appCapta.js'
@@ -207,13 +207,16 @@ export class SupabaseOrderRepository {
     await this.validatePromoSchedule(restaurant.id, Array.isArray(payload.items) ? payload.items : [])
     await this.validateDailyMenuHorario(restaurant, Array.isArray(payload.items) ? payload.items : [])
 
-    // Ofertas exclusivas de la app: precio y extras del catálogo, nunca del navegador.
+    // Ofertas exclusivas de la app: precio, comisión y extras del catálogo, nunca del navegador.
+    let slidersDelPedido = []
     if (deLaApp) {
       const filas = await this.request('/capta_vitrina_config?id=eq.1&select=config')
       const sliders = filas?.[0]?.config?.sliders
+      slidersDelPedido = sliders
       const items = Array.isArray(payload.items) ? payload.items : []
       const precios = preciosDeSliders(sliders)
-      if (items.some((p) => p.ofertaCapta || precios.has(String(p.productId || '')))) {
+      const exentos = productosSinComisionDeSliders(sliders)
+      if (items.some((p) => p.ofertaCapta || precios.has(String(p.productId || '')) || exentos.has(String(p.productId || '')))) {
         const menu = await createMenuRepository(this.config).getMenuByAccountId(accountId)
         payload = { ...payload, items: validarLineasDeOferta(items, menu, sliders) }
       }
@@ -351,6 +354,10 @@ export class SupabaseOrderRepository {
       0,
       discountedSubtotal + deliveryFee + surchargeAmount - codigoLocal.pesos - canjeCapta.pesos - cuponCapta.pesos,
     )
+
+    const comisionCaptaOfertas = payload.desdeVitrina === true
+      ? comisionDeOfertas(orderProducts, slidersDelPedido, Math.max(0, total - deliveryFee))
+      : null
 
     let resolvedTableId = null;
     let resolvedTableName = null;
@@ -510,6 +517,7 @@ export class SupabaseOrderRepository {
           source: payload.mesa_id ? 'qr_mesa' : 'menu_digital',
           table_id: resolvedTableId,
           transcription: {
+            ...(comisionCaptaOfertas ? { comisionCaptaOfertas } : {}),
             ...(esTelefonoPrueba ? { test: true } : {}),
             // scheduledFor (el dia) es lo que el panel ya marca "Programado";
             // programadoPara agrega la hora.
