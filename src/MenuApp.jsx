@@ -13846,7 +13846,8 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                           <em>A nombre de {datosDeTransferencia.titular}</em>
                         ) : null}
                         {datosDeTransferencia.banco ? <em>{datosDeTransferencia.banco}</em> : null}
-                        {datosDeTransferencia.instrucciones ? (
+                        {desdeLaVitrina && menu?.pagos?.transferenciaManual ? <p>Confirmá el pedido, transferí y tocá «Ya transferí» en el seguimiento. No necesitás adjuntar comprobante. El local confirmará el pago antes de preparar el pedido.</p> : null}
+                        {datosDeTransferencia.instrucciones && !(desdeLaVitrina && menu?.pagos?.transferenciaManual) ? (
                           <p>{datosDeTransferencia.instrucciones}</p>
                         ) : null}
                       </div>
@@ -13866,7 +13867,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
 
                 {checkoutMessage ? <p className={`checkout-message ${checkoutStatus}`}>{checkoutMessage}</p> : null}
                 {orderingBlocked ? <p className="checkout-message error">{orderingClosedMessage}</p> : null}
-                {lastOrder ? <p className="checkout-message success">Ultimo pedido confirmado: #{lastOrder.orderNumber}</p> : null}
+                {lastOrder ? <p className="checkout-message success">{lastOrder.status === 'pendiente_pago' ? 'Último pedido pendiente de pago' : 'Último pedido confirmado'}: #{lastOrder.orderNumber}</p> : null}
 
                 <button
                   type="submit"

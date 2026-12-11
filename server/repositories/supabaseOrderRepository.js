@@ -24,7 +24,7 @@ import {
   motivoCodigoNoAplica,
   normalizarCodigoLocal,
 } from '../../shared/codigoDescuento.js'
-import { aceptaTransferencia } from '../../shared/transferencia.js'
+import { aceptaTransferencia, datosDeTransferencia } from '../../shared/transferencia.js'
 import { leerHorarioMenuDelDia, menuDelDiaDisponible, textoHorarioMenuDelDia } from '../../shared/horarioMenuDelDia.js'
 import { aceptaProgramados, anticipoDelLocal, validarProgramado } from '../../shared/pedidoProgramado.js'
 import { celularDeLaSesion } from '../cuenta.js'
@@ -224,6 +224,7 @@ export class SupabaseOrderRepository {
     }
 
     await this.validarExclusivosDelPedido(restaurant.id, payload.items, deLaApp, slidersDelPedido)
+    const transferenciaManual = await this.transferenciaRequiereConfirmacion(deLaApp, payload.paymentMethod, payload.mesa_id, restaurant.id)
     const loyaltySettings = await this.fetchLoyaltySettings(restaurant.id)
     const customer = await this.upsertCustomer(restaurant, payload.customer)
     const conversation = await this.ensureWhatsappConversation(restaurant, customer)
@@ -421,7 +422,8 @@ export class SupabaseOrderRepository {
     // aprueba (dashboard: lib/server/pedidoPagado.ts). Antes nacia "nuevo" y se
     // imprimia y avisaba aunque el cliente no pagara nunca. Las mesas no pagan
     // por aca: siguen como siempre.
-    const esperaPago = payload.paymentMethod === 'mercado_pago' && !payload.mesa_id
+    const esperaPagoMercadoPago = payload.paymentMethod === 'mercado_pago' && !payload.mesa_id
+    const esperaPago = esperaPagoMercadoPago || transferenciaManual
 
     // EL LOCAL ACEPTA ANTES DE PREPARAR (dashboard > Ajustes > "Aceptar los
     // pedidos del menu digital"). El pedido nace "por_aceptar": suena en el
@@ -481,7 +483,8 @@ export class SupabaseOrderRepository {
           ...(envioDelLocal > 0 ? { envio_a_cargo_local: envioDelLocal } : {}),
           // Entro desde la app de Capta Delivery: es lo que decide si el
           // pedido suma puntos (lib/server/puntosCapta.ts del dashboard).
-          desde_vitrina: payload.desdeVitrina === true,
+          desde_vitrina: deLaApp,
+          ...(transferenciaManual ? { payment_verification_status: 'pending', payment_expected_amount: total } : {}),
           // Lo que se descontó con puntos de Capta. Va aparte de
           // discount_amount, que es el descuento del LOCAL.
           // TODO lo que puso Capta (puntos + cupon): de ahi sale la comision
@@ -524,6 +527,10 @@ export class SupabaseOrderRepository {
           source: payload.mesa_id ? 'qr_mesa' : 'menu_digital',
           table_id: resolvedTableId,
           transcription: {
+            ...(transferenciaManual ? { transferenciaManualCapta: {
+              version: 1, avisadaAt: null, datos: datosDeTransferencia(restaurant),
+              puntosLocalPendientes: calculateEarnedPoints(discountedSubtotal, loyaltySettings),
+            } } : {}),
             ...(comisionCaptaOfertas ? { comisionCaptaOfertas } : {}),
             ...(puntosCaptaOfertas ? { puntosCaptaOfertas } : {}),
             ...(esTelefonoPrueba ? { test: true } : {}),
@@ -632,7 +639,7 @@ export class SupabaseOrderRepository {
     // Sin link de pago el cliente no tiene como pagar: si el pedido quedara
     // esperando el pago se perderia en silencio. Entra como siempre y el local
     // coordina el cobro, que es lo que ya le dice la pantalla al cliente.
-    if (esperaPago && !mercadoPagoPreference?.paymentLink) {
+    if (esperaPagoMercadoPago && !mercadoPagoPreference?.paymentLink) {
       await this.request(`/pedidos?id=eq.${pedido.id}&status=eq.pendiente_pago`, {
         method: 'PATCH',
         headers: {
@@ -650,7 +657,7 @@ export class SupabaseOrderRepository {
       pedido,
     })
 
-    const loyaltyEarn = await this.applyLoyaltyEarn({
+    const loyaltyEarn = transferenciaManual ? null : await this.applyLoyaltyEarn({
       restaurant,
       customer,
       pedido,
@@ -664,7 +671,7 @@ export class SupabaseOrderRepository {
         null,
     })
 
-    const shouldNotifyCustomer = this.hasRealCustomerPhone(customer.phone)
+    const shouldNotifyCustomer = !transferenciaManual && this.hasRealCustomerPhone(customer.phone)
     const confirmationMessage = shouldNotifyCustomer
       ? this.buildWhatsappConfirmation({
           orderNumber: pedido.order_number,
@@ -1220,6 +1227,16 @@ export class SupabaseOrderRepository {
 
       throw error
     }
+  }
+
+  async transferenciaRequiereConfirmacion(deLaApp, metodo, mesaId, restaurantId) {
+    if (!deLaApp || metodo !== 'transferencia' || mesaId) return false
+    // Sin lecturas fiables no se elige un flujo distinto a ciegas: el pedido no se crea.
+    const [vinculos, manual] = await Promise.all([
+      this.request(`/mp_vinculos?restaurant_id=eq.${restaurantId}&estado=eq.vinculado&select=estado&limit=1`),
+      this.request(`/restaurant_payment_integrations?restaurant_id=eq.${restaurantId}&provider=eq.mercadopago&enabled=eq.true&select=access_token&limit=1`),
+    ])
+    return !(vinculos?.length || manual?.some((m) => String(m.access_token || '').trim()))
   }
 
   async validarExclusivosDelPedido(restaurantId, items, deLaApp, sliders) {
