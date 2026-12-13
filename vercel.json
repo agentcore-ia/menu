@@ -644,6 +644,10 @@
       "destination": "/api/accounts/capta/orders?ruta=pedido-activo"
     },
     {
+      "source": "/api/embudo",
+      "destination": "/api/accounts/capta/orders?ruta=embudo"
+    },
+    {
       "source": "/api/delivery/cupones",
       "destination": "/api/accounts/capta/orders?ruta=cupones"
     },

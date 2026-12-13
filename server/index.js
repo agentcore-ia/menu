@@ -1,4 +1,5 @@
 import 'dotenv/config'
+import { embudo } from './embudo.js'
 import { celularDelPedidoValido, MENSAJE_CELULAR_DE_MESA, MENSAJE_CELULAR_INVALIDO } from '../shared/celular.js'
 import { esDominioDeLaApp } from '../shared/appCapta.js'
 import express from 'express'
@@ -143,6 +144,7 @@ app.all('/api/delivery/mandados', mandados)
 // La cuenta del cliente (server/cuenta.js): la lleva el dashboard.
 app.all('/api/delivery/cuenta', cuenta)
 app.all('/api/delivery/pedido-activo', pedidoActivo)
+app.post('/api/embudo', express.text({ type: 'text/plain' }), (req, res) => embudo(req, res, getServerConfig()))
 
 // Buscar productos en todos los locales de la vitrina.
 app.get('/api/delivery/buscar', async (req, res) => {

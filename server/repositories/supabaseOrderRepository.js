@@ -1,6 +1,7 @@
 import { preciosDeSliders, validarLineasDeOferta, validarMaximoDeLanzamiento, productosSinComisionDeSliders, comisionDeOfertas, puntosDeOfertas, pedidoConPromosLanzamiento, validarBeneficiosDeLanzamiento, idsDePromosLanzamiento, MENSAJE_LANZAMIENTO_NO_ACUMULABLE, UUID_PRODUCTO } from '../../shared/slidersCapta.js'
 import { createMenuRepository } from './menuRepository.js'
 import { envioLoPagaElLocal } from '../../shared/envioDelLocal.js'
+import { registrarPedidoEnEmbudo } from '../embudo.js'
 import { appHabilitada, cuentaDePruebaHabilitada, CLAVE_AJUSTE_APP, esPedidoDeLaApp, MENSAJE_APP_SIN_LANZAR } from '../../shared/appCapta.js'
 import {
   calculateEarnedPoints,
@@ -763,6 +764,11 @@ export class SupabaseOrderRepository {
     if (pedido.status !== 'pendiente_pago') {
       void this.notifyOwnerOnDashboard(restaurant.id, pedido.id)
     }
+
+    // Embudo de conversion: de que visita (y canal) salio este pedido. Nunca rompe el pedido.
+    await registrarPedidoEnEmbudo(this.config, {
+      restaurantId: restaurant.id, pedidoId: pedido.id, atribucion: payload.atribucion, desdeVitrina: payload.desdeVitrina,
+    })
 
     return {
       id: pedido.id,

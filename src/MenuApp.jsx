@@ -3,6 +3,7 @@ import { useTrafico } from './useTrafico.js'
 import { MENSAJE_BENEFICIOS_NO_ACUMULABLES, validarBeneficiosDelPedido } from '../shared/beneficiosPedido.js'
 import { MENSAJE_LANZAMIENTO_NO_ACUMULABLE } from '../shared/slidersCapta.js'
 import { cuentaMenuCompartido, enlaceMenuCapta } from '../shared/menuCompartido.js'
+import { atribucionDelPedido, registrarPaso } from './embudo.js'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 import './capta-unificado.css'
@@ -9382,6 +9383,21 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
   const [vueltaRuleta, setVueltaRuleta] = useState(0)
   const desdeLaVitrina = desdeCapta && !demo
   useTrafico(isCheckoutOpen ? 'checkout' : isCartOpen ? 'carrito' : selectedDish || gelatoBuilderOpen ? 'producto' : isLoyaltyOpen ? 'puntos' : isCommunityOpen ? 'registro' : 'negocio', accountId, desdeLaVitrina)
+
+  // Embudo de conversion (src/embudo.js): visita, carrito y checkout, una vez por sesion. El pedido
+  // lo anota el servidor con la atribucion que viaja en el payload.
+  useEffect(() => {
+    if (demo || status !== 'ready') return
+    registrarPaso(accountId, 'visita', { desdeVitrina: desdeLaVitrina, mesa: isTableOrder })
+  }, [demo, status, accountId, desdeLaVitrina, isTableOrder])
+  useEffect(() => {
+    if (demo || cart.length === 0) return
+    registrarPaso(accountId, 'carrito', { desdeVitrina: desdeLaVitrina, mesa: isTableOrder })
+  }, [demo, cart.length, accountId, desdeLaVitrina, isTableOrder])
+  useEffect(() => {
+    if (demo || !isCheckoutOpen) return
+    registrarPaso(accountId, 'checkout', { desdeVitrina: desdeLaVitrina, mesa: isTableOrder })
+  }, [demo, isCheckoutOpen, accountId, desdeLaVitrina, isTableOrder])
   const celularDelPedido = celularValido(orderForm.phone) ? normalizarCelular(orderForm.phone) : ''
   const tokenSesionCapta = sesionCapta?.token || null
   useEffect(() => {
@@ -11096,6 +11112,8 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
       })),
       // Vino desde la app de Capta Delivery: de esto dependen los puntos.
       desdeVitrina: desdeLaVitrina,
+      // De que visita (y canal) sale este pedido: embudo de conversion.
+      atribucion: demo ? undefined : atribucionDelPedido(accountId, { desdeVitrina: desdeLaVitrina, mesa: isTableOrder }),
       abrirSeguimiento,
       // Pedido para mas tarde (local cerrado). El servidor lo valida.
       programadoPara: puedeProgramar ? turnoElegido : undefined,

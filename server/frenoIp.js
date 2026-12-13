@@ -52,6 +52,8 @@ export const TOPES = {
   mandados: [60, 10 * MIN],
   zonaDeEnvio: [150, 10 * MIN],
   puntos: [60, 10 * MIN],
+  // Pasos del embudo: hasta 3 por visita; muchos celulares comparten IP.
+  embudo: [400, 10 * MIN],
 }
 
 /** Las acciones de la cuenta que mandan un WhatsApp o crean algo sin estar logueado. */

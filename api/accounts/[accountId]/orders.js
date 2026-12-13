@@ -7,6 +7,7 @@ import { cuenta } from '../../../server/cuenta.js'
 import { cupones } from '../../../server/cupones.js'
 import { pedidoActivo } from '../../../server/pedidoActivo.js'
 import { registrarTrafico } from '../../../server/trafico.js'
+import { embudo } from '../../../server/embudo.js'
 import { createOrderRepository } from '../../../server/repositories/orderRepository.js'
 import { ACCIONES_QUE_MANDAN, frenarPorIp, TOPES } from '../../../server/frenoIp.js'
 
@@ -41,6 +42,13 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && ACCIONES_QUE_MANDAN.has(req.body?.accion) && frenarPorIp(req, res, 'codigoWhatsapp', ...TOPES.codigoWhatsapp)) return
     if (frenarPorIp(req, res, 'cuenta', ...TOPES.cuenta)) return
     await cuenta(req, res)
+    return
+  }
+
+  // Embudo de conversion (/api/embudo): los pasos de cada visita. Mismo camino por el tope de funciones.
+  if (req.query?.ruta === 'embudo') {
+    if (frenarPorIp(req, res, 'embudo', ...TOPES.embudo)) return
+    await embudo(req, res, getServerConfig())
     return
   }
 
