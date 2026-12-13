@@ -11527,12 +11527,8 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                   ? (orderingStatus.titulo || orderingStatus.nextOpenText || 'Cerrado ahora')
                   : (orderingStatus.scheduleText ? `Abierto · ${orderingStatus.scheduleText}` : 'Abierto')
               }
-              envioTexto={(() => {
-                if (menu?.envioGratis) return 'Envío gratis'
-                const zonas = Array.isArray(menu?.deliveryZones) ? menu.deliveryZones.filter((z) => z?.active !== false && Number(z?.fee) > 0) : []
-                if (zonas.length) return `Envío desde ${formatPrice(Math.min(...zonas.map((z) => Number(z.fee))), currencySymbol)}`
-                return Number(menu?.deliveryFee) > 0 ? `Envío ${formatPrice(Number(menu.deliveryFee), currencySymbol)}` : ''
-              })()}
+              // Sin "Envío desde $X" (pedido del usuario 13/12): el envío se ve al poner la dirección.
+              envioTexto={menu?.envioGratis ? 'Envío gratis' : ''}
               orderCount={orderCount}
               urlCompartir={!demo && fichaCapta ? enlaceMenuCapta(accountId) : ''}
               onOpenSocial={demo ? undefined : () => setIsSocialMenuOpen(true)}
