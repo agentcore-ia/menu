@@ -3,7 +3,7 @@
 // propios de cada local). Eventos: PageView al entrar, CompleteRegistration al dejar los datos para
 // girar la ruleta / crear la cuenta, Lead al girar, Purchase al confirmar un pedido.
 // El ID del conjunto de datos lo crea el usuario en el Administrador de eventos (cuenta Monexa).
-export const META_PIXEL_ID = ''
+export const META_PIXEL_ID = '2396921607727958'
 
 const HOSTS = new Set(['capta.ar', 'www.capta.ar'])
 let iniciado = false
