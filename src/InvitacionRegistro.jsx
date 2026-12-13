@@ -1,6 +1,7 @@
 // Registro con nombre y celular -> giro sin verificar -> verificación para habilitar el premio.
 // El vale conserva el resultado; el servidor solo entrega el beneficio a una sesión verificada.
 
+import { eventoMeta } from './pixelMeta.js'
 import { useEffect, useRef, useState } from 'react'
 import { Ingresar } from './CuentaCapta.jsx'
 import { Rueda } from './RuletaCapta.jsx'
@@ -76,6 +77,7 @@ export function InvitacionRegistro({ vidriera, giroPendiente = null, onGiro, onA
       const resultado = prepararGiroSinCuenta(datos)
       if (!resultado) throw new Error('No pudimos guardar el resultado. Probá de nuevo.')
       guardarGiroSinCuenta(almacenDelNavegador(), resultado)
+      eventoMeta('Lead', { content_name: 'giro_ruleta' }, `giro-${registro.telefono}`)
       setGiro(resultado)
       onGiro?.(resultado)
       setFase('girando')
@@ -108,6 +110,7 @@ export function InvitacionRegistro({ vidriera, giroPendiente = null, onGiro, onA
         onEntro(sesion, true)
       }
       guardarRegistroRuleta(almacenDelNavegador(), datos)
+      eventoMeta('CompleteRegistration', { content_name: 'ruleta' }, `reg-${datos.telefono}`)
       setRegistro(datos)
       setPaso('jugar')
     } catch (e) { setError(e.message) }

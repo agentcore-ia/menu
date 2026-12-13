@@ -54,6 +54,7 @@ import QRBill from './QRBill.jsx'
 import QRFeedback from './QRFeedback.jsx'
 import { PaginaNoEncontrada } from './PaginaNoEncontrada.jsx'
 import { CargandoCapta } from './CargandoCapta.jsx'
+import { eventoMeta, iniciarPixelMeta } from './pixelMeta.js'
 
 /**
  * El nombre de un producto con un corte posible despues de cada coma: "DOBLE CARNE,DOBLE CHEDDAR,TOMATE"
@@ -8498,6 +8499,8 @@ function CaptaCarta({
 }
 
 export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
+  // Pixel de Meta: solo se prende en capta.ar (pixelMeta.js decide por el dominio).
+  useEffect(() => { if (!demo) iniciarPixelMeta() }, [demo])
   const [accountId] = useState(() => demo?.local.slug || getInitialAccountId())
   const [qrLandingView, setQrLandingView] = useState('landing')
   const [menu, setMenu] = useState(() => demo ? {
@@ -11182,6 +11185,10 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
         programado: result.programado || null,
       }
       setLastOrder(pedidoParaConfirmar)
+      // Pixel de Meta (solo corre en capta.ar): el pedido es la conversion que mas importa.
+      if (!demo && !isTableOrder) {
+        eventoMeta('Purchase', { value: Number(result?.total) || 0, currency: 'ARS', content_name: accountId }, `pedido-${result?.id || result?.orderNumber || ''}`)
+      }
       setProgramadoPara('')
       // Para "Volver a pedir" desde la vitrina de Capta: queda en este telefono.
       if (!isTableOrder) {

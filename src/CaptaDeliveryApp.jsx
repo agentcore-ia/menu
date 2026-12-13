@@ -52,6 +52,7 @@ import { leerVueltaDeRed } from '../shared/ingresoRedes.js'
 import { entradaVisible, vitrinaLista } from './splashCapta.js'
 import { leerUltimosPedidos, resumenDelPedido } from '../shared/volverAPedir.js'
 import { coincideConElRubro, normalizarTexto, palabrasDeLaBusqueda } from '../shared/busquedaProductos.js'
+import { eventoMeta, iniciarPixelMeta } from './pixelMeta.js'
 import './CaptaDelivery.css'
 
 // "Elegí tu ciudad": las que no se ofrecen aunque haya un local cargado ahí (pedido del usuario, 2/12:
@@ -1453,6 +1454,11 @@ export default function CaptaDeliveryApp() {
   }, [cargando])
   // Lo que salta solo (el popup de registro) cuenta su espera desde que se ve la pagina.
   const [entradaLista, setEntradaLista] = useState(() => !entradaVisible())
+  // Pixel de Meta (solo en capta.ar) y entrada directa a la ruleta: el anuncio manda a capta.ar/?ruleta=1.
+  useEffect(() => { iniciarPixelMeta() }, [])
+  const [vinoPorLaRuleta] = useState(() => {
+    try { return new URLSearchParams(window.location.search).get('ruleta') === '1' } catch { return false }
+  })
   useEffect(() => {
     if (entradaLista) return undefined
     const listo = () => setEntradaLista(true)
@@ -1555,6 +1561,14 @@ export default function CaptaDeliveryApp() {
     entradaLista && !sesion?.token && !volvioDeUnaRed && vista === 'inicio' && !hoja && !regalo && !invitacionLink && !ofertaDeInvitacion && vidrieraRuleta !== null
   useEffect(() => {
     if (!puedeAbrirInvitacion || invitoYa.current) return undefined
+    // Llego desde el anuncio de la ruleta: se abre ya, aunque antes haya tocado "Ahora no".
+    if (vinoPorLaRuleta && vidrieraRuleta?.activa) {
+      const ya = setTimeout(() => {
+        invitoYa.current = true
+        setInvitarRegistro(true)
+      }, 300)
+      return () => clearTimeout(ya)
+    }
     if (!puedeInvitar(leerCierreInvitacion(almacenDelNavegador()))) {
       invitoYa.current = true
       return undefined
@@ -1564,7 +1578,7 @@ export default function CaptaDeliveryApp() {
       setInvitarRegistro(true)
     }, ESPERA_MS)
     return () => clearTimeout(t)
-  }, [puedeAbrirInvitacion])
+  }, [puedeAbrirInvitacion, vinoPorLaRuleta, vidrieraRuleta?.activa])
   const cerrarInvitacion = useCallback(() => {
     guardarCierreInvitacion(almacenDelNavegador())
     setInvitarRegistro(false)
@@ -1708,6 +1722,7 @@ export default function CaptaDeliveryApp() {
 
   // Entro desde el popup de registro o volviendo de Google/Facebook. Una cuenta nueva ve la ruleta.
   const entroConCuenta = (nueva, esNueva) => {
+    if (esNueva) eventoMeta('CompleteRegistration', { content_name: 'cuenta' }, `reg-${nueva?.cliente?.telefono || nueva?.cliente?.id || ''}`)
     setInvitarRegistro(Boolean(nueva?.token && !cuentaPuedeUsarBeneficios(nueva.cliente)))
     setPedidosCuenta(null)
     setSesion(nueva)
