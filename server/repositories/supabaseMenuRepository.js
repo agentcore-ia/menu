@@ -1,5 +1,5 @@
 import { normalizarSliders, preciosDeSliders, precioConOferta, productoVisibleEnCanal, limitesDeLanzamiento } from '../../shared/slidersCapta.js'
-import { envioLoPagaElLocal } from '../../shared/envioDelLocal.js'
+import { envioLoPagaElLocal, montoEnvioGratis } from '../../shared/envioDelLocal.js'
 import {
   isMissingSupabaseRelationError,
   mapLoyaltySettingsRow,
@@ -510,6 +510,8 @@ export class SupabaseMenuRepository {
       allow_split_bill: restaurant.allow_split_bill !== false,
       // Si el envio lo paga el local, al cliente se le muestra gratis.
       envioGratis: envioLoPagaElLocal(restaurant.horarios?._settings),
+      // Envio gratis solo desde un monto de comida (debajo lo paga el cliente).
+      envioGratisDesde: montoEnvioGratis(restaurant.horarios?._settings),
       deliveryFee: envioLoPagaElLocal(restaurant.horarios?._settings) ? 0 : Number(restaurant.delivery_fee ?? 0),
       deliveryZones:
         restaurant.horarios?._settings?.deliveryZonesEnabled === true

@@ -9346,8 +9346,11 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
       Array.isArray(menu?.deliveryZones) &&
       menu.deliveryZones.some((zone) => zone?.active !== false && Array.isArray(zone?.polygon) && zone.polygon.length >= 3),
   )
+  // Envio gratis desde un monto de comida (lo paga el local): debajo se cobra la zona.
+  const envioGratisDesde = Number(menu?.envioGratisDesde) || 0
+  const llegoAlEnvioGratis = envioGratisDesde > 0 && cartSubtotal >= envioGratisDesde
   const selectedDeliveryFee =
-    hasOrderItems && !isTableOrder && orderForm.deliveryType === 'delivery'
+    hasOrderItems && !isTableOrder && orderForm.deliveryType === 'delivery' && !llegoAlEnvioGratis
       ? deliveryZonesEnabled
         ? Number(deliveryQuote?.fee || 0)
         : configuredDeliveryFee
@@ -9633,7 +9636,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
       {isTableOrder ? null : (
         <div>
           <dt>{orderForm.deliveryType === 'delivery' ? 'Envío' : 'Retiro en el local'}</dt>
-          <dd>{envioPendiente ? 'Por calcular' : selectedDeliveryFee > 0 ? formatPrice(selectedDeliveryFee, currencySymbol) : menu?.envioGratis ? 'Gratis' : 'Sin costo'}</dd>
+          <dd>{envioPendiente ? 'Por calcular' : selectedDeliveryFee > 0 ? formatPrice(selectedDeliveryFee, currencySymbol) : menu?.envioGratis || llegoAlEnvioGratis ? 'Gratis' : 'Sin costo'}</dd>
         </div>
       )}
       {paymentSurchargeAmount > 0 ? (
@@ -11535,7 +11538,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                   : (orderingStatus.scheduleText ? `Abierto · ${orderingStatus.scheduleText}` : 'Abierto')
               }
               // Sin "Envío desde $X" (pedido del usuario 13/12): el envío se ve al poner la dirección.
-              envioTexto={menu?.envioGratis ? 'Envío gratis' : ''}
+              envioTexto={menu?.envioGratis ? 'Envío gratis' : Number(menu?.envioGratisDesde) > 0 ? `Envío gratis desde ${formatPrice(Number(menu.envioGratisDesde), currencySymbol)}` : ''}
               orderCount={orderCount}
               urlCompartir={!demo && fichaCapta ? enlaceMenuCapta(accountId) : ''}
               onOpenSocial={demo ? undefined : () => setIsSocialMenuOpen(true)}
@@ -13690,7 +13693,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                               {deliveryQuoteStatus === 'checking'
                                 ? 'Calculando zona de entrega...'
                                 : deliveryQuote?.allowed
-                                  ? `${deliveryQuote.zone?.name || 'Zona habilitada'} - ${menu?.envioGratis ? 'Envío gratis' : `Envio ${formatPrice(Number(deliveryQuote.fee || 0), currencySymbol)}`}`
+                                  ? `${deliveryQuote.zone?.name || 'Zona habilitada'} - ${menu?.envioGratis || llegoAlEnvioGratis ? 'Envío gratis' : `Envio ${formatPrice(Number(deliveryQuote.fee || 0), currencySymbol)}`}`
                                   : deliveryQuote?.message || 'Ingresá tu dirección para validar el área de entrega.'}
                             </strong>
                             <span>
@@ -13719,7 +13722,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                                     <span>{candidate.label}</span>
                                     <small>
                                       {candidate.allowed
-                                        ? `${candidate.zone?.name || 'Zona habilitada'} - ${menu?.envioGratis ? 'Envío gratis' : formatPrice(Number(candidate.fee || 0), currencySymbol)}`
+                                        ? `${candidate.zone?.name || 'Zona habilitada'} - ${menu?.envioGratis || llegoAlEnvioGratis ? 'Envío gratis' : formatPrice(Number(candidate.fee || 0), currencySymbol)}`
                                         : 'Fuera del area'}
                                     </small>
                                   </button>

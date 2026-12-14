@@ -1,6 +1,6 @@
 import { preciosDeSliders, validarLineasDeOferta, validarMaximoDeLanzamiento, productosSinComisionDeSliders, comisionDeOfertas, puntosDeOfertas, pedidoConPromosLanzamiento, validarBeneficiosDeLanzamiento, idsDePromosLanzamiento, MENSAJE_LANZAMIENTO_NO_ACUMULABLE, UUID_PRODUCTO } from '../../shared/slidersCapta.js'
 import { createMenuRepository } from './menuRepository.js'
-import { envioLoPagaElLocal } from '../../shared/envioDelLocal.js'
+import { localPagaElEnvio } from '../../shared/envioDelLocal.js'
 import { registrarPedidoEnEmbudo } from '../embudo.js'
 import { appHabilitada, cuentaDePruebaHabilitada, CLAVE_AJUSTE_APP, esPedidoDeLaApp, MENSAJE_APP_SIN_LANZAR } from '../../shared/appCapta.js'
 import {
@@ -293,7 +293,7 @@ export class SupabaseOrderRepository {
 
     // Envio a cargo del local (shared/envioDelLocal.js): al cliente no se le cobra y queda anotado
     // aparte para que Capta se lo cobre al local.
-    const envioDelLocal = envioLoPagaElLocal(restaurant.horarios?._settings) ? envioDeLaZona : 0
+    const envioDelLocal = localPagaElEnvio(restaurant.horarios?._settings, subtotal) ? envioDeLaZona : 0
     const deliveryFee = envioDeLaZona - envioDelLocal
 
     // Recargo por metodo de pago (dashboard > Ajustes > horarios._settings.

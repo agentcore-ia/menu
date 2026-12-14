@@ -5,7 +5,25 @@
 // pedidos.envio_a_cargo_local: de ahi Capta cobra el viaje, descontandoselo al local.
 
 export function envioLoPagaElLocal(ajustes) {
-  return ajustes?.deliveryCapta === true && ajustes?.captaEnvioPagaElLocal === true
+  return ajustes?.deliveryCapta === true && ajustes?.captaEnvioPagaElLocal === true && !(montoEnvioGratis(ajustes) > 0)
+}
+
+/**
+ * Desde que monto de comida el envio lo paga el local (horarios._settings.captaEnvioGratisDesde).
+ * 0 = sin minimo. Con minimo manda el monto, aunque este prendido "lo paga siempre el local":
+ * debajo paga el cliente (14/12: Milkey regalaba el envio a pedidos de $8000). Gemelo de la base
+ * (pedidos_envio_a_cargo_local / pedidos_envio_capta_obligatorio) y de lib/envioDelLocal.ts del panel.
+ */
+export function montoEnvioGratis(ajustes) {
+  const n = Math.round(Number(ajustes?.captaEnvioGratisDesde))
+  return ajustes?.deliveryCapta === true && Number.isFinite(n) && n > 0 ? n : 0
+}
+
+/** Si en ESTE pedido el envio lo paga el local. `comida`: subtotal de los productos. */
+export function localPagaElEnvio(ajustes, comida) {
+  const desde = montoEnvioGratis(ajustes)
+  if (desde > 0) return (Number(comida) || 0) >= desde
+  return envioLoPagaElLocal(ajustes)
 }
 
 /** La cotizacion como la ve el cliente: la misma zona y las mismas opciones, sin costo. */

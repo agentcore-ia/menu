@@ -26,3 +26,14 @@ test('la cotizacion queda en cero sin perder la zona ni las opciones', () => {
   assert.deepEqual(cotizacionSinCosto({ allowed: false, message: 'Fuera de zona' }), { allowed: false, message: 'Fuera de zona' })
   assert.equal(cotizacionSinCosto(null), null)
 })
+
+test('con minimo manda el monto aunque "lo paga siempre el local" este prendido (Milkey 14/12)', async () => {
+  const { localPagaElEnvio, envioLoPagaElLocal, montoEnvioGratis } = await import('./envioDelLocal.js')
+  const milkey = { deliveryCapta: true, captaEnvioPagaElLocal: true, captaEnvioGratisDesde: 14000 }
+  assert.equal(montoEnvioGratis(milkey), 14000)
+  assert.equal(envioLoPagaElLocal(milkey), false) // el menu no lo muestra gratis siempre
+  assert.equal(localPagaElEnvio(milkey, 8000), false) // $8000: paga el cliente
+  assert.equal(localPagaElEnvio(milkey, 14000), true)
+  assert.equal(localPagaElEnvio({ deliveryCapta: true, captaEnvioPagaElLocal: true }, 8000), true) // sin minimo: siempre
+  assert.equal(localPagaElEnvio({ deliveryCapta: false, captaEnvioGratisDesde: 14000 }, 20000), false)
+})
