@@ -26,8 +26,21 @@ export function zonasDeLaApp(ajustes) {
  * Los horarios con los que se cotiza y se crea ESTE pedido. Si entra por la app y el local es de
  * los "solo app", se lo mira como un local de Capta Delivery. En cualquier otro caso, tal cual.
  */
+/**
+ * Local de Capta Delivery que regala el envio en SU menu pero no en capta.ar: en la app el envio
+ * lo paga siempre el cliente (Milkey, 14/12: "solo para los pedidos que se realicen a traves de
+ * capta.ar"). `_settings.captaAppEnvioCliente === true`. Gemelo de la base:
+ * pedidos_envio_a_cargo_local / pedidos_envio_capta_obligatorio (con desde_vitrina).
+ */
+export function envioClienteEnLaApp(ajustes) {
+  return ajustes?.deliveryCapta === true && ajustes?.captaAppEnvioCliente === true
+}
+
 export function horariosDelPedido(horarios, desdeVitrina) {
   const st = horarios && typeof horarios === 'object' ? horarios._settings : null
+  if (desdeVitrina === true && envioClienteEnLaApp(st)) {
+    return { ...horarios, _settings: { ...st, captaEnvioPagaElLocal: false, captaEnvioGratisDesde: null } }
+  }
   if (desdeVitrina !== true || !captaSoloApp(st)) return horarios
   const zonas = zonasDeLaApp(st)
   return {
@@ -52,6 +65,16 @@ export function horariosDelPedido(horarios, desdeVitrina) {
  * del local. Fuera de la app, o en cualquier otro local, el menu tal cual.
  */
 export function menuParaLaApp(menu, desdeVitrina) {
+  if (menu && desdeVitrina === true && menu.envioClienteEnLaApp === true) {
+    return {
+      ...menu,
+      businessHours: horariosDelPedido(menu.businessHours, true),
+      deliveryZones: Array.isArray(menu.deliveryZonesConEnvio) ? menu.deliveryZonesConEnvio : menu.deliveryZones,
+      deliveryFee: Number(menu.deliveryFeeConEnvio ?? menu.deliveryFee ?? 0),
+      envioGratis: false,
+      envioGratisDesde: 0,
+    }
+  }
   if (!menu || desdeVitrina !== true || menu.captaSoloApp !== true) return menu
   const zonas = Array.isArray(menu.deliveryZonesApp) ? menu.deliveryZonesApp : []
   return {

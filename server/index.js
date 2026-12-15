@@ -12,7 +12,7 @@ import { createAdminRepository } from './admin/createAdminRepository.js'
 import { assertAdminToken } from './admin/requireAdminToken.js'
 import { createMenuManifest } from './pwaManifest.js'
 import { resolveDeliveryQuote } from './deliveryZones.js'
-import { horariosDelPedido } from '../shared/captaSoloApp.js'
+import { horariosDelPedido, menuParaLaApp } from '../shared/captaSoloApp.js'
 import { mandados } from './mandados.js'
 import { cuenta } from './cuenta.js'
 import { cupones } from './cupones.js'
@@ -292,7 +292,7 @@ app.get('/api/accounts/:accountId/delivery-zone', async (req, res) => {
           : null,
     })
 
-    res.json(menu.envioGratis ? cotizacionSinCosto(quote) : quote)
+    res.json(menuParaLaApp(menu, req.query.vitrina === '1').envioGratis ? cotizacionSinCosto(quote) : quote)
   } catch (error) {
     res.status(500).json({
       error: 'DELIVERY_ZONE_FAILED',

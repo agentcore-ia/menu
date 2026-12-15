@@ -9814,7 +9814,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
     })
     if (deliveryProvince) params.set('province', deliveryProvince)
     // Desde capta.ar el envio de un local con delivery propio lo cotiza Capta (shared/captaSoloApp.js).
-    if (desdeLaVitrina && menu?.captaSoloApp === true) params.set('vitrina', '1')
+    if (desdeLaVitrina && (menu?.captaSoloApp === true || menu?.envioClienteEnLaApp === true)) params.set('vitrina', '1')
     if (form.coordinates?.lat && form.coordinates?.lng) {
       params.set('lat', String(form.coordinates.lat))
       params.set('lng', String(form.coordinates.lng))

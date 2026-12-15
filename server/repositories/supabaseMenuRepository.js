@@ -11,7 +11,7 @@ import { formaDelCatalogo } from '../../shared/formaDelCatalogo.js'
 import { productoDisponibleHoy } from '../../shared/diasDisponibles.js'
 import { normalizarPromociones, promoVigente as promoEnHorario } from '../../shared/promociones.js'
 import { normalizeBusinessLocation, normalizeDeliveryZones } from '../deliveryZones.js'
-import { captaSoloApp, horariosDelPedido, zonasDeLaApp } from '../../shared/captaSoloApp.js'
+import { captaSoloApp, envioClienteEnLaApp, horariosDelPedido, zonasDeLaApp } from '../../shared/captaSoloApp.js'
 import {
   aplicarConfigVitrina,
   ajustesDelLocal,
@@ -524,6 +524,16 @@ export class SupabaseMenuRepository {
       // (las de Capta). El resto ve las de siempre (shared/captaSoloApp.js).
       ...(captaSoloApp(restaurant.horarios?._settings)
         ? { captaSoloApp: true, deliveryZonesApp: zonasDeLaApp(restaurant.horarios?._settings) }
+        : {}),
+      // Regala el envio en su menu pero no en capta.ar: el cliente de la app ve los precios reales
+      // (shared/captaSoloApp.js menuParaLaApp).
+      ...(envioClienteEnLaApp(restaurant.horarios?._settings)
+        ? {
+            envioClienteEnLaApp: true,
+            deliveryZonesConEnvio:
+              restaurant.horarios?._settings?.deliveryZonesEnabled === true ? restaurant.horarios?._settings?.deliveryZones ?? [] : [],
+            deliveryFeeConEnvio: Number(restaurant.delivery_fee ?? 0),
+          }
         : {}),
       city: restaurant.city || '',
       province: businessLocation.province,
