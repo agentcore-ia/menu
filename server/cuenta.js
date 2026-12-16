@@ -65,6 +65,10 @@ export async function cuenta(req, res) {
       telefono: b.telefono,
       codigo: b.codigo,
       ...(b.accion === 'verificar' ? { invitacion: b.invitacion, vinculo: b.vinculo } : {}),
+      // Por donde llego (src/embudo.js): el dashboard lo guarda en la cuenta y lo valida.
+      ...(['verificar', 'registrar_sin_codigo', 'oauth_registrar_celular'].includes(b.accion) && b.origen && typeof b.origen === 'object'
+        ? { origen: { canal: String(b.origen.canal || '').slice(0, 30), campania: b.origen.campania ? String(b.origen.campania).slice(0, 80) : null } }
+        : {}),
       ...(b.accion === 'oauth_canjear' ? { vale: b.vale } : {}),
       ...(b.accion === 'oauth_registrar_celular' ? { vinculo: b.vinculo } : {}),
       ...(b.accion === 'canjear_vale' ? { valeRuleta: b.valeRuleta } : {}),

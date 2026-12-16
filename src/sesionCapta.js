@@ -3,6 +3,10 @@
 // la llave de la cuenta; el resto (nombre, celular) es para mostrar sin
 // esperar al servidor.
 import { almacenDelNavegador, guardarDatos } from '../shared/datosDelCliente.js'
+import { origenParaRegistro } from './embudo.js'
+
+// Las acciones que pueden crear una cuenta: viajan con el origen de la visita (Plataforma > Usuarios).
+const ACCIONES_DE_REGISTRO = new Set(['verificar', 'registrar_sin_codigo', 'oauth_registrar_celular'])
 
 const CLAVE = 'capta-sesion'
 const CLAVE_BENEFICIO = 'capta-beneficio-elegido'
@@ -95,6 +99,7 @@ export async function refrescarSesionGuardada(token) {
 
 /** Habla con /api/delivery/cuenta. Devuelve los datos o tira el mensaje para el cliente. */
 export async function pedirCuenta(metodo, cuerpo, token) {
+  if (cuerpo && ACCIONES_DE_REGISTRO.has(cuerpo.accion)) cuerpo = { ...cuerpo, origen: origenParaRegistro() }
   const respuesta = await fetch('/api/delivery/cuenta', {
     method: metodo,
     headers: {

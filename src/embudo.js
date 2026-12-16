@@ -111,3 +111,39 @@ export function registrarPaso(cuenta, evento, opciones = {}) {
     // el embudo nunca rompe el menu
   }
 }
+
+// ---- De donde llego la persona, para guardarlo en su cuenta al registrarse ----
+// Aparte del recuerdo del embudo: ese lo pisa "capta.ar" cuando se entra a un local desde la vitrina,
+// y aca importa por donde llego a la app (el anuncio, Instagram...). Gana la ultima llegada de afuera
+// de los ultimos DIAS_DE_RECUERDO dias. Se anota al cargar, cuando la URL todavia tiene el fbclid/utm.
+const CLAVE_ORIGEN = 'capta_origen_llegada'
+
+export function anotarOrigenDeLlegada() {
+  try {
+    if (typeof window === 'undefined') return
+    const visto = canalDeLaVisita({
+      search: window.location.search,
+      referrer: document.referrer,
+      userAgent: navigator.userAgent,
+      hostPropio: window.location.hostname,
+    })
+    if (visto.canal !== 'directo' && visto.canal !== 'capta') guardar(localStorage, CLAVE_ORIGEN, { ...visto, at: Date.now() })
+  } catch {
+    // sin almacenamiento no se mide
+  }
+}
+
+/** { canal, campania } para mandar con el registro ("directo" si no llego de ningun lado medible). */
+export function origenParaRegistro() {
+  try {
+    const ahora = Date.now()
+    const propio = canalConRecuerdo({ canal: 'directo', campania: null }, leer(localStorage, CLAVE_ORIGEN), ahora)
+    if (propio.canal !== 'directo') return propio
+    const embudo = canalConRecuerdo({ canal: 'directo', campania: null }, leer(localStorage, CLAVE_RECUERDO), ahora)
+    return embudo.canal === 'capta' ? { canal: 'directo', campania: null } : embudo
+  } catch {
+    return { canal: 'directo', campania: null }
+  }
+}
+
+anotarOrigenDeLlegada()
