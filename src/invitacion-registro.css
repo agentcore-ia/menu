@@ -266,83 +266,88 @@
   text-wrap: pretty;
 }
 
-.ir-premios {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin: 14px 0 0;
-  padding: 0;
-  list-style: none;
+.ir-caja-invitacion {
+  overflow: hidden;
 }
 
-.ir-premios li {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 7px 11px;
-  border: 1.5px solid #ffd2b8;
-  border-radius: 12px;
-  background: linear-gradient(180deg, #fff9f5, #fff1e8);
-  color: #b8360a;
-  font-size: 13.5px;
-  white-space: nowrap;
-  font-weight: 800;
-  animation: ir-ficha 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+.ir-caja-invitacion .ir-cerrar {
+  width: 44px;
+  height: 44px;
+  background: #fff5ee;
+  color: #592b18;
 }
 
-.ir-premios .ir-icono {
-  font-size: 18px;
+.ir-caja-invitacion .ir-escena {
+  height: clamp(96px, 24dvh, 144px);
+  background: radial-gradient(ellipse at 52% 90%, #ffe1c9, transparent 70%), #fff3e9;
 }
 
-.ir-ventajas {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  margin: 16px 0 0;
-  padding: 12px 8px;
-  border-radius: 18px;
-  background: #faf7f3;
-  list-style: none;
+.ir-caja-invitacion .ir-rueda.rl-rueda {
+  width: clamp(68px, 18dvh, 104px);
+  margin: 10px 0 0;
+  transform: translateX(38px);
+  filter: drop-shadow(0 6px 14px #86310c30);
 }
 
-.ir-ventajas li {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
+.ir-caja-invitacion .ir-rueda .rl-disco text {
+  display: none;
 }
 
-.ir-ventaja-icono {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
-  background: #fff;
-  color: #f4511e;
-  box-shadow: 0 1px 3px rgba(28, 25, 23, 0.08);
+.ir-caja-invitacion .ir-mascota {
+  height: clamp(72px, 19dvh, 112px);
+  margin: 0;
+  filter: drop-shadow(0 6px 10px #86310c25);
 }
 
-.ir-ventaja-icono .ir-icono {
-  font-size: 19px;
+.ir-caja-invitacion .ir-escena-con-rueda .ir-mascota {
+  bottom: auto;
+  left: auto;
+  right: calc(50% + 27px);
+  top: 50%;
+  transform: translateY(-50%);
 }
 
-.ir-ventajas li > span:last-child {
-  display: grid;
-  gap: 0;
+.ir-caja-invitacion .ir-cuerpo {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 20px 12px;
 }
 
-.ir-ventajas strong {
-  font-size: 12.5px;
-  font-weight: 800;
-  line-height: 1.25;
+.ir-caja-invitacion .ir-letra {
+  margin-top: 8px;
+  color: #746259;
 }
 
-.ir-ventajas small {
-  color: #78716c;
-  font-size: 11.5px;
-  font-weight: 600;
-  line-height: 1.3;
+.ir-acciones-invitacion {
+  flex: 0 0 auto;
+  padding: 4px 20px max(6px, env(safe-area-inset-bottom));
+  text-align: center;
+}
+
+.ir-acciones-invitacion .ir-principal {
+  height: auto;
+  min-height: 48px;
+  margin-top: 0;
+  padding: 10px 12px;
+  background: #c83b08;
+  box-shadow: none;
+}
+
+.ir-acciones-invitacion .ir-despues {
+  min-height: 44px;
+  margin-top: 0;
+  color: #6b5144;
+}
+
+@media (max-height: 360px) {
+  .ir-caja-invitacion .ir-escena {
+    display: none;
+  }
+
+  .ir-caja-invitacion .ir-cuerpo {
+    padding: 14px 54px 6px;
+  }
 }
 
 .ir-principal {
@@ -582,13 +587,6 @@
   }
 }
 
-@keyframes ir-ficha {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.9);
-  }
-}
-
 @keyframes ir-brillo {
   0% {
     transform: translateX(-100%);
@@ -607,7 +605,6 @@
   .ir-papelito,
   .ir-mascota,
   .ir-sello,
-  .ir-premios li,
   .cd-giro-regalo::after {
     animation: none !important;
   }
