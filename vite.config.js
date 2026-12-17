@@ -62,6 +62,7 @@ export default defineConfig({
         dolce: resolve(__dirname, 'dolce.html'),
         'roll-y-va': resolve(__dirname, 'roll-y-va.html'),
         'mr-pasteleria': resolve(__dirname, 'mr-pasteleria.html'),
+        papparella: resolve(__dirname, 'papparella.html'),
         'milkey-helados': resolve(__dirname, 'milkey-helados.html'),
         panacea: resolve(__dirname, 'panacea.html'),
         racing: resolve(__dirname, 'racing.html'),
