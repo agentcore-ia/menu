@@ -5,7 +5,6 @@ import { eventoMeta } from './pixelMeta.js'
 import { useEffect, useRef, useState } from 'react'
 import { Ingresar } from './CuentaCapta.jsx'
 import { Rueda } from './RuletaCapta.jsx'
-import { premiosDeLaRueda } from '../shared/invitarRegistro.js'
 import { almacenDelNavegador } from '../shared/datosDelCliente.js'
 import { guardarGiroSinCuenta, prepararGiroSinCuenta, guardarRegistroRuleta, leerRegistroRuleta } from '../shared/ruletaSinRegistro.js'
 import { celularValido, MENSAJE_CELULAR_INVALIDO, normalizarCelular } from '../shared/celular.js'
@@ -33,12 +32,6 @@ const PAPELITOS = [
   { x: 88, y: 84, c: '#fff', d: 0.3, r: 35 },
 ]
 
-const VENTAJAS = [
-  { icono: 'stars', titulo: 'Sumás puntos', texto: 'en cada pedido' },
-  { icono: 'sell', titulo: 'Cupones', texto: 'solo para vos' },
-  { icono: 'redeem', titulo: 'Promos de estreno', texto: 'solo estos días' },
-]
-
 /**
  * `vidriera`: { activa, gajos, diasValidez } de la ruleta, o null si no hay.
  * `onAhoraNo`: cerro sin crear la cuenta. `onEntro(sesion, nueva)`: ya entro.
@@ -58,7 +51,7 @@ export function InvitacionRegistro({ vidriera, giroPendiente = null, onGiro, onA
   const caja = useRef(null)
   const conRuleta = Boolean(vidriera?.activa && vidriera.gajos?.length > 1)
   const sinVerificacion = vidriera?.beneficiosSinVerificacion === true
-  const premios = conRuleta ? premiosDeLaRueda(vidriera.gajos) : []
+  const invitando = paso === 'invitar'
 
   useEffect(() => {
     if (fase !== 'girando') return undefined
@@ -175,7 +168,7 @@ export function InvitacionRegistro({ vidriera, giroPendiente = null, onGiro, onA
     <div ref={fondo} className={conTeclado ? 'ir-fondo ir-con-teclado' : 'ir-fondo'} onClick={onAhoraNo}>
       <div
         ref={caja}
-        className={paso === 'ingresar' ? 'ir-caja ir-caja-ingresando' : 'ir-caja'}
+        className={`ir-caja${invitando ? ' ir-caja-invitacion' : ''}${paso === 'ingresar' ? ' ir-caja-ingresando' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="ir-titulo"
@@ -186,8 +179,8 @@ export function InvitacionRegistro({ vidriera, giroPendiente = null, onGiro, onA
         </button>
 
         <div className={conRuleta ? 'ir-escena ir-escena-con-rueda' : 'ir-escena'} aria-hidden="true">
-          <span className="ir-rayos" />
-          {PAPELITOS.map((p, i) => (
+          {!invitando ? <span className="ir-rayos" /> : null}
+          {!invitando && PAPELITOS.map((p, i) => (
             <span
               key={i}
               className="ir-papelito"
@@ -201,7 +194,7 @@ export function InvitacionRegistro({ vidriera, giroPendiente = null, onGiro, onA
             <source media="(prefers-reduced-motion: reduce)" srcSet="/capta/marca/mascota-regalo.webp" />
             <img className="ir-mascota" src="/capta/marca/mascota-regalo-animada.webp" alt="" width="242" height="304" />
           </picture>
-          {conRuleta ? (
+          {conRuleta && !invitando ? (
             <span className="ir-sello">
               <Icono nombre="featured_seasonal_and_gifts" /> 1 giro gratis
             </span>
@@ -209,53 +202,16 @@ export function InvitacionRegistro({ vidriera, giroPendiente = null, onGiro, onA
         </div>
 
         <div className="ir-cuerpo">
-          {paso === 'invitar' ? (
+          {invitando ? (
             <>
-              <span className="ir-etiqueta">Lanzamiento Capta · Chivilcoy</span>
-              <h2 id="ir-titulo">{conRuleta ? 'Registrate y descubrí tu premio' : 'Sumate a Capta y ganá beneficios'}</h2>
+              {conRuleta ? <span className="ir-etiqueta"><Icono nombre="redeem" /> 1 giro gratis</span> : null}
+              <h2 id="ir-titulo">{conRuleta ? 'Descubrí tu premio' : 'Sumate a Capta'}</h2>
               <p className="ir-bajada">
                 {conRuleta
-                  ? sinVerificacion ? 'Registrate con tu nombre y celular, girá y disfrutá tu premio.' : vidriera?.registroSinCodigo ? 'Dejanos tu nombre y celular para jugar. Verificás tu número después, para usar el premio.' : 'Creá tu cuenta y descubrí tu premio de bienvenida.'
-                  : 'Creá tu cuenta gratis con tu celular y empezá a aprovecharla en tu próximo pedido.'}
+                  ? 'Creá tu cuenta y girá por descuentos, puntos o regalos.'
+                  : 'Creá tu cuenta gratis y accedé a beneficios para tus pedidos.'}
               </p>
-
-              {premios.length ? (
-                <ul className="ir-premios" aria-label="Premios de la ruleta">
-                  {premios.map((p, i) => (
-                    <li key={p.etiqueta} style={{ animationDelay: `${0.15 + i * 0.08}s` }}>
-                      <Icono nombre={p.icono} />
-                      {p.etiqueta}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-
-              <ul className="ir-ventajas">
-                {VENTAJAS.map((v) => (
-                  <li key={v.icono}>
-                    <span className="ir-ventaja-icono">
-                      <Icono nombre={v.icono} />
-                    </span>
-                    <span>
-                      <strong>{v.titulo}</strong>
-                      <small>{v.texto}</small>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-
-              {error ? <p className="rl-error" role="alert">{error}</p> : null}
-              <button type="button" className="ir-principal" onClick={() => setPaso(conRuleta && vidriera?.registroSinCodigo ? 'registrar' : 'ingresar')}>
-                {conRuleta ? 'Registrarme para jugar' : 'Crear mi cuenta'}
-                <Icono nombre="arrow_forward" />
-              </button>
-              <button type="button" className="ir-despues" onClick={onAhoraNo}>
-                Ahora no
-              </button>
-              <p className="ir-letra">
-                <Icono nombre="lock" />
-                {conRuleta ? sinVerificacion ? 'Un beneficio de bienvenida por persona, para cuentas nuevas.' : 'Un beneficio de bienvenida por persona, para cuentas nuevas. La verificación se pide para usar el premio.' : 'Registrate para acceder a tus beneficios.'}
-              </p>
+              {conRuleta ? <p className="ir-letra">Un giro por persona, para cuentas nuevas.</p> : null}
             </>
           ) : paso === 'registrar' ? (
             <>
@@ -310,6 +266,15 @@ export function InvitacionRegistro({ vidriera, giroPendiente = null, onGiro, onA
             </>
           )}
         </div>
+        {invitando ? (
+          <div className="ir-acciones-invitacion">
+            <button type="button" className="ir-principal" onClick={() => { setError(''); setPaso(conRuleta && vidriera?.registroSinCodigo ? 'registrar' : 'ingresar') }}>
+              {conRuleta ? 'Registrarme para jugar' : 'Crear mi cuenta'}
+              <Icono nombre="arrow_forward" />
+            </button>
+            <button type="button" className="ir-despues" onClick={onAhoraNo}>Ahora no</button>
+          </div>
+        ) : null}
       </div>
     </div>
   )
