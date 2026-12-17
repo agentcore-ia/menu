@@ -11644,32 +11644,15 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
               </section>
             ) : null}
 
-            {status === 'ready' && puedeProgramar ? (
-              <section className="closed-order-banner closed-order-banner-programar" role="status" aria-live="polite">
-                <div>
-                  <strong>Estamos cerrados ahora</strong>
-                  <p>Armá tu pedido igual y programalo: lo preparamos para la hora que elijas.</p>
-                </div>
-                <span>Primer turno: {turnosProgramables[0].texto}</span>
-              </section>
-            ) : null}
-
-            {status === 'ready' && orderingBlocked ? (
+            {status === 'ready' && (orderingBlocked || puedeProgramar) && (!vistaCapta || orderingStatus.paused) ? (
               <section className="closed-order-banner" role="status" aria-live="polite">
-                <div>
-                  {/* Pausa manual (un temporal, por ejemplo): se muestra el mensaje del local tal cual. */}
-                  <strong>{orderingStatus.paused ? orderingStatus.titulo || 'Pedidos pausados' : 'Estamos cerrados ahora'}</strong>
-                  <p>
-                    {orderingStatus.paused
-                      ? orderingStatus.message
-                      : 'Podes mirar el menu, pero los pedidos se habilitan en horario de atencion.'}
-                  </p>
-                </div>
-                {orderingStatus.paused ? null : (
-                  <span>
-                    {orderingStatus.nextOpenText ||
-                      (orderingStatus.scheduleText ? `Hoy: ${orderingStatus.scheduleText}` : 'Pedidos pausados')}
-                  </span>
+                {orderingStatus.paused ? (
+                  <div>
+                    <strong>{orderingStatus.titulo || 'Pedidos pausados'}</strong>
+                    <p>{orderingStatus.message}</p>
+                  </div>
+                ) : (
+                  <strong>{orderingStatus.nextOpenText || 'Cerrado ahora'}</strong>
                 )}
               </section>
             ) : null}
