@@ -35,6 +35,7 @@ let productosDeLaVitrina = { at: 0, datos: null }
 let configDeLaVitrina = { at: 0, valor: null }
 // Los productos que el admin fijo en "Explora" (capta_ajustes 'vitrina_destacados'), un minuto.
 let destacadosDeLaVitrina = { at: 0, valor: null }
+let agendaDeLaVitrina = { at: 0, valor: null }
 
 /**
  * Cuanto tarda cada local de verdad (lo mide el dashboard con las entregas de
@@ -852,17 +853,38 @@ export class SupabaseMenuRepository {
    * destacados) y se mezcla por dia, para que no salgan siempre los mismos ni
    * un solo comercio se coma el slider. Abiertos primero.
    */
+  async cargarAgendaOferta() {
+    if (Date.now() - agendaDeLaVitrina.at < 30000) return agendaDeLaVitrina.valor
+    try {
+      const filas = await this.request('/capta_ajustes?clave=eq.oferta_dia_semanal&select=valor')
+      const cruda = filas?.[0]?.valor
+      const valor = Array.isArray(cruda) && cruda.length === 7
+        ? cruda.map(id => typeof id === 'string' ? id : null)
+        : null
+      agendaDeLaVitrina = { at: Date.now(), valor }
+    } catch {
+      // Mantener lo último leído ante una interrupción breve de la base.
+      agendaDeLaVitrina.at = Date.now() - 20000
+    }
+    return agendaDeLaVitrina.valor
+  }
+
   async slidersVitrina(ciudad = '') {
     const config = await this.cargarConfigVitrina()
-    const cupos = new Map((await this.cargarCuposLanzamiento(config.sliders)).map((c) => [c.producto_id, c]))
+    const [cuposFilas, agendaOferta] = await Promise.all([
+      this.cargarCuposLanzamiento(config.sliders),
+      this.cargarAgendaOferta(),
+    ])
+    const cupos = new Map(cuposFilas.map(c => [c.producto_id, c]))
+    const agenda = agendaOferta ? { agendaOferta } : {}
     const activos = normalizarSliders(config.sliders).filter((s) => s.activo && s.productos.length > 0)
-    if (!activos.length) return { sliders: [] }
+    if (!activos.length) return { sliders: [], ...agenda }
     await this.buscarEnVitrina('xx')
     const cache = productosDeLaVitrina.datos
-    if (!cache) return { sliders: [] }
+    if (!cache) return { sliders: [], ...agenda }
     const porId = new Map(cache.vendibles.map((p) => [String(p.id), p]))
     const ciudadPedida = normalizarTexto(ciudad)
-    return { sliders: activos.map((s) => ({
+    return { ...agenda, sliders: activos.map((s) => ({
       id: s.id, titulo: s.titulo,
       productos: s.productos.flatMap((e) => {
         const p = porId.get(e.productoId)
@@ -873,6 +895,7 @@ export class SupabaseMenuRepository {
         const promocion = p.capta_launch_exclusive !== true && precio < habitual
         const foto = p.image_url || (/helad|formato.?tama/i.test(`${p.category || ''} ${p.name || ''}`) ? '/gelato/flavor-fresa.png' : local.logo || null)
         return [{ id: p.id, nombre: p.name, foto, precio, agotado: cupos.get(p.id)?.agotado === true,
+          ofertaAgendable: promocion || (p.capta_launch_exclusive === true && e.precio !== null),
           precioHabitual: promocion ? habitual : null, porcentajeDescuento: promocion ? e.porcentaje ?? null : null, local: { slug: local.slug, nombre: local.nombre, abierto: local.abierto,
           programable: local.programable, proximaApertura: local.proximaApertura, tiempo: local.tiempo, logo: local.logo, color: local.color } }]
       }),

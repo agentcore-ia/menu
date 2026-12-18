@@ -407,19 +407,25 @@ function PromosDeHoy({ locales }) {
 
 // Los carruseles configurados en el panel también aportan la oferta del día.
 function useSlidersDelInicio(ciudad, activo) {
-  const [datos, setDatos] = useState({ ciudad: null, sliders: [] })
+  const [datos, setDatos] = useState({ ciudad: null, sliders: [], agendaOferta: null })
   useEffect(() => {
     if (!activo) return undefined
     const abortar = new AbortController()
     const consultar = () => fetch(`/api/delivery/sliders?ciudad=${encodeURIComponent(ciudad || '')}`, { signal: abortar.signal, cache: 'no-store' })
       .then((r) => r.ok ? r.json() : { sliders: [] })
-      .then((d) => { if (!abortar.signal.aborted) setDatos({ ciudad, sliders: Array.isArray(d.sliders) ? d.sliders : [] }) })
+      .then(d => {
+        if (!abortar.signal.aborted) setDatos({
+          ciudad,
+          sliders: Array.isArray(d.sliders) ? d.sliders : [],
+          agendaOferta: Array.isArray(d.agendaOferta) ? d.agendaOferta : null,
+        })
+      })
       .catch(() => {})
     void consultar()
     const reloj = window.setInterval(consultar, 30000)
     return () => { abortar.abort(); window.clearInterval(reloj) }
   }, [ciudad, activo])
-  return datos.ciudad === ciudad ? datos.sliders : []
+  return datos.ciudad === ciudad ? datos : { sliders: [], agendaOferta: null }
 }
 
 function SlidersDelInicio({ sliders }) {
@@ -431,7 +437,7 @@ function SlidersDelInicio({ sliders }) {
   ))
 }
 
-function InicioDinamico({ ciudad, sliders }) {
+function InicioDinamico({ ciudad, sliders, agendaOferta }) {
   const [datos, setDatos] = useState(null)
   const [momento, setMomento] = useState(momentoDelInicio)
   const [diaPrevia, setDiaPrevia] = useState(0)
@@ -456,7 +462,7 @@ function InicioDinamico({ ciudad, sliders }) {
 
   const franja = franjaPrevia || momento.franja
   const { oferta, destacado, recomendaciones } = seleccionarInicio({
-    productos: datos?.ciudad === ciudad ? datos.productos : [], sliders, dia: momento.dia + diaPrevia, franja,
+    productos: datos?.ciudad === ciudad ? datos.productos : [], sliders, dia: momento.dia + diaPrevia, franja, agendaOferta,
   })
   if (!destacado) return null
   const titulo = oferta ? 'Oferta del día' : 'Destacado de hoy'
@@ -1941,7 +1947,7 @@ export default function CaptaDeliveryApp() {
   }
 
   const esInicio = vista === 'inicio' && !consulta
-  const slidersInicio = useSlidersDelInicio(ciudad, esInicio && !cargando)
+  const { sliders: slidersInicio, agendaOferta } = useSlidersDelInicio(ciudad, esInicio && !cargando)
   const esBusqueda = vista === 'inicio' && Boolean(consulta)
   const esLista = ['todos', 'grupo', 'guardados'].includes(vista) || esBusqueda
   const tituloLista =
@@ -2046,7 +2052,7 @@ export default function CaptaDeliveryApp() {
 
             {seccionVitrina('categorias') ? <Categorias onElegir={abrirGrupo} onVerTodas={() => setHoja('categorias')} /> : null}
 
-            {!cargando ? <InicioDinamico key={ciudad} ciudad={ciudad} sliders={slidersInicio} /> : null}
+            {!cargando ? <InicioDinamico key={ciudad} ciudad={ciudad} sliders={slidersInicio} agendaOferta={agendaOferta} /> : null}
 
             {!cargando ? <SlidersDelInicio sliders={slidersInicio} /> : null}
 

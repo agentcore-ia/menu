@@ -35,3 +35,18 @@ test('sin descuento hay un destacado regular y las recomendaciones respetan cate
   assert.equal(resultado.destacado, cafe)
   assert.deepEqual(resultado.recomendaciones, [chipa, helado, pizza])
 })
+
+test('la agenda elige el producto del día local y deja los días vacíos sin oferta', () => {
+  const lunes = momentoDelInicio(new Date('2026-12-21T23:00:00Z'))
+  const promo = producto('a', 'Muzzarella', { precioHabitual: 2000, ofertaAgendable: true })
+  const agotada = producto('b', 'Empanadas', { precioHabitual: 2000, ofertaAgendable: true, agotado: true })
+  const regular = producto('c', 'Helado')
+  const entrada = { productos: [regular], sliders: [{ productos: [promo, agotada] }], franja: lunes.franja, agendaOferta: ['b', null, 'a', null, null, null, null] }
+  const oferta = seleccionarInicio({ ...entrada, dia: lunes.dia })
+  assert.equal(oferta.destacado, agotada)
+  assert.equal(oferta.oferta, true)
+  assert.equal(seleccionarInicio({ ...entrada, dia: lunes.dia + 7 }).destacado, agotada)
+  assert.equal(seleccionarInicio({ ...entrada, dia: lunes.dia + 1 }).destacado, regular)
+  assert.equal(seleccionarInicio({ ...entrada, dia: lunes.dia + 1 }).oferta, false)
+  assert.equal(seleccionarInicio({ ...entrada, dia: lunes.dia + 2, sliders: [] }).destacado, regular)
+})
