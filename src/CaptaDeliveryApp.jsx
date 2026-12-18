@@ -54,6 +54,7 @@ import { leerUltimosPedidos, resumenDelPedido } from '../shared/volverAPedir.js'
 import { coincideConElRubro, normalizarTexto, palabrasDeLaBusqueda } from '../shared/busquedaProductos.js'
 import { eventoMeta, iniciarPixelMeta } from './pixelMeta.js'
 import './CaptaDelivery.css'
+import { FRANJAS_INICIO, momentoDelInicio, seleccionarInicio } from '../shared/inicioDinamico.js'
 
 // "Elegí tu ciudad": las que no se ofrecen aunque haya un local cargado ahí (pedido del usuario, 2/12:
 // Chacabuco), y las que se anuncian sin poder elegirse todavía.
@@ -404,14 +405,11 @@ function PromosDeHoy({ locales }) {
   )
 }
 
-/**
- * "Explorá": un slider con productos destacados de distintos comercios. Tocar
- * uno abre su ficha en el menu del comercio. Si no hay nada para mostrar (sin
- * fotos, ciudad sin comercios abiertos) la seccion no aparece.
- */
-function SlidersDelInicio({ ciudad }) {
+// Los carruseles configurados en el panel también aportan la oferta del día.
+function useSlidersDelInicio(ciudad, activo) {
   const [datos, setDatos] = useState({ ciudad: null, sliders: [] })
   useEffect(() => {
+    if (!activo) return undefined
     const abortar = new AbortController()
     const consultar = () => fetch(`/api/delivery/sliders?ciudad=${encodeURIComponent(ciudad || '')}`, { signal: abortar.signal, cache: 'no-store' })
       .then((r) => r.ok ? r.json() : { sliders: [] })
@@ -420,9 +418,12 @@ function SlidersDelInicio({ ciudad }) {
     void consultar()
     const reloj = window.setInterval(consultar, 30000)
     return () => { abortar.abort(); window.clearInterval(reloj) }
-  }, [ciudad])
-  if (datos.ciudad !== ciudad) return null
-  return datos.sliders.map((s) => (
+  }, [ciudad, activo])
+  return datos.ciudad === ciudad ? datos.sliders : []
+}
+
+function SlidersDelInicio({ sliders }) {
+  return sliders.map((s) => (
     <section className="cd-tira cd-explora cd-ofertas" key={s.id} aria-label={s.titulo}>
       <div className="cd-titulo-seccion"><h2>{s.titulo}</h2><span className="cd-ofertas-etiqueta">{s.productos.some((p) => p.precioHabitual) ? 'Solo en Capta' : 'Para vos'}</span></div>
       <div className="cd-carrusel">{s.productos.map((p) => <ProductoExplora key={p.id} p={p} permitirSinFoto />)}</div>
@@ -430,35 +431,62 @@ function SlidersDelInicio({ ciudad }) {
   ))
 }
 
-function Explora({ ciudad }) {
-  const [productos, setProductos] = useState([])
+function InicioDinamico({ ciudad, sliders }) {
+  const [datos, setDatos] = useState(null)
+  const [momento, setMomento] = useState(momentoDelInicio)
+  const [diaPrevia, setDiaPrevia] = useState(0)
+  const [franjaPrevia, setFranjaPrevia] = useState('')
   useEffect(() => {
-    let vivo = true
-    fetch(`/api/delivery/explora?ciudad=${encodeURIComponent(ciudad || '')}`)
-      .then((respuesta) => (respuesta.ok ? respuesta.json() : { productos: [] }))
-      .then((datos) => {
-        if (vivo) setProductos(Array.isArray(datos?.productos) ? datos.productos : [])
-      })
-      .catch(() => {
-        if (vivo) setProductos([])
-      })
+    const abortar = new AbortController()
+    const consultar = () => fetch(`/api/delivery/explora?ciudad=${encodeURIComponent(ciudad || '')}`, { signal: abortar.signal })
+      .then(r => r.ok ? r.json() : { productos: [] })
+      .then(d => {
+        if (!abortar.signal.aborted) setDatos({ ciudad, productos: Array.isArray(d.productos) ? d.productos : [] })
+      }).catch(() => {})
+    void consultar()
+    const reloj = window.setInterval(() => {
+      setMomento(momentoDelInicio())
+      void consultar()
+    }, 60000)
     return () => {
-      vivo = false
+      abortar.abort()
+      window.clearInterval(reloj)
     }
   }, [ciudad])
 
-  if (productos.length < 3) return null
+  const franja = franjaPrevia || momento.franja
+  const { oferta, destacado, recomendaciones } = seleccionarInicio({
+    productos: datos?.ciudad === ciudad ? datos.productos : [], sliders, dia: momento.dia + diaPrevia, franja,
+  })
+  if (!destacado) return null
+  const titulo = oferta ? 'Oferta del día' : 'Destacado de hoy'
   return (
-    <section className="cd-tira cd-explora" aria-label={textoVitrina('explora')}>
-      <div className="cd-titulo-seccion">
-        <h2>{textoVitrina('explora')}</h2>
-      </div>
-      <div className="cd-carrusel">
-        {productos.map((p) => (
-          <ProductoExplora key={`${p.local.slug}-${p.id}`} p={p} />
-        ))}
-      </div>
-    </section>
+    <>
+      {import.meta.env.DEV ? (
+        <div className="cd-inicio-previa" aria-label="Controles de vista previa">
+          <span>Vista previa de la rotación</span>
+          <label>Día <select value={diaPrevia} onChange={e => setDiaPrevia(Number(e.target.value))}>
+            <option value={0}>Hoy</option><option value={1}>Mañana</option><option value={2}>Pasado mañana</option>
+          </select></label>
+          <label>Momento <select value={franjaPrevia} onChange={e => setFranjaPrevia(e.target.value)}>
+            <option value="">Hora actual</option>
+            {Object.entries(FRANJAS_INICIO).map(([id, f]) => <option key={id} value={id}>{f.texto}</option>)}
+          </select></label>
+        </div>
+      ) : null}
+      <section className="cd-tira cd-oferta-diaria" aria-label={titulo}>
+        <div className="cd-titulo-seccion"><h2>{titulo}</h2></div>
+        <ProductoExplora key={destacado.id} p={destacado} permitirSinFoto />
+      </section>
+      {recomendaciones.length ? (
+        <section className="cd-tira cd-para-hoy cd-ofertas" aria-label="Para pedir hoy">
+          <div className="cd-titulo-seccion"><h2>Para pedir hoy</h2><span className="cd-ofertas-etiqueta">{FRANJAS_INICIO[franja].texto}</span></div>
+          <div className="cd-carrusel">
+            {recomendaciones.map(p => <ProductoExplora key={p.id} p={p} permitirSinFoto />)}
+          </div>
+        </section>
+      ) : null}
+    </>
   )
 }
 
@@ -1913,6 +1941,7 @@ export default function CaptaDeliveryApp() {
   }
 
   const esInicio = vista === 'inicio' && !consulta
+  const slidersInicio = useSlidersDelInicio(ciudad, esInicio && !cargando)
   const esBusqueda = vista === 'inicio' && Boolean(consulta)
   const esLista = ['todos', 'grupo', 'guardados'].includes(vista) || esBusqueda
   const tituloLista =
@@ -2015,12 +2044,11 @@ export default function CaptaDeliveryApp() {
 
             {seccionVitrina('beneficios') ? <BeneficiosParaVos cupones={cupones} locales={locales} elegido={beneficioElegido} onElegir={elegirBeneficio} /> : null}
 
-            {!cargando ? <SlidersDelInicio ciudad={ciudad} /> : null}
-
             {seccionVitrina('categorias') ? <Categorias onElegir={abrirGrupo} onVerTodas={() => setHoja('categorias')} /> : null}
 
-            {/* Justo debajo de las categorias y antes de la lista de comercios: asi se ve sin bajar. */}
-            {!cargando && seccionVitrina('explora') ? <Explora ciudad={ciudad} /> : null}
+            {!cargando ? <InicioDinamico key={ciudad} ciudad={ciudad} sliders={slidersInicio} /> : null}
+
+            {!cargando ? <SlidersDelInicio sliders={slidersInicio} /> : null}
 
             <section className="cd-seccion cd-locales-inicio" aria-label="Comercios">
               <div className="cd-seccion-cabeza">
