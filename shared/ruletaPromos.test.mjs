@@ -120,6 +120,7 @@ test('la creación del pedido bloquea cualquier beneficio antes de registrar o c
   let writes = 0
   repo.request = async (ruta, opciones = {}) => {
     if (opciones.method && opciones.method !== 'GET') writes++
+    if (ruta.startsWith('/capta_ajustes?clave=eq.oferta_dia_semanal')) return []
     assert.match(ruta, /^\/capta_vitrina_config/)
     return [{ config: { sliders } }]
   }

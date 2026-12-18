@@ -418,6 +418,7 @@ function useSlidersDelInicio(ciudad, activo) {
           ciudad,
           sliders: Array.isArray(d.sliders) ? d.sliders : [],
           agendaOferta: Array.isArray(d.agendaOferta) ? d.agendaOferta : null,
+          ofertaProgramada: d.ofertaProgramada ?? null,
         })
       })
       .catch(() => {})
@@ -437,7 +438,7 @@ function SlidersDelInicio({ sliders }) {
   ))
 }
 
-function InicioDinamico({ ciudad, sliders, agendaOferta }) {
+function InicioDinamico({ ciudad, sliders, agendaOferta, ofertaProgramada }) {
   const [datos, setDatos] = useState(null)
   const [momento, setMomento] = useState(momentoDelInicio)
   const [diaPrevia, setDiaPrevia] = useState(0)
@@ -462,7 +463,7 @@ function InicioDinamico({ ciudad, sliders, agendaOferta }) {
 
   const franja = franjaPrevia || momento.franja
   const { oferta, destacado, recomendaciones } = seleccionarInicio({
-    productos: datos?.ciudad === ciudad ? datos.productos : [], sliders, dia: momento.dia + diaPrevia, franja, agendaOferta,
+    productos: datos?.ciudad === ciudad ? datos.productos : [], sliders, dia: momento.dia + diaPrevia, franja, agendaOferta, ofertaProgramada,
   })
   if (!destacado) return null
   const titulo = oferta ? 'Oferta del día' : 'Destacado de hoy'
@@ -1947,7 +1948,7 @@ export default function CaptaDeliveryApp() {
   }
 
   const esInicio = vista === 'inicio' && !consulta
-  const { sliders: slidersInicio, agendaOferta } = useSlidersDelInicio(ciudad, esInicio && !cargando)
+  const { sliders: slidersInicio, agendaOferta, ofertaProgramada } = useSlidersDelInicio(ciudad, esInicio && !cargando)
   const esBusqueda = vista === 'inicio' && Boolean(consulta)
   const esLista = ['todos', 'grupo', 'guardados'].includes(vista) || esBusqueda
   const tituloLista =
@@ -2052,7 +2053,7 @@ export default function CaptaDeliveryApp() {
 
             {seccionVitrina('categorias') ? <Categorias onElegir={abrirGrupo} onVerTodas={() => setHoja('categorias')} /> : null}
 
-            {!cargando ? <InicioDinamico key={ciudad} ciudad={ciudad} sliders={slidersInicio} agendaOferta={agendaOferta} /> : null}
+            {!cargando ? <InicioDinamico key={ciudad} ciudad={ciudad} sliders={slidersInicio} agendaOferta={agendaOferta} ofertaProgramada={ofertaProgramada} /> : null}
 
             {!cargando ? <SlidersDelInicio sliders={slidersInicio} /> : null}
 

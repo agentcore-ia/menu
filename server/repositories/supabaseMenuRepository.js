@@ -1,4 +1,5 @@
 import { normalizarSliders, preciosDeSliders, precioConOferta, productoVisibleEnCanal, limitesDeLanzamiento } from '../../shared/slidersCapta.js'
+import { leerAgendaOferta, ofertaDiariaVigente, RUTA_AGENDA_OFERTAS } from '../../shared/ofertaDiaria.js'
 import { envioLoPagaElLocal, montoEnvioGratis } from '../../shared/envioDelLocal.js'
 import {
   isMissingSupabaseRelationError,
@@ -807,7 +808,7 @@ export class SupabaseMenuRepository {
     const { vendibles, localPorId } = productosDeLaVitrina.datos
     const ciudadBuscada = normalizarTexto(ciudad)
     const sliders = (await this.cargarConfigVitrina()).sliders
-    const ofertas = preciosDeSliders(sliders)
+    const ofertas = preciosDeSliders(sliders, ofertaDiariaVigente(await this.cargarAgendaOferta()))
     const deLaCiudad = ciudadBuscada
       ? vendibles.filter((p) => normalizarTexto(localPorId.get(p.restaurant_id)?.ciudad) === ciudadBuscada)
       : vendibles
@@ -856,11 +857,8 @@ export class SupabaseMenuRepository {
   async cargarAgendaOferta() {
     if (Date.now() - agendaDeLaVitrina.at < 30000) return agendaDeLaVitrina.valor
     try {
-      const filas = await this.request('/capta_ajustes?clave=eq.oferta_dia_semanal&select=valor')
-      const cruda = filas?.[0]?.valor
-      const valor = Array.isArray(cruda) && cruda.length === 7
-        ? cruda.map(id => typeof id === 'string' ? id : null)
-        : null
+      const filas = await this.request(RUTA_AGENDA_OFERTAS)
+      const valor = leerAgendaOferta(filas?.[0]?.valor)
       agendaDeLaVitrina = { at: Date.now(), valor }
     } catch {
       // Mantener lo último leído ante una interrupción breve de la base.
@@ -876,30 +874,39 @@ export class SupabaseMenuRepository {
       this.cargarAgendaOferta(),
     ])
     const cupos = new Map(cuposFilas.map(c => [c.producto_id, c]))
-    const agenda = agendaOferta ? { agendaOferta } : {}
+    const diaria = ofertaDiariaVigente(agendaOferta)
+    const agenda = agendaOferta ? { agendaOferta: agendaOferta.map(p => p?.productoId ?? null) } : {}
     const activos = normalizarSliders(config.sliders).filter((s) => s.activo && s.productos.length > 0)
-    if (!activos.length) return { sliders: [], ...agenda }
+    if (!activos.length && !diaria) return { sliders: [], ...agenda }
     await this.buscarEnVitrina('xx')
     const cache = productosDeLaVitrina.datos
     if (!cache) return { sliders: [], ...agenda }
     const porId = new Map(cache.vendibles.map((p) => [String(p.id), p]))
     const ciudadPedida = normalizarTexto(ciudad)
-    return { ...agenda, sliders: activos.map((s) => ({
+    const ofertaPorProducto = preciosDeSliders(config.sliders, diaria)
+    const presentar = (productoId, sliderId, regla) => {
+      const p = porId.get(productoId)
+      const local = p && cache.localPorId.get(p.restaurant_id)
+      if (!p || !local || (p.capta_launch_exclusive === true && sliderId !== 'lanzamiento') || !productoVisibleEnCanal(p, { app: true, sliders: config.sliders }) || (ciudadPedida && normalizarTexto(local.ciudad) !== ciudadPedida)) return null
+      const habitual = Number(p.price)
+      const precio = precioConOferta(habitual, regla, p.capta_launch_exclusive === true)
+      const promocion = p.capta_launch_exclusive !== true && precio < habitual
+      const foto = p.image_url || (/helad|formato.?tama/i.test(`${p.category || ''} ${p.name || ''}`) ? '/gelato/flavor-fresa.png' : local.logo || null)
+      return { id: p.id, nombre: p.name, foto, precio, agotado: cupos.get(p.id)?.agotado === true,
+        ofertaAgendable: promocion || (p.capta_launch_exclusive === true && regla != null),
+        precioHabitual: promocion ? habitual : null, porcentajeDescuento: promocion ? regla?.porcentaje ?? null : null, local: { slug: local.slug, nombre: local.nombre, abierto: local.abierto,
+        programable: local.programable, proximaApertura: local.proximaApertura, tiempo: local.tiempo, logo: local.logo, color: local.color } }
+    }
+    const programada = diaria ? presentar(diaria.productoId, 'oferta-diaria', ofertaPorProducto.get(diaria.productoId)) : null
+    const sliders = activos.map(s => ({
       id: s.id, titulo: s.titulo,
-      productos: s.productos.flatMap((e) => {
-        const p = porId.get(e.productoId)
-        const local = p && cache.localPorId.get(p.restaurant_id)
-        if (!p || !local || (p.capta_launch_exclusive === true && s.id !== 'lanzamiento') || !productoVisibleEnCanal(p, { app: true, sliders: config.sliders }) || (ciudadPedida && normalizarTexto(local.ciudad) !== ciudadPedida)) return []
-        const habitual = Number(p.price)
-        const precio = precioConOferta(habitual, e.porcentaje != null ? { porcentaje: e.porcentaje } : e.precio, p.capta_launch_exclusive === true)
-        const promocion = p.capta_launch_exclusive !== true && precio < habitual
-        const foto = p.image_url || (/helad|formato.?tama/i.test(`${p.category || ''} ${p.name || ''}`) ? '/gelato/flavor-fresa.png' : local.logo || null)
-        return [{ id: p.id, nombre: p.name, foto, precio, agotado: cupos.get(p.id)?.agotado === true,
-          ofertaAgendable: promocion || (p.capta_launch_exclusive === true && e.precio !== null),
-          precioHabitual: promocion ? habitual : null, porcentajeDescuento: promocion ? e.porcentaje ?? null : null, local: { slug: local.slug, nombre: local.nombre, abierto: local.abierto,
-          programable: local.programable, proximaApertura: local.proximaApertura, tiempo: local.tiempo, logo: local.logo, color: local.color } }]
-      }),
-    })).filter((s) => s.productos.length) }
+      productos: s.productos.map(e => {
+        const regla = e.productoId === diaria?.productoId ? ofertaPorProducto.get(e.productoId)
+          : e.porcentaje != null ? { porcentaje: e.porcentaje } : e.precio
+        return presentar(e.productoId, s.id, regla)
+      }).filter(Boolean),
+    })).filter(s => s.productos.length)
+    return { ...agenda, sliders, ...(programada?.ofertaAgendable ? { ofertaProgramada: { dia: diaria.dia, producto: programada } } : {}) }
   }
 
   async cargarCuposLanzamiento(sliders) {
@@ -915,7 +922,7 @@ export class SupabaseMenuRepository {
     if (!cache) return { productos: [] }
     const { vendibles, localPorId } = cache
     const ciudadPedida = normalizarTexto(ciudad)
-    const ofertas = preciosDeSliders((await this.cargarConfigVitrina()).sliders)
+    const ofertas = preciosDeSliders((await this.cargarConfigVitrina()).sliders, ofertaDiariaVigente(await this.cargarAgendaOferta()))
     const dia = new Date().toISOString().slice(0, 10)
     const mezcla = (texto) => {
       let h = 2166136261

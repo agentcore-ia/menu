@@ -56,7 +56,7 @@ export function aplicarCuposAlMenu(menu, cupos) {
     cartAddonItems: (menu.cartAddonItems || []).map(cambiar), cartBeverageItems: (menu.cartBeverageItems || []).map(cambiar) }
 }
 
-export function preciosDeSliders(sliders) {
+export function preciosDeSliders(sliders, diaria = null) {
   productosSinComisionDeSliders(sliders)
   const precios = new Map()
   for (const s of normalizarSliders(sliders)) {
@@ -67,6 +67,10 @@ export function preciosDeSliders(sliders) {
       precios.set(p.productoId, oferta)
     }
   }
+  if (diaria) precios.set(diaria.productoId, {
+    precioDiario: diaria.precio,
+    ofertaAnterior: precios.get(diaria.productoId),
+  })
   return precios
 }
 
@@ -151,6 +155,11 @@ export function precioConOferta(habitual, oferta, exclusivo = false) {
   const base = Number(habitual)
   if (!Number.isFinite(base) || base <= 0) return 0
   if (oferta && typeof oferta === 'object') {
+    if (Number.isFinite(oferta.precioDiario) && oferta.precioDiario > 0) {
+      // Si el producto ya tenía otra oferta, se conserva el menor precio.
+      const anterior = precioConOferta(base, oferta.ofertaAnterior, exclusivo)
+      return exclusivo ? anterior : Math.min(anterior, oferta.precioDiario)
+    }
     const porcentaje = Number(oferta.porcentaje)
     return Number.isFinite(porcentaje) && porcentaje > 0 && porcentaje < 100
       ? Math.min(base, Math.max(1, Math.round(base * (1 - porcentaje / 100)))) : base
@@ -159,8 +168,8 @@ export function precioConOferta(habitual, oferta, exclusivo = false) {
   return Number.isFinite(precio) && precio > 0 ? (exclusivo ? precio : Math.min(base, precio)) : base
 }
 
-export function aplicarOfertasAlMenu(menu, sliders) {
-  const precios = preciosDeSliders(sliders)
+export function aplicarOfertasAlMenu(menu, sliders, diaria = null) {
+  const precios = preciosDeSliders(sliders, diaria)
   const lanzamiento = idsDePromosLanzamiento(sliders)
   const transformar = (p) => {
     const habitual = Number(p.unitPrice)
@@ -185,10 +194,11 @@ function precioDesactualizado() {
 }
 
 /** Recalcula el importe de una oferta con opciones del catálogo, antes de guardar un pedido. */
-export function validarLineasDeOferta(items, menu, sliders) {
-  const precios = preciosDeSliders(sliders)
+export function validarLineasDeOferta(items, menu, sliders, diaria = null) {
+  const precios = preciosDeSliders(sliders, diaria)
   const exentos = productosSinComisionDeSliders(sliders)
-  const catalogo = new Map((menu.categories || []).flatMap((c) => c.items || []).filter((p) => !p.isDailyMenu).map((p) => [String(p.productId || p.id), p]))
+  const productos = [...(menu.categories || []).flatMap(c => c.items || []), ...(menu.cartAddonItems || []), ...(menu.cartBeverageItems || [])]
+  const catalogo = new Map(productos.filter(p => !p.isDailyMenu).map(p => [String(p.productId || p.id), p]))
   return items.map((linea) => {
     const id = String(linea.productId || '')
     const producto = catalogo.get(id)
