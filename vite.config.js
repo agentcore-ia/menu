@@ -2,6 +2,9 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { resolve } from 'node:path'
 
+const previaCatalogo = process.env.CAPTA_PREVIA_CATALOGO === '1'
+const rutasPublicasPrevia = /^\/api\/(?:delivery\/(?:locales|sliders|explora|cupones|buscar|estado|mandados)|accounts\/[\w-]+\/menu)$/
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
@@ -9,9 +12,19 @@ export default defineConfig({
     {
       name: 'host-html-fallback',
       configureServer(server) {
-        server.middlewares.use((request, _response, next) => {
+        server.middlewares.use((request, response, next) => {
           const pathname = request.url?.split('?')[0] ?? '/'
           const consulta = request.url?.includes('?') ? request.url.slice(request.url.indexOf('?')) : ''
+          if (previaCatalogo && pathname.startsWith('/api/')) {
+            if (request.method !== 'GET' || !rutasPublicasPrevia.test(pathname)) {
+              response.statusCode = 403
+              response.setHeader('Content-Type', 'application/json')
+              response.end(JSON.stringify({ error: 'La vista local solo lee el catálogo público.' }))
+              return
+            }
+            delete request.headers.authorization
+            delete request.headers.cookie
+          }
           // La vitrina de Capta Delivery tiene su propio html: sin esto, en
           // desarrollo /pedi caia en el menu generico (host.html).
           if (pathname === '/pedi' || pathname.startsWith('/pedi/')) {
@@ -76,7 +89,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:8787',
+        target: previaCatalogo ? 'https://capta.ar' : 'http://127.0.0.1:8787',
         changeOrigin: true,
       },
     },
