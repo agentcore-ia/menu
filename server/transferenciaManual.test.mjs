@@ -49,7 +49,7 @@ test('crear transferencia manual solo deja pedido pendiente y datos de seguimien
   let guardado
   repo.request = async (ruta, opciones = {}) => {
     if (!opciones.method || opciones.method === 'GET') {
-      assert.ok(['/capta_vitrina_config', '/products?', '/mp_vinculos?', '/restaurant_payment_integrations?'].some((prefijo) => ruta.startsWith(prefijo)), ruta)
+      assert.ok(['/capta_vitrina_config', '/capta_ajustes?clave=eq.oferta_dia_semanal', '/products?', '/mp_vinculos?', '/restaurant_payment_integrations?'].some((prefijo) => ruta.startsWith(prefijo)), ruta)
       return []
     }
     escrituras.push(ruta)

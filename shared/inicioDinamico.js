@@ -27,16 +27,19 @@ function rotar(productos, indice) {
   return [...lista.slice(inicio), ...lista.slice(0, inicio)]
 }
 
-export function seleccionarInicio({ productos, sliders, dia, franja, agendaOferta = null }) {
+export function seleccionarInicio({ productos, sliders, dia, franja, agendaOferta = null, ofertaProgramada = null }) {
   const ofertas = [...new Map(sliders.flatMap(s => s.productos)
     .filter(p => comprable(p) && Number(p.precioHabitual) > Number(p.precio))
     .map(p => [String(p.id), p])).values()]
   const conFoto = ofertas.filter(foto)
   const lunesPrimero = (((dia + 3) % 7) + 7) % 7
   const productoProgramado = Array.isArray(agendaOferta) ? agendaOferta[lunesPrimero] : null
+  const programada = ofertaProgramada?.dia === dia && ofertaProgramada.producto?.id === productoProgramado
+    ? ofertaProgramada.producto : null
   // Después de guardar una agenda, los días vacíos tienen un destacado regular.
   const oferta = Array.isArray(agendaOferta)
-    ? sliders.flatMap(s => s.productos).find(p => p.id === productoProgramado && p.ofertaAgendable === true)
+    ? (programada || sliders.flatMap(s => s.productos).find(p => p.id === productoProgramado && p.ofertaAgendable === true
+        && !(ofertaProgramada?.producto?.id === p.id && ofertaProgramada.dia !== dia)))
     : rotar(conFoto.length ? conFoto : ofertas, dia)[0]
   const idsPromocionados = new Set(sliders.flatMap(s => s.productos.map(p => String(p.id))))
   const candidatos = productos.filter(p => comprable(p) && foto(p) && !idsPromocionados.has(String(p.id)))

@@ -1,4 +1,5 @@
 import { preciosDeSliders, validarLineasDeOferta, validarMaximoDeLanzamiento, productosSinComisionDeSliders, comisionDeOfertas, puntosDeOfertas, pedidoConPromosLanzamiento, validarBeneficiosDeLanzamiento, idsDePromosLanzamiento, MENSAJE_LANZAMIENTO_NO_ACUMULABLE, UUID_PRODUCTO } from '../../shared/slidersCapta.js'
+import { leerAgendaOferta, ofertaDiariaVigente, RUTA_AGENDA_OFERTAS } from '../../shared/ofertaDiaria.js'
 import { createMenuRepository } from './menuRepository.js'
 import { localPagaElEnvio } from '../../shared/envioDelLocal.js'
 import { registrarPedidoEnEmbudo } from '../embudo.js'
@@ -214,17 +215,21 @@ export class SupabaseOrderRepository {
     // Ofertas exclusivas de la app: precio, comisión y extras del catálogo, nunca del navegador.
     let slidersDelPedido = []
     if (deLaApp) {
-      const filas = await this.request('/capta_vitrina_config?id=eq.1&select=config')
+      const [filas, agenda] = await Promise.all([
+        this.request('/capta_vitrina_config?id=eq.1&select=config'),
+        this.request(RUTA_AGENDA_OFERTAS),
+      ])
+      const diaria = ofertaDiariaVigente(leerAgendaOferta(agenda?.[0]?.valor))
       const sliders = filas?.[0]?.config?.sliders
       validarBeneficiosDeLanzamiento(payload, sliders)
       slidersDelPedido = sliders
       const items = Array.isArray(payload.items) ? payload.items : []
       validarMaximoDeLanzamiento(items, sliders)
-      const precios = preciosDeSliders(sliders)
+      const precios = preciosDeSliders(sliders, diaria)
       const exentos = productosSinComisionDeSliders(sliders)
       if (items.some((p) => p.ofertaCapta || precios.has(String(p.productId || '')) || exentos.has(String(p.productId || '')))) {
         const menu = await createMenuRepository(this.config).getMenuByAccountId(accountId, { app: true, preciosHabituales: true })
-        payload = { ...payload, items: validarLineasDeOferta(items, menu, sliders) }
+        payload = { ...payload, items: validarLineasDeOferta(items, menu, sliders, diaria) }
       }
     }
 
