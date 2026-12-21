@@ -8390,6 +8390,7 @@ function CaptaFila({ item, onOpenDish, onAddItem, renderProductMedia }) {
 const CATALOGO_GRANDE = 300
 const FILAS_POR_CATEGORIA = 40
 const FILAS_EN_BUSQUEDA = 80
+const PRODUCTOS_POR_CARRUSEL = 10
 
 function disponiblesPrimero(items) {
   return [...items].sort((a, b) => Number(a.availableForOrder === false) - Number(b.availableForOrder === false))
@@ -8397,6 +8398,7 @@ function disponiblesPrimero(items) {
 
 function CaptaCarta({
   categories,
+  carruseles = false,
   bloqueSuperior = null,
   searchValue,
   searchQuery,
@@ -8411,10 +8413,24 @@ function CaptaCarta({
   const [activa, setActiva] = useState(secciones[0]?.id ?? '')
   const [buscando, setBuscando] = useState(false)
   const [abiertas, setAbiertas] = useState({})
+  const [categoriaAbierta, setCategoriaAbierta] = useState('')
+  const [limiteCategoria, setLimiteCategoria] = useState(FILAS_POR_CATEGORIA)
+  const categoriaCompleta = carruseles && secciones.find(c => c.id === categoriaAbierta)
   const fila = { onOpenDish, onAddItem, renderProductMedia }
   const esGrande = secciones.reduce((total, c) => total + c.items.length, 0) > CATALOGO_GRANDE
 
   const irA = (id) => {
+    if (carruseles) {
+      setCategoriaAbierta(id)
+      setLimiteCategoria(FILAS_POR_CATEGORIA)
+      window.requestAnimationFrame(() => {
+        const titulo = document.getElementById(id ? `cu-titulo-${id}` : 'cu-nav-catalogo')
+        titulo?.focus({ preventScroll: true })
+        const destino = id ? titulo : document.getElementById('cu-inicio-catalogo')
+        destino?.scrollIntoView({ block: 'start' })
+      })
+      return
+    }
     setActiva(id)
     const el = document.getElementById(`cu-cat-${id}`)
     if (el) {
@@ -8424,10 +8440,10 @@ function CaptaCarta({
   }
 
   return (
-    <div className="cu-carta">
+    <div className={`cu-carta${carruseles ? ' cu-catalogo-carruseles' : ''}`} id={carruseles ? 'cu-inicio-catalogo' : undefined}>
       {isSearchActive ? null : bloqueSuperior}
       {!secciones.length && !isSearchActive ? null : (
-      <div className="cu-nav" data-menu-categories>
+      <div className="cu-nav" id={carruseles ? 'cu-nav-catalogo' : undefined} tabIndex={carruseles ? -1 : undefined} data-menu-categories>
         {buscando || searchValue ? (
           <form className="cu-busqueda" role="search" onSubmit={(e) => e.preventDefault()}>
             <IconSearch />
@@ -8455,11 +8471,17 @@ function CaptaCarta({
             <button type="button" className="cu-buscar" onClick={() => setBuscando(true)} aria-label="Buscar">
               <IconSearch />
             </button>
+            {carruseles ? (
+              <button type="button" className={`cu-chip ${!categoriaCompleta ? 'activo' : ''}`} aria-pressed={!categoriaCompleta} onClick={() => irA('')}>
+                Todas
+              </button>
+            ) : null}
             {secciones.map((c) => (
               <button
                 key={c.id}
                 type="button"
-                className={`cu-chip ${activa === c.id ? 'activo' : ''}`}
+                className={`cu-chip ${(carruseles ? categoriaCompleta?.id : activa) === c.id ? 'activo' : ''}`}
+                aria-pressed={carruseles ? categoriaCompleta?.id === c.id : undefined}
                 onClick={() => irA(c.id)}
               >
                 {c.label}
@@ -8482,6 +8504,35 @@ function CaptaCarta({
         ) : (
           <p className="cu-vacio">No encontramos nada con “{searchQuery}”.</p>
         )
+      ) : categoriaCompleta ? (
+        <section className="cu-seccion">
+          <div className="cu-catalogo-encabezado">
+            <h2 id={`cu-titulo-${categoriaCompleta.id}`} tabIndex={-1}>{categoriaCompleta.label}</h2>
+            <button type="button" onClick={() => irA('')}>Volver a categorías</button>
+          </div>
+          {disponiblesPrimero(categoriaCompleta.items).slice(0, limiteCategoria).map(item => (
+            <CaptaFila key={item.id} item={item} {...fila} />
+          ))}
+          {categoriaCompleta.items.length > limiteCategoria ? (
+            <button type="button" className="cu-ver-mas" onClick={() => setLimiteCategoria(limite => limite + FILAS_POR_CATEGORIA)}>
+              Mostrar más productos
+            </button>
+          ) : null}
+        </section>
+      ) : carruseles ? (
+        secciones.map(c => (
+          <section key={c.id} className="cu-seccion" aria-labelledby={`cu-titulo-${c.id}`}>
+            <div className="cu-catalogo-encabezado">
+              <h2 id={`cu-titulo-${c.id}`}>{c.label}</h2>
+              <button type="button" aria-label={`Ver todo en ${c.label}`} onClick={() => irA(c.id)}>Ver todo</button>
+            </div>
+            <div className="cu-carrusel-productos" role="group" aria-label={`Productos de ${c.label}`} tabIndex={c.items.length > 1 ? 0 : undefined}>
+              {disponiblesPrimero(c.items).slice(0, PRODUCTOS_POR_CARRUSEL).map(item => (
+                <CaptaFila key={item.id} item={item} {...fila} />
+              ))}
+            </div>
+          </section>
+        ))
       ) : (
         secciones.map((c) => (
           <section key={c.id} id={`cu-cat-${c.id}`} className="cu-seccion">
@@ -9029,6 +9080,9 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
   )
   const presentation = usaPlantillaCapta ? presentacionDeCapta(presentacionDelLocal) : presentacionDelLocal
   const vistaCapta = usaPlantillaCapta
+  const carruselesCatalogo = Boolean(
+    presentacionDelLocal.theme?.modoKiosco || ['kiosco', 'super'].includes(menu?.categoriaCatalogo),
+  )
   const checkoutCapta = desdeCapta || vistaCapta || window.location.hostname === 'capta.ar'
   useEffect(() => {
     document.body.classList.toggle('cu-activo', usaPlantillaCapta)
@@ -11726,8 +11780,9 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                   </p>
                 ) : null}
 
-                {vistaCapta ? (
+                {vistaCapta || carruselesCatalogo ? (
                   <CaptaCarta
+                    carruseles={carruselesCatalogo}
                     categories={
                       templateId === 'gelato'
                         ? (configHeladeria.carta
