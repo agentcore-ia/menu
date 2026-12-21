@@ -590,6 +590,12 @@ export class SupabaseMenuRepository {
       // Que tipo de negocio es. De aca salen las palabras de la pantalla: un
       // kiosco no tiene "menu" ni "platos". El armado del pedido no cambia.
       rubro: rubroDelMenu(restaurant.horarios, restaurant.business_type).id,
+      categoriaCatalogo: categoriaDeVitrina({
+        captaCategoria: restaurant.horarios?._settings?.captaCategoria,
+        rubro: restaurant.horarios?._settings?.rubro,
+        businessType: restaurant.business_type,
+        plantilla: presentationConfig?.layout,
+      }),
       ordering: orderTakingPaused
         ? {
             ...ordering,
