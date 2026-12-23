@@ -434,7 +434,7 @@ function SlidersDelInicio({ sliders }) {
     <section className={`cd-tira cd-explora cd-ofertas${s.id === 'navidad' ? ' cd-ofertas-navidad' : ''}`} key={s.id} aria-label={s.titulo}>
       {s.id === 'navidad' ? (
         <div className="cd-navidad-luces" aria-hidden="true">
-          <img src="/capta/navidad/luces-navidenas.gif" alt="" width="2172" height="181" />
+          <img src="/capta/navidad/luces-parpadeantes.gif" alt="" width="2172" height="181" />
         </div>
       ) : null}
       <div className={`cd-titulo-seccion${s.id === 'navidad' ? ' cd-navidad-cabecera' : ''}`}>
@@ -446,7 +446,7 @@ function SlidersDelInicio({ sliders }) {
       <div className="cd-carrusel">{s.productos.map((p) => <ProductoExplora key={p.id} p={p} permitirSinFoto />)}</div>
       {s.id === 'navidad' ? (
         <div className="cd-navidad-luces" aria-hidden="true">
-          <img src="/capta/navidad/luces-navidenas.gif" alt="" width="2172" height="181" />
+          <img src="/capta/navidad/luces-parpadeantes.gif" alt="" width="2172" height="181" />
         </div>
       ) : null}
     </section>
