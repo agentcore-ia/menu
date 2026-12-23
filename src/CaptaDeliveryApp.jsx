@@ -432,9 +432,11 @@ function useSlidersDelInicio(ciudad, activo) {
 function SlidersDelInicio({ sliders }) {
   return sliders.map((s) => (
     <section className={`cd-tira cd-explora cd-ofertas${s.id === 'navidad' ? ' cd-ofertas-navidad' : ''}`} key={s.id} aria-label={s.titulo}>
-      <div className="cd-titulo-seccion">
-        <h2>{s.id === 'navidad' ? <Icono nombre="forest" /> : null}{s.titulo}</h2>
-        <span className="cd-ofertas-etiqueta">{s.id === 'navidad' ? <Icono nombre="redeem" /> : null}{s.productos.some((p) => p.precioHabitual) ? 'Solo en Capta' : 'Para vos'}</span>
+      <div className={`cd-titulo-seccion${s.id === 'navidad' ? ' cd-navidad-cabecera' : ''}`}>
+        <h2>{s.titulo}</h2>
+        {s.id !== 'navidad' || s.productos.some(p => p.precioHabitual) ? (
+          <span className="cd-ofertas-etiqueta">{s.productos.some((p) => p.precioHabitual) ? 'Solo en Capta' : 'Para vos'}</span>
+        ) : null}
       </div>
       <div className="cd-carrusel">{s.productos.map((p) => <ProductoExplora key={p.id} p={p} permitirSinFoto />)}</div>
     </section>
@@ -2041,6 +2043,7 @@ export default function CaptaDeliveryApp() {
         {esInicio ? (
           <>
             {pedidoActivo ? <TarjetaPedidoActivo pedido={pedidoActivo} /> : null}
+            {!cargando ? <SlidersDelInicio sliders={slidersInicio.filter(s => s.id === 'navidad')} /> : null}
             {/* Sin la configuracion todavia no se sabe que banners van: nada de banners de fabrica que despues cambian. */}
             {!seccionVitrina('banners') ? null : cargando ? (
               <section className="cd-carrusel-hero" aria-hidden="true">
@@ -2058,7 +2061,7 @@ export default function CaptaDeliveryApp() {
 
             {!cargando ? <InicioDinamico key={ciudad} ciudad={ciudad} sliders={slidersInicio} agendaOferta={agendaOferta} ofertaProgramada={ofertaProgramada} /> : null}
 
-            {!cargando ? <SlidersDelInicio sliders={slidersInicio} /> : null}
+            {!cargando ? <SlidersDelInicio sliders={slidersInicio.filter(s => s.id !== 'navidad')} /> : null}
 
             <section className="cd-seccion cd-locales-inicio" aria-label="Comercios">
               <div className="cd-seccion-cabeza">
