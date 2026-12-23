@@ -3869,9 +3869,13 @@ body {
 }
 
 .cd-navidad-luces {
-  width: 100%;
-  margin-inline: auto;
+  width: 100vw;
+  margin-inline: calc(50% - 50vw);
   pointer-events: none;
+}
+
+body:has(.cd-app) {
+  overflow-x: clip;
 }
 
 .cd-navidad-luces img {
