@@ -3861,11 +3861,11 @@ body {
 .cd-ofertas .cd-explora-card > strong, .cd-ofertas .cd-explora-local { margin-inline: 10px; }
 
 .cd-ofertas-navidad {
-  overflow: hidden;
-  border: 1px solid #e7e3db;
-  border-radius: 20px;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
   padding: 0;
-  background: #fff;
+  background: transparent;
 }
 
 .cd-navidad-guirnalda {
