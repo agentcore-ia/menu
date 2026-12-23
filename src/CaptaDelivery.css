@@ -3869,8 +3869,22 @@ body {
 }
 
 .cd-navidad-guirnalda {
-  height: 42px;
-  background: #fff url('/capta/navidad/guirnalda.webp') top center / auto 42px repeat-x;
+  position: relative;
+  width: 100%;
+  max-width: 720px;
+  aspect-ratio: 7 / 1;
+  margin-inline: auto;
+  pointer-events: none;
+}
+
+.cd-navidad-guirnalda img {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: translateY(-50%);
 }
 
 .cd-ofertas-navidad .cd-navidad-cabecera {
