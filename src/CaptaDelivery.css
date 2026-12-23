@@ -3868,23 +3868,17 @@ body {
   background: transparent;
 }
 
-.cd-navidad-guirnalda {
-  position: relative;
+.cd-navidad-luces {
   width: 84%;
   max-width: 600px;
-  aspect-ratio: 7 / 1;
   margin-inline: auto;
   pointer-events: none;
 }
 
-.cd-navidad-guirnalda img {
-  position: absolute;
-  top: 50%;
-  left: 0;
+.cd-navidad-luces img {
   display: block;
   width: 100%;
   height: auto;
-  transform: translateY(-50%);
 }
 
 .cd-ofertas-navidad .cd-navidad-cabecera {
