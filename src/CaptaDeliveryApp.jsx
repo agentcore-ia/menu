@@ -431,8 +431,11 @@ function useSlidersDelInicio(ciudad, activo) {
 
 function SlidersDelInicio({ sliders }) {
   return sliders.map((s) => (
-    <section className="cd-tira cd-explora cd-ofertas" key={s.id} aria-label={s.titulo}>
-      <div className="cd-titulo-seccion"><h2>{s.titulo}</h2><span className="cd-ofertas-etiqueta">{s.productos.some((p) => p.precioHabitual) ? 'Solo en Capta' : 'Para vos'}</span></div>
+    <section className={`cd-tira cd-explora cd-ofertas${s.id === 'navidad' ? ' cd-ofertas-navidad' : ''}`} key={s.id} aria-label={s.titulo}>
+      <div className="cd-titulo-seccion">
+        <h2>{s.id === 'navidad' ? <Icono nombre="forest" /> : null}{s.titulo}</h2>
+        <span className="cd-ofertas-etiqueta">{s.id === 'navidad' ? <Icono nombre="redeem" /> : null}{s.productos.some((p) => p.precioHabitual) ? 'Solo en Capta' : 'Para vos'}</span>
+      </div>
       <div className="cd-carrusel">{s.productos.map((p) => <ProductoExplora key={p.id} p={p} permitirSinFoto />)}</div>
     </section>
   ))

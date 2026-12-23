@@ -3859,6 +3859,57 @@ body {
 .cd-ofertas-etiqueta { flex: none; color: #af3509; background: #fff0e4; border-radius: 7px; padding: 5px 8px; font-size: 11px; font-weight: 800; }
 .cd-ofertas .cd-explora-card { background: #fff; border: 1px solid #eee5df; border-radius: 18px; padding-bottom: 12px; overflow: hidden; }
 .cd-ofertas .cd-explora-card > strong, .cd-ofertas .cd-explora-local { margin-inline: 10px; }
+
+.cd-ofertas-navidad {
+  border: 1px solid #d8e2d7;
+  border-top: 4px solid #184a36;
+  border-radius: 22px;
+  padding: 16px 14px 10px;
+  background: #f4f6ef;
+}
+
+.cd-ofertas-navidad .cd-titulo-seccion {
+  flex-wrap: wrap;
+  gap: 7px 12px;
+}
+
+.cd-ofertas-navidad .cd-titulo-seccion h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #17422f;
+}
+
+.cd-ofertas-navidad .cd-titulo-seccion h2 .cd-icono {
+  color: #17422f;
+  font-size: 25px;
+}
+
+.cd-ofertas-navidad .cd-ofertas-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #923324;
+  background: #faeae4;
+}
+
+.cd-ofertas-navidad .cd-ofertas-etiqueta .cd-icono {
+  font-size: 16px;
+}
+
+.cd-ofertas-navidad .cd-carrusel {
+  margin-inline: -7px;
+  padding-inline: 7px;
+}
+
+.cd-ofertas-navidad .cd-explora-card {
+  border-color: #e1dfd0;
+}
+
+.cd-ofertas-navidad .cd-oferta-descuento {
+  color: #fff;
+  background: #9d3027;
+}
 .cd-explora-precio del { display: block; font-size: 11px; font-weight: 500; opacity: .8; }
 .cd-oferta-descuento { position: absolute; top: 9px; left: 9px; border-radius: 7px; background: #ff5100; color: #fff; font-size: 12px; font-weight: 900; padding: 5px 7px; }
 
