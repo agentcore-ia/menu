@@ -3861,49 +3861,70 @@ body {
 .cd-ofertas .cd-explora-card > strong, .cd-ofertas .cd-explora-local { margin-inline: 10px; }
 
 .cd-ofertas-navidad {
-  border: 1px solid #d8e2d7;
-  border-top: 4px solid #184a36;
-  border-radius: 22px;
-  padding: 16px 14px 10px;
-  background: #f4f6ef;
+  overflow: hidden;
+  border: 1px solid #d8c9a6;
+  border-radius: 24px;
+  padding: 0;
+  background: #faf7ef;
+  box-shadow: 0 8px 24px rgba(27, 55, 41, 0.08);
 }
 
-.cd-ofertas-navidad .cd-titulo-seccion {
-  flex-wrap: wrap;
-  gap: 7px 12px;
+.cd-ofertas-navidad .cd-navidad-cabecera {
+  min-height: 116px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 20px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8px;
+  background: #103d2c url('/capta/navidad/cabecera.webp') center / cover no-repeat;
 }
 
 .cd-ofertas-navidad .cd-titulo-seccion h2 {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: #17422f;
-}
-
-.cd-ofertas-navidad .cd-titulo-seccion h2 .cd-icono {
-  color: #17422f;
-  font-size: 25px;
+  max-width: 60%;
+  margin: 0;
+  color: #fff9e9;
+  font-size: clamp(24px, 6.5vw, 32px);
+  line-height: 1.05;
+  letter-spacing: -0.8px;
+  text-wrap: balance;
 }
 
 .cd-ofertas-navidad .cd-ofertas-etiqueta {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: #923324;
-  background: #faeae4;
-}
-
-.cd-ofertas-navidad .cd-ofertas-etiqueta .cd-icono {
-  font-size: 16px;
+  color: #f8e4b2;
+  border: 1px solid rgba(248, 228, 178, 0.36);
+  background: rgba(8, 31, 22, 0.7);
 }
 
 .cd-ofertas-navidad .cd-carrusel {
-  margin-inline: -7px;
-  padding-inline: 7px;
+  margin: 0;
+  padding: 14px 14px 16px;
+  gap: 12px;
+  scroll-padding-inline: 14px;
 }
 
 .cd-ofertas-navidad .cd-explora-card {
-  border-color: #e1dfd0;
+  width: clamp(156px, 44vw, 208px);
+  border-color: #e7dec9;
+  border-radius: 16px;
+}
+
+.cd-ofertas-navidad .cd-explora-foto {
+  border-radius: 15px 15px 0 0;
+  aspect-ratio: 1.15;
+}
+
+.cd-ofertas-navidad .cd-explora-precio {
+  color: #163e2d;
+  border-radius: 10px;
+  padding: 7px 9px;
+  font-size: 14px;
+}
+
+.cd-ofertas-navidad .cd-explora-card > strong {
+  color: #173e2d;
+  -webkit-line-clamp: 3;
 }
 
 .cd-ofertas-navidad .cd-oferta-descuento {
