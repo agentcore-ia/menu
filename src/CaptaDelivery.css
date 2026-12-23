@@ -3865,13 +3865,18 @@ body {
   border: 1px solid #e7e3db;
   border-radius: 20px;
   padding: 0;
-  background: #fbfaf7;
+  background: #fff;
+}
+
+.cd-navidad-guirnalda {
+  height: 42px;
+  background: #fff url('/capta/navidad/guirnalda.webp') top center / auto 42px repeat-x;
 }
 
 .cd-ofertas-navidad .cd-navidad-cabecera {
   box-sizing: border-box;
   margin: 0;
-  padding: 17px 16px 4px;
+  padding: 6px 16px 4px;
   flex-wrap: wrap;
   gap: 8px 12px;
 }
@@ -3885,11 +3890,6 @@ body {
   font-size: 21px;
   line-height: 1.2;
   letter-spacing: -0.5px;
-}
-
-.cd-ofertas-navidad .cd-titulo-seccion h2 .cd-icono {
-  color: #a23b35;
-  font-size: 24px;
 }
 
 .cd-ofertas-navidad .cd-ofertas-etiqueta {
