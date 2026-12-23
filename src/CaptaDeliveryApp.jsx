@@ -432,6 +432,7 @@ function useSlidersDelInicio(ciudad, activo) {
 function SlidersDelInicio({ sliders }) {
   return sliders.map((s) => (
     <section className={`cd-tira cd-explora cd-ofertas${s.id === 'navidad' ? ' cd-ofertas-navidad' : ''}`} key={s.id} aria-label={s.titulo}>
+      {s.id === 'navidad' ? <div className="cd-navidad-guirnalda" aria-hidden="true" /> : null}
       <div className={`cd-titulo-seccion${s.id === 'navidad' ? ' cd-navidad-cabecera' : ''}`}>
         <h2>{s.titulo}</h2>
         {s.id !== 'navidad' || s.productos.some(p => p.precioHabitual) ? (

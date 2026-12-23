@@ -3862,39 +3862,41 @@ body {
 
 .cd-ofertas-navidad {
   overflow: hidden;
-  border: 1px solid #d8c9a6;
-  border-radius: 24px;
+  border: 1px solid #e7e3db;
+  border-radius: 20px;
   padding: 0;
-  background: #faf7ef;
-  box-shadow: 0 8px 24px rgba(27, 55, 41, 0.08);
+  background: #fff;
+}
+
+.cd-navidad-guirnalda {
+  height: 42px;
+  background: #fff url('/capta/navidad/guirnalda.webp') top center / auto 42px repeat-x;
 }
 
 .cd-ofertas-navidad .cd-navidad-cabecera {
-  min-height: 116px;
   box-sizing: border-box;
   margin: 0;
-  padding: 20px;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 8px;
-  background: #103d2c url('/capta/navidad/cabecera.webp') center / cover no-repeat;
+  padding: 6px 16px 4px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
 }
 
 .cd-ofertas-navidad .cd-titulo-seccion h2 {
-  max-width: 60%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
-  color: #fff9e9;
-  font-size: clamp(24px, 6.5vw, 32px);
-  line-height: 1.05;
-  letter-spacing: -0.8px;
-  text-wrap: balance;
+  color: #214838;
+  font-size: 21px;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
 }
 
 .cd-ofertas-navidad .cd-ofertas-etiqueta {
-  color: #f8e4b2;
-  border: 1px solid rgba(248, 228, 178, 0.36);
-  background: rgba(8, 31, 22, 0.7);
+  color: #6a6c64;
+  background: transparent;
+  padding: 0;
+  font-weight: 600;
 }
 
 .cd-ofertas-navidad .cd-carrusel {
@@ -3906,7 +3908,7 @@ body {
 
 .cd-ofertas-navidad .cd-explora-card {
   width: clamp(156px, 44vw, 208px);
-  border-color: #e7dec9;
+  border-color: #e9e6e0;
   border-radius: 16px;
 }
 
