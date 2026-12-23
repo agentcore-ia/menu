@@ -3869,8 +3869,7 @@ body {
 }
 
 .cd-navidad-luces {
-  width: 84%;
-  max-width: 600px;
+  width: 100%;
   margin-inline: auto;
   pointer-events: none;
 }
