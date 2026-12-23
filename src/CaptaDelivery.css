@@ -3870,8 +3870,8 @@ body {
 
 .cd-navidad-guirnalda {
   position: relative;
-  width: 100%;
-  max-width: 720px;
+  width: 84%;
+  max-width: 600px;
   aspect-ratio: 7 / 1;
   margin-inline: auto;
   pointer-events: none;

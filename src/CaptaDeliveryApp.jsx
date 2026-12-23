@@ -444,6 +444,11 @@ function SlidersDelInicio({ sliders }) {
         ) : null}
       </div>
       <div className="cd-carrusel">{s.productos.map((p) => <ProductoExplora key={p.id} p={p} permitirSinFoto />)}</div>
+      {s.id === 'navidad' ? (
+        <div className="cd-navidad-guirnalda" aria-hidden="true">
+          <img src="/capta/navidad/guirnalda-completa.webp" alt="" width="1600" height="533" />
+        </div>
+      ) : null}
     </section>
   ))
 }
