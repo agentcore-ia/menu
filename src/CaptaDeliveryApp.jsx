@@ -2044,7 +2044,6 @@ export default function CaptaDeliveryApp() {
         {esInicio ? (
           <>
             {pedidoActivo ? <TarjetaPedidoActivo pedido={pedidoActivo} /> : null}
-            {!cargando ? <SlidersDelInicio sliders={slidersInicio.filter(s => s.id === 'navidad')} /> : null}
             {/* Sin la configuracion todavia no se sabe que banners van: nada de banners de fabrica que despues cambian. */}
             {!seccionVitrina('banners') ? null : cargando ? (
               <section className="cd-carrusel-hero" aria-hidden="true">
@@ -2055,6 +2054,8 @@ export default function CaptaDeliveryApp() {
             ) : (
               <Carrusel ciudad={ciudad} promos={conPromo} />
             )}
+
+            {!cargando ? <SlidersDelInicio sliders={slidersInicio.filter(s => s.id === 'navidad')} /> : null}
 
             {seccionVitrina('beneficios') ? <BeneficiosParaVos cupones={cupones} locales={locales} elegido={beneficioElegido} onElegir={elegirBeneficio} /> : null}
 
