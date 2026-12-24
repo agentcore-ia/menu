@@ -2409,7 +2409,11 @@ export class SupabaseOrderRepository {
       return []
     }
 
-    return response.json()
+    // Con `Prefer: return=minimal` un POST contesta 201 SIN cuerpo: response.json() tiraba y cortaba
+    // lo que venia despues. Asi el canje de puntos anotaba el movimiento y nunca descontaba el saldo
+    // (los clientes volvian a gastar los mismos puntos, 11/12 al 24/12).
+    const texto = await response.text()
+    return texto ? JSON.parse(texto) : []
   }
 
   async rpc(functionName, payload = {}) {
