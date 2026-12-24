@@ -777,6 +777,8 @@ export class SupabaseAdminRepository {
       return []
     }
 
-    return response.json()
+    // Un POST sin return=representation contesta 201 vacio: response.json() tiraria.
+    const texto = await response.text()
+    return texto ? JSON.parse(texto) : []
   }
 }

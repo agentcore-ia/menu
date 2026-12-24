@@ -508,7 +508,9 @@ export class SupabaseLoyaltyRepository {
       throw new Error(`Supabase loyalty error: ${response.status} ${detail}`)
     }
 
-    return response.json()
+    // Un PATCH/POST sin return=representation contesta vacio (204/201): response.json() tiraria.
+    const texto = await response.text()
+    return texto ? JSON.parse(texto) : []
   }
 }
 
