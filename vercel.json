@@ -25,6 +25,8 @@
     }
   ],
   "rewrites": [
+    {"source": "/:ruta((?!api/|assets/|dishes/|capta/)(?!.*\\.[a-zA-Z0-9]{2,5}$).*)", "has": [{"type": "header", "key": "user-agent", "value": "(?i)^.*(whatsapp|facebookexternalhit|facebot|meta-externalagent|twitterbot|telegrambot|slackbot|discordbot|linkedinbot|skypeuripreview|pinterest|applebot|googlebot|bingbot|embedly|iframely|vkshare|redditbot|snapchat|instagram).*$"}, {"type": "host", "value": "^(?!www\\.|pedi\\.|app\\.|seguimiento\\.|delivery\\.)[a-z0-9-]+\\.(capta\\.ar|menu\\.net\\.ar)$"}], "destination": "/api/accounts/compartir/menu?accion=compartir&ruta=:ruta"},
+    {"source": "/:ruta((?!api|pedi|demo|capta|assets|dishes|admin|privacidad|eliminar-datos)[a-z0-9][a-z0-9-]*)/:resto*", "has": [{"type": "header", "key": "user-agent", "value": "(?i)^.*(whatsapp|facebookexternalhit|facebot|meta-externalagent|twitterbot|telegrambot|slackbot|discordbot|linkedinbot|skypeuripreview|pinterest|applebot|googlebot|bingbot|embedly|iframely|vkshare|redditbot|snapchat|instagram).*$"}, {"type": "host", "value": "^(www\\.)?menu\\.net\\.ar$"}], "destination": "/api/accounts/compartir/menu?accion=compartir&ruta=:ruta"},
     { "source": "/api/delivery/trafico", "destination": "/api/accounts/capta/orders?ruta=trafico" },
     { "source": "/api/delivery/sliders", "destination": "/api/accounts/capta/menu?accion=sliders" },
     { "source": "/privacidad", "destination": "/capta/privacidad.html" },

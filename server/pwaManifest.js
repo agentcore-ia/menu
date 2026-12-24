@@ -2,8 +2,8 @@ import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { textosDelMenu } from '../shared/rubros.js'
+import { subdominioDeLocal } from '../shared/subdominioLocal.js'
 
-const MENU_NET_DOMAIN = '.menu.net.ar'
 const PUBLIC_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'public')
 
 // Cuentas con icono propio en public/<accountId>/icon-192.png + icon-512.png
@@ -39,13 +39,8 @@ function truncateShortName(value) {
 function getManifestStartUrl(req, accountId) {
   const host = String(req?.headers?.host ?? '').split(':')[0].toLowerCase()
 
-  if (host.endsWith(MENU_NET_DOMAIN)) {
-    const subdomain = host.slice(0, -MENU_NET_DOMAIN.length).split('.').filter(Boolean).at(-1)
-
-    if (subdomain && subdomain !== 'www') {
-      return '/'
-    }
-  }
+  // <local>.menu.net.ar o <local>.capta.ar: el menu esta en la raiz.
+  if (subdominioDeLocal(host)) return '/'
 
   return `/${encodeURIComponent(accountId)}`
 }

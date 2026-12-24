@@ -3,6 +3,8 @@ import { useTrafico } from './useTrafico.js'
 import { MENSAJE_BENEFICIOS_NO_ACUMULABLES, validarBeneficiosDelPedido } from '../shared/beneficiosPedido.js'
 import { MENSAJE_LANZAMIENTO_NO_ACUMULABLE } from '../shared/slidersCapta.js'
 import { cuentaMenuCompartido, enlaceMenuCapta } from '../shared/menuCompartido.js'
+import { subdominioDeLocal } from '../shared/subdominioLocal.js'
+import { CUENTA_POR_DOMINIO, normalizeAccountAlias } from '../shared/aliasCuenta.js'
 import { atribucionDelPedido, registrarPaso } from './embudo.js'
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
@@ -980,28 +982,17 @@ function IconPlay() {
   )
 }
 
-// Dominios propios de una cuenta (fuera de menu.net.ar): el dominio ES la cuenta.
-const CUENTA_POR_DOMINIO = {
-  'deliverykiosco.capta.ar': 'delivery-de-kiosco',
-  'ambrosia.capta.ar': 'ambrosia',
-  'florian.capta.ar': 'florian',
-  'dolce.capta.ar': 'dolce',
-  'rollyva.capta.ar': 'roll-y-va',
-  'mrpasteleria.capta.ar': 'mr-pasteleria',
-  'milkeyhelados.capta.ar': 'milkey-helados',
-  'papparella.capta.ar': 'papparella',
-}
 
 function getInitialAccountId() {
   const compartida = cuentaMenuCompartido(window.location.hostname, window.location.pathname)
   if (compartida) return normalizeAccountAlias(compartida)
   const hostname = window.location.hostname.toLowerCase()
-  const domainSuffix = '.menu.net.ar'
 
   if (CUENTA_POR_DOMINIO[hostname]) return CUENTA_POR_DOMINIO[hostname]
 
-  if (hostname.endsWith(domainSuffix)) {
-    const subdomain = hostname.slice(0, -domainSuffix.length).split('.').filter(Boolean).at(-1)
+  // <local>.menu.net.ar y <local>.capta.ar (shared/subdominioLocal.js).
+  const subdomain = subdominioDeLocal(hostname)
+  if (subdomain) {
 
     // bruder.menu.net.ar es la cuenta bruderpizza. Solo por subdominio: en la base
     // hay otra cuenta con slug "bruder" (un duplicado apagado) y menu.net.ar/bruder
@@ -1026,46 +1017,6 @@ function getInitialAccountId() {
   return normalizeAccountAlias(params.get('account') ?? 'sandras-rose')
 }
 
-function normalizeAccountAlias(accountId) {
-  const key = slugify(accountId ?? '')
-
-  if (key === 'saborapampa') {
-    return 'sabor-a-pampa'
-  }
-
-  // El subdominio pedido (lodetoto.menu.net.ar) se escribe distinto al
-  // slug real de la cuenta en la base (lo-de-totto).
-  if (key === 'lodetoto') {
-    return 'lo-de-totto'
-  }
-
-  // cian-boutique.menu.net.ar: el local lo pidio al reves de su slug
-  // (boutique-cian).
-  if (key === 'cian-boutique') {
-    return 'boutique-cian'
-  }
-
-  // craftburguer.menu.net.ar: un subdominio no puede llevar guion en el medio
-  // sin que se lo escriban, y el slug de la cuenta si lo tiene.
-  if (key === 'craftburguer') {
-    return 'craft-burguer'
-  }
-
-  // Las cuentas nuevas: el subdominio va sin guiones (laargenta.menu.net.ar) y el
-  // slug de la cuenta en la base los lleva.
-  if (key === 'laargenta') return 'la-argenta'
-  if (key === 'mayoristahelado') return 'grupo-lea'
-  if (key === 'copetinsandwich') return 'copetin-sandwich'
-  if (key === 'elcopetinensandwich') return 'copetin-sandwich'
-  if (key === 'kiosco9') return 'kiosco-9-de-julio'
-  if (key === 'deliverykiosco') return 'delivery-de-kiosco'
-  if (key === 'moliexpress') return 'moli-express'
-  if (key === 'puntowaffle') return 'punto-waffle'
-  if (key === 'todoempanadas') return 'todo-empanadas'
-  if (key === 'yohelados') return 'yo-helados'
-
-  return accountId
-}
 
 function getAccountFaviconHref(accountId) {
   const key = slugify(accountId)

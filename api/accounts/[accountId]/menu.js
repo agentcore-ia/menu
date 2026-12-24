@@ -4,6 +4,7 @@ import { createMenuRepository } from '../../../server/repositories/menuRepositor
 import { createOrderRepository } from '../../../server/repositories/orderRepository.js'
 import { menuParaElCliente } from '../../../server/menuPublico.js'
 import { menuPublicadoEnCapta } from '../../../shared/menuCompartido.js'
+import { paginaParaCompartir } from '../../../server/compartirMenu.js'
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, max-age=0')
@@ -87,6 +88,27 @@ export default async function handler(req, res) {
     } catch {
       res.status(200).json({ productos: [] })
     }
+    return
+  }
+
+  // La vista previa al compartir un link (los robots de WhatsApp y compania): vercel.json los
+  // reescribe hasta aca. Va por esta funcion por el tope de funciones de Vercel.
+  if (req.query.accion === 'compartir') {
+    const host = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+    let html = null
+    try {
+      html = await paginaParaCompartir({ host, ruta: req.query.ruta, repository })
+    } catch {
+      html = null
+    }
+    if (!html) {
+      // No es de un local (o fallo la base): el html de siempre, que nunca quede sin pagina.
+      const r = await fetch('https://www.menu.net.ar/host.html').catch(() => null)
+      html = r?.ok ? await r.text() : '<!doctype html><title>Menú digital</title>'
+    }
+    res.setHeader('Content-Type', 'text/html; charset=utf-8')
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=600, stale-while-revalidate=86400')
+    res.status(200).send(html)
     return
   }
 
