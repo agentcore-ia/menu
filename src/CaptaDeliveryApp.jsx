@@ -447,7 +447,7 @@ function SlidersDelInicio({ sliders }) {
         <ProductoExplora
           key={p.id}
           p={s.id === 'navidad' && p.id === 'ada78563-2cb7-43f7-8c8f-14904d916f53'
-            ? { ...p, foto: '/capta/navidad/troka-fin-de-ano-verde.webp' }
+            ? { ...p, foto: '/capta/navidad/troka-fin-de-ano-marron.webp' }
             : p}
           permitirSinFoto
         />
