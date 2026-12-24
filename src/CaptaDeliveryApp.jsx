@@ -443,7 +443,15 @@ function SlidersDelInicio({ sliders }) {
           <span className="cd-ofertas-etiqueta">{s.productos.some((p) => p.precioHabitual) ? 'Solo en Capta' : 'Para vos'}</span>
         ) : null}
       </div>
-      <div className="cd-carrusel">{s.productos.map((p) => <ProductoExplora key={p.id} p={p} permitirSinFoto />)}</div>
+      <div className="cd-carrusel">{s.productos.map((p) => (
+        <ProductoExplora
+          key={p.id}
+          p={s.id === 'navidad' && p.id === 'ada78563-2cb7-43f7-8c8f-14904d916f53'
+            ? { ...p, foto: '/capta/navidad/troka-fin-de-ano.webp' }
+            : p}
+          permitirSinFoto
+        />
+      ))}</div>
       {s.id === 'navidad' ? (
         <div className="cd-navidad-luces" aria-hidden="true">
           <img src="/capta/navidad/luces-parpadeantes.gif" alt="" width="2172" height="181" />
