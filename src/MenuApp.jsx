@@ -24,7 +24,7 @@ import { canjeConRegalos, porQueNoEntraTodo } from '../shared/puntosCapta.js'
 import { vinoDeLaVitrina } from './vitrinaDelCliente.js'
 import { menuParaLaApp } from '../shared/captaSoloApp.js'
 import { useAppSinPedidos } from './estadoDeLaApp.js'
-import { esDominioDeLaApp, MENSAJE_APP_SIN_LANZAR } from '../shared/appCapta.js'
+import { esDominioDeLaApp, mensajeAppCerrada, tituloAppCerrada } from '../shared/appCapta.js'
 import { seguirToques, volarAlCarrito } from './animacionCarrito.js'
 import BarraCapta from './BarraCapta.jsx'
 import BabsonPremioBanner from './BabsonPremioBanner.jsx'
@@ -9708,7 +9708,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
   // Pausa manual del local (por ejemplo, un temporal): el servidor la manda en menu.ordering y gana
   // sobre los horarios. Sin esto el menu se veia abierto y recien al enviar el pedido avisaba.
   const orderingStatus = appSinPedidos
-    ? { configured: true, isOpen: false, paused: true, titulo: 'Muy pronto', message: MENSAJE_APP_SIN_LANZAR, nextOpenText: '', scheduleText: '' }
+    ? { configured: true, isOpen: false, paused: true, titulo: tituloAppCerrada(), message: mensajeAppCerrada(), nextOpenText: '', scheduleText: '' }
     : menu?.ordering?.paused === true
     ? { configured: true, isOpen: false, paused: true, message: menu.ordering.message || '', nextOpenText: '', scheduleText: '' }
     : menu?.businessHours

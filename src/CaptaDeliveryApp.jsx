@@ -36,7 +36,7 @@ import { FormularioMandado } from './MandadoCapta.jsx'
 import { leerEnCurso } from './mandadoEnCurso.js'
 import { VisorSeguimiento } from './VisorSeguimiento.jsx'
 import { useAppSinPedidos } from './estadoDeLaApp.js'
-import { MENSAJE_APP_SIN_LANZAR } from '../shared/appCapta.js'
+import { mensajeAppCerrada, pausaDeLaApp } from '../shared/appCapta.js'
 import { actualizarPedidos, consultarPedidosGuardados, resumenesDePedidosGuardados, unirPedidosDeCuentaYDispositivo } from './pedidoActivo.js'
 import { cerrarPedidosVencidos } from '../shared/pedidoVencido.js'
 import { Ingresar, NombreDeLaCuenta, VueltaDeRedes } from './CuentaCapta.jsx'
@@ -2379,8 +2379,8 @@ export default function CaptaDeliveryApp() {
       ) : null}
 
       {hoja === 'lanzamiento' ? (
-        <Hoja titulo="Pedidos desde el viernes 11" onCerrar={() => setHoja(null)}>
-          <p className="cd-hoja-texto">{MENSAJE_APP_SIN_LANZAR}</p>
+        <Hoja titulo={pausaDeLaApp()?.titulo ?? "Pedidos desde el viernes 11"} onCerrar={() => setHoja(null)}>
+          <p className="cd-hoja-texto">{mensajeAppCerrada()}</p>
           <button type="button" className="cd-boton-chico" onClick={() => setHoja('registro')}>Registrarme</button>
         </Hoja>
       ) : null}
@@ -2418,7 +2418,7 @@ export default function CaptaDeliveryApp() {
       {hoja === 'mandado' && mandadoDeLaCiudad ? (
         <Hoja titulo="Pedí un mandado" onCerrar={() => setHoja(null)}>
           {sinPedidos ? (
-            <p className="cd-hoja-texto">{MENSAJE_APP_SIN_LANZAR}</p>
+            <p className="cd-hoja-texto">{mensajeAppCerrada()}</p>
           ) : (
             <FormularioMandado key={dondeDelMandado} mandado={mandadoDeLaCiudad} dondeInicial={dondeDelMandado} />
           )}

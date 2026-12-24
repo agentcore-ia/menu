@@ -15,6 +15,21 @@ export function appEnPrelanzamiento(ahora = Date.now()) {
   return ahora < APERTURA_PEDIDOS_CAPTA
 }
 
+// Cierres programados de la app (feriados). Durante la ventana capta.ar no toma pedidos ni
+// mandados; el menu propio de cada local no cambia. Las cuentas de prueba siguen andando.
+export const PAUSAS_APP = [
+  {
+    desde: Date.parse('2026-12-24T20:00:00-03:00'),
+    hasta: Date.parse('2026-12-25T15:00:00-03:00'),
+    titulo: 'Cerrado por Nochebuena',
+    mensaje: '¡Feliz Navidad! Por Nochebuena no tomamos pedidos desde hoy a las 20 hs. Volvemos mañana 25 de diciembre a las 15 hs.',
+  },
+]
+
+export function pausaDeLaApp(ahora = Date.now()) {
+  return PAUSAS_APP.find((p) => ahora >= p.desde && ahora < p.hasta) ?? null
+}
+
 export const MENSAJE_APP_SIN_LANZAR =
   'Los pedidos se habilitan el viernes 11 de diciembre. Mientras tanto, registrate y accedé a beneficios exclusivos antes del lanzamiento.'
 
@@ -34,7 +49,16 @@ export function esPedidoDeLaApp({ host, desdeVitrina, mesa } = {}) {
 
 /** Hace falta habilitar desde el panel y haber llegado a la fecha de apertura. */
 export function appHabilitada(valor, ahora = Date.now()) {
-  return valor?.habilitado === true && !appEnPrelanzamiento(ahora)
+  return valor?.habilitado === true && !appEnPrelanzamiento(ahora) && !pausaDeLaApp(ahora)
+}
+
+/** Lo que se le muestra al cliente cuando la app no toma pedidos. */
+export function mensajeAppCerrada(ahora = Date.now()) {
+  return pausaDeLaApp(ahora)?.mensaje ?? MENSAJE_APP_SIN_LANZAR
+}
+
+export function tituloAppCerrada(ahora = Date.now()) {
+  return pausaDeLaApp(ahora)?.titulo ?? 'Muy pronto'
 }
 
 // Excepción explícita administrada en la base para cuentas de prueba. El servidor

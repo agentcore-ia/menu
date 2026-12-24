@@ -4,7 +4,7 @@
 // servidor. Durante el prelanzamiento se cierra desde el primer render, sin esperar la red.
 
 import { useEffect, useState } from 'react'
-import { appEnPrelanzamiento } from '../shared/appCapta.js'
+import { appEnPrelanzamiento, pausaDeLaApp } from '../shared/appCapta.js'
 
 export function useAppSinPedidos(activo, cuenta) {
   const [estado, setEstado] = useState({ cuenta: null, cerrada: true })
@@ -15,7 +15,7 @@ export function useAppSinPedidos(activo, cuenta) {
     const consultar = () => fetch(`/api/delivery/estado${cuenta ? `?cuenta=${encodeURIComponent(cuenta)}` : ''}`, { cache: 'no-store' })
       .then((respuesta) => (respuesta.ok ? respuesta.json() : null))
       .then((datos) => {
-        if (vivo && datos) setEstado({ cuenta, cerrada: appEnPrelanzamiento() || datos.pedidos !== true })
+        if (vivo && datos) setEstado({ cuenta, cerrada: appEnPrelanzamiento() || Boolean(pausaDeLaApp()) || datos.pedidos !== true })
       })
       .catch(() => {})
     void consultar()
@@ -26,5 +26,5 @@ export function useAppSinPedidos(activo, cuenta) {
     }
   }, [activo, cuenta])
 
-  return Boolean(activo && (appEnPrelanzamiento() || estado.cuenta !== cuenta || estado.cerrada))
+  return Boolean(activo && (appEnPrelanzamiento() || Boolean(pausaDeLaApp()) || estado.cuenta !== cuenta || estado.cerrada))
 }

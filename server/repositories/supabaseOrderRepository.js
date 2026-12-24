@@ -3,7 +3,7 @@ import { leerAgendaOferta, ofertaDiariaVigente, RUTA_AGENDA_OFERTAS } from '../.
 import { createMenuRepository } from './menuRepository.js'
 import { localPagaElEnvio } from '../../shared/envioDelLocal.js'
 import { registrarPedidoEnEmbudo } from '../embudo.js'
-import { appHabilitada, cuentaDePruebaHabilitada, CLAVE_AJUSTE_APP, esPedidoDeLaApp, MENSAJE_APP_SIN_LANZAR } from '../../shared/appCapta.js'
+import { appHabilitada, cuentaDePruebaHabilitada, CLAVE_AJUSTE_APP, esPedidoDeLaApp, mensajeAppCerrada } from '../../shared/appCapta.js'
 import {
   calculateEarnedPoints,
   isMissingSupabaseRelationError,
@@ -69,7 +69,7 @@ export class SupabaseOrderRepository {
     })
     validarBeneficiosDelPedido(payload, deLaApp)
     if (deLaApp && !(await this.appTomaPedidos(leido.slug))) {
-      const error = new Error(MENSAJE_APP_SIN_LANZAR)
+      const error = new Error(mensajeAppCerrada())
       error.code = 'ORDER_TAKING_PAUSED'
       error.statusCode = 409
       error.ordering = { configured: true, isOpen: false, paused: true, message: error.message }
