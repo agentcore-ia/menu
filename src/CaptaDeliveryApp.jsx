@@ -796,6 +796,7 @@ function claveDeCiudad(ciudad) {
 
 const IMAGENES_DE_CIUDAD = {
   chivilcoy: [
+    { src: '/capta/fiestas-capta.webp', alt: 'Estas Fiestas, pedí con Capta. Tus favoritos llegan con espíritu festivo.' },
     { src: '/capta/lanzamiento-capta.webp', alt: '¡Llegó Capta! Tus negocios favoritos, en una sola app.' },
     { src: '/capta/lanzamiento-beneficios.webp', alt: 'Arrancamos con beneficios. Descubrí las ofertas de lanzamiento.' },
   ],
@@ -821,7 +822,7 @@ function Carrusel({ ciudad, promos }) {
       ? delAdmin.filter((b) => b.activo).map((b) => ({ src: b.imagen, alt: b.alt || 'Capta Delivery', link: b.link }))
       : IMAGENES_DE_CIUDAD[clave] || []
     const lista = imagenes.map((imagen) => ({ id: imagen.src, tipo: 'imagen', ...imagen }))
-    // El carrusel de Chivilcoy muestra solo los dos banners de lanzamiento.
+    // Chivilcoy muestra los banners configurados para el inicio.
     if (clave !== 'chivilcoy' && seccionVitrina('promos')) for (const local of promos.slice(0, 3)) lista.push({ id: `promo-${local.slug}`, tipo: 'promo', local })
     const sanas = lista.filter((s) => !rotas.includes(s.id))
     return sanas.some((s) => s.tipo === 'imagen') ? sanas : [{ id: 'dibujado', tipo: 'dibujado' }, ...sanas]
