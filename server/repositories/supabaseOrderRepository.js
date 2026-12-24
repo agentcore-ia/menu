@@ -31,6 +31,7 @@ import { leerHorarioMenuDelDia, menuDelDiaDisponible, textoHorarioMenuDelDia } f
 import { aceptaProgramados, anticipoDelLocal, validarProgramado } from '../../shared/pedidoProgramado.js'
 import { celularDeLaSesion } from '../cuenta.js'
 import { validarBeneficiosDelPedido } from '../../shared/beneficiosPedido.js'
+import { pausaGeneral } from '../../shared/cierreGeneral.js'
 
 export class SupabaseOrderRepository {
   constructor(config) {
@@ -73,6 +74,16 @@ export class SupabaseOrderRepository {
       error.code = 'ORDER_TAKING_PAUSED'
       error.statusCode = 409
       error.ordering = { configured: true, isOpen: false, paused: true, message: error.message }
+      throw error
+    }
+
+    // Cierre de todos los menus (feriado, shared/cierreGeneral.js). Las mesas siguen.
+    const cierre = !payload.mesa_id && payload.deliveryType !== 'mesa' ? pausaGeneral() : null
+    if (cierre) {
+      const error = new Error(cierre.mensaje)
+      error.code = 'ORDER_TAKING_PAUSED'
+      error.statusCode = 409
+      error.ordering = { configured: true, isOpen: false, paused: true, message: cierre.mensaje }
       throw error
     }
 
@@ -158,6 +169,14 @@ export class SupabaseOrderRepository {
       })
       if (!r.ok) {
         const error = new Error(r.mensaje)
+        error.code = 'SCHEDULE_NOT_AVAILABLE'
+        error.statusCode = 422
+        throw error
+      }
+      // Tampoco se programa para adentro de un cierre general.
+      const cierreDelProgramado = pausaGeneral(Date.parse(r.programadoPara))
+      if (cierreDelProgramado) {
+        const error = new Error(cierreDelProgramado.mensaje)
         error.code = 'SCHEDULE_NOT_AVAILABLE'
         error.statusCode = 422
         throw error

@@ -25,6 +25,7 @@ import { vinoDeLaVitrina } from './vitrinaDelCliente.js'
 import { menuParaLaApp } from '../shared/captaSoloApp.js'
 import { useAppSinPedidos } from './estadoDeLaApp.js'
 import { esDominioDeLaApp, mensajeAppCerrada, tituloAppCerrada } from '../shared/appCapta.js'
+import { pausaGeneral } from '../shared/cierreGeneral.js'
 import { seguirToques, volarAlCarrito } from './animacionCarrito.js'
 import BarraCapta from './BarraCapta.jsx'
 import BabsonPremioBanner from './BabsonPremioBanner.jsx'
@@ -9709,6 +9710,8 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
   // sobre los horarios. Sin esto el menu se veia abierto y recien al enviar el pedido avisaba.
   const orderingStatus = appSinPedidos
     ? { configured: true, isOpen: false, paused: true, titulo: tituloAppCerrada(), message: mensajeAppCerrada(), nextOpenText: '', scheduleText: '' }
+    : !demo && mesaId == null && pausaGeneral(currentTime)
+    ? { configured: true, isOpen: false, paused: true, titulo: pausaGeneral(currentTime).titulo, message: pausaGeneral(currentTime).mensaje, nextOpenText: '', scheduleText: '' }
     : menu?.ordering?.paused === true
     ? { configured: true, isOpen: false, paused: true, message: menu.ordering.message || '', nextOpenText: '', scheduleText: '' }
     : menu?.businessHours
