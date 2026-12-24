@@ -77,8 +77,9 @@ export class SupabaseOrderRepository {
       throw error
     }
 
-    // Cierre de todos los menus (feriado, shared/cierreGeneral.js). Las mesas siguen.
-    const cierre = !payload.mesa_id && payload.deliveryType !== 'mesa' ? pausaGeneral() : null
+    // Cierre de los menus con Capta Delivery (feriado, shared/cierreGeneral.js). Las mesas siguen.
+    const conCaptaDelivery = leido.horarios?._settings?.deliveryCapta === true
+    const cierre = conCaptaDelivery && !payload.mesa_id && payload.deliveryType !== 'mesa' ? pausaGeneral() : null
     if (cierre) {
       const error = new Error(cierre.mensaje)
       error.code = 'ORDER_TAKING_PAUSED'
@@ -174,7 +175,7 @@ export class SupabaseOrderRepository {
         throw error
       }
       // Tampoco se programa para adentro de un cierre general.
-      const cierreDelProgramado = pausaGeneral(Date.parse(r.programadoPara))
+      const cierreDelProgramado = conCaptaDelivery ? pausaGeneral(Date.parse(r.programadoPara)) : null
       if (cierreDelProgramado) {
         const error = new Error(cierreDelProgramado.mensaje)
         error.code = 'SCHEDULE_NOT_AVAILABLE'

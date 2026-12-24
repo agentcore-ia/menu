@@ -1,4 +1,5 @@
-// Cierres de TODOS los menus digitales (feriados): en la ventana ningun menu toma pedidos,
+// Cierres de los menus digitales de los locales con Capta Delivery (deliveryCapta) en
+// feriados: en la ventana esos menus no toman pedidos,
 // ni por delivery ni para retirar, y tampoco se puede programar uno para adentro de la
 // ventana. Las mesas (QR en el salon) siguen: el cliente ya esta sentado en el local.
 // capta.ar tiene ademas su propio cierre en shared/appCapta.js (PAUSAS_APP).
