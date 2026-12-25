@@ -5,12 +5,8 @@
 // capta.ar tiene ademas su propio cierre en shared/appCapta.js (PAUSAS_APP).
 
 export const PAUSAS_GENERALES = [
-  {
-    desde: Date.parse('2026-12-24T20:00:00-03:00'),
-    hasta: Date.parse('2026-12-25T15:00:00-03:00'),
-    titulo: 'Cerrado por Nochebuena',
-    mensaje: '¡Feliz Navidad! Por Nochebuena no tomamos pedidos desde hoy a las 20 hs. Volvemos mañana 25 de diciembre a las 15 hs.',
-  },
+  // { desde: Date.parse('AAAA-MM-DDTHH:MM:00-03:00'), hasta: ..., titulo: '...', mensaje: '...' },
+  // Nochebuena 2026 (24/12 20 hs a 25/12 15 hs): se levanto antes, a pedido.
 ]
 
 export function pausaGeneral(ahora = Date.now()) {

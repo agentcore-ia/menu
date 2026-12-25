@@ -18,12 +18,8 @@ export function appEnPrelanzamiento(ahora = Date.now()) {
 // Cierres programados de la app (feriados). Durante la ventana capta.ar no toma pedidos ni
 // mandados; el menu propio de cada local no cambia. Las cuentas de prueba siguen andando.
 export const PAUSAS_APP = [
-  {
-    desde: Date.parse('2026-12-24T20:00:00-03:00'),
-    hasta: Date.parse('2026-12-25T15:00:00-03:00'),
-    titulo: 'Cerrado por Nochebuena',
-    mensaje: '¡Feliz Navidad! Por Nochebuena no tomamos pedidos desde hoy a las 20 hs. Volvemos mañana 25 de diciembre a las 15 hs.',
-  },
+  // { desde: Date.parse('AAAA-MM-DDTHH:MM:00-03:00'), hasta: ..., titulo: '...', mensaje: '...' },
+  // Nochebuena 2026 (24/12 20 hs a 25/12 15 hs): se levanto antes, a pedido.
 ]
 
 export function pausaDeLaApp(ahora = Date.now()) {
