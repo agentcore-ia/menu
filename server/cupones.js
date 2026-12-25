@@ -9,6 +9,7 @@
 //
 // Una sola ruta para los dos: en Vercel entra por orders.js con un rewrite (el
 // plan tiene un tope de funciones) y en el servidor local por index.js.
+import { beneficioDelCodigo, tituloDelCodigo } from '../shared/codigoDescuento.js'
 import { getServerConfig } from './config.js'
 import { createOrderRepository } from './repositories/orderRepository.js'
 
@@ -49,7 +50,8 @@ export async function cupones(req, res) {
       codigo: b.codigo,
       restaurant,
       comida: Number(b.comida) || 0,
-      items: Array.isArray(b.items) ? b.items : [],
+      envio: Number(b.envio) || 0,
+      items: Array.isArray(b.items) ? b.items.slice(0, 100) : [],
       desdeVitrina: b.desdeVitrina === true,
     })
     if (delLocal) {
@@ -58,8 +60,9 @@ export async function cupones(req, res) {
           ? {
               ok: true,
               codigo: delLocal.fila.codigo,
-              titulo: `${Number(delLocal.fila.porcentaje)}% de descuento`,
+              titulo: tituloDelCodigo(delLocal.fila),
               tipo: 'codigo_local',
+              enEnvio: beneficioDelCodigo(delLocal.fila).tipo === 'envio_gratis',
               pesos: delLocal.pesos,
             }
           : { ok: false, motivo: delLocal.motivo },

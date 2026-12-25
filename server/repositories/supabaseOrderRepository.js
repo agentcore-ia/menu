@@ -21,7 +21,10 @@ import { celularDelPedidoValido, MENSAJE_CELULAR_DE_MESA, MENSAJE_CELULAR_INVALI
 import { canjeConRegalos, configDePuntos } from '../../shared/puntosCapta.js'
 import { cuponParaElCliente, descuentoDelCupon, motivoNoAplica, normalizarCodigo } from '../../shared/cuponesCapta.js'
 import {
+  beneficioDelCodigo,
   descuentoDelCodigo,
+  faltaParaElBeneficio,
+  soloEnElMenuDelLocal,
   etiquetaDelCodigo,
   motivoCodigoNoAplica,
   normalizarCodigoLocal,
@@ -343,11 +346,14 @@ export class SupabaseOrderRepository {
       codigo: payload.codigoDescuento,
       restaurant,
       comida: discountedSubtotal,
+      envio: deliveryFee,
       esMesa: Boolean(payload.mesa_id),
       items: orderProducts,
       desdeVitrina: deLaApp,
     })
-    const comidaTrasElCodigo = Math.max(0, discountedSubtotal - codigoLocal.pesos)
+    // El de envio gratis descuenta el envio; los demas, la comida.
+    const codigoEnEnvio = codigoLocal.enEnvio ? codigoLocal.pesos : 0
+    const comidaTrasElCodigo = Math.max(0, discountedSubtotal - (codigoLocal.pesos - codigoEnEnvio))
 
     // Los puntos de Capta Delivery. Lo que el cliente pidio usar se valida
     // ACA de nuevo contra su saldo real: el navegador solo propone.
@@ -373,7 +379,7 @@ export class SupabaseOrderRepository {
       telefono: payload.customer?.phone,
       pesosPedidos: payload.puntosCapta,
       comida: Math.max(0, comidaTrasElCodigo - cuponEnComida),
-      envio: Math.max(0, deliveryFee - cuponEnEnvio),
+      envio: Math.max(0, deliveryFee - cuponEnEnvio - codigoEnEnvio),
       desdeVitrina: payload.desdeVitrina === true,
       // Para los puntos de regalo: en que local y sobre que productos.
       restaurant,
@@ -2058,7 +2064,7 @@ export class SupabaseOrderRepository {
    * Devuelve null si no es un codigo del local (puede ser un cupon de Capta), o
    * { ok: true, fila, pesos } / { ok: false, motivo }.
    */
-  async evaluarCodigoDelLocal({ codigo, restaurant, comida, items, desdeVitrina }) {
+  async evaluarCodigoDelLocal({ codigo, restaurant, comida, envio, items, desdeVitrina }) {
     const limpio = normalizarCodigoLocal(codigo)
     if (limpio.length < 6 || !restaurant?.id) return null
     if (desdeVitrina === true && await this.tienePromosLanzamiento(items)) return { ok: false, motivo: MENSAJE_LANZAMIENTO_NO_ACUMULABLE }
@@ -2067,6 +2073,7 @@ export class SupabaseOrderRepository {
     )
     const fila = filas?.[0]
     if (!fila) return null
+    if (desdeVitrina === true && soloEnElMenuDelLocal(fila)) return { ok: false, motivo: 'Ese código vale en el menú del local, no en capta.ar.' }
 
     // Ya usado: puede haber quedado libre si ese pedido se cancelo o nunca se pago.
     let pedido = null
@@ -2074,19 +2081,19 @@ export class SupabaseOrderRepository {
       const pedidos = await this.request(`/pedidos?id=eq.${fila.pedido_id}&select=status&limit=1`)
       pedido = pedidos?.[0] ?? null
     }
-    const motivo = motivoCodigoNoAplica(fila, { pedido, comida })
+    const motivo = motivoCodigoNoAplica(fila, { pedido, comida }) || faltaParaElBeneficio(fila, { comida, envio, items })
     if (motivo) return { ok: false, motivo }
-    return { ok: true, fila, pesos: descuentoDelCodigo(fila, comida) }
+    return { ok: true, fila, pesos: descuentoDelCodigo(fila, comida, { envio, items }) }
   }
 
   /** Para crear el pedido: sin codigo no hay descuento; con codigo malo se rechaza. */
-  async aplicarCodigoDelLocal({ codigo, restaurant, comida, esMesa, items, desdeVitrina }) {
-    const vacio = { pesos: 0, codigo: null, porcentaje: null, etiqueta: null, fila: null }
+  async aplicarCodigoDelLocal({ codigo, restaurant, comida, envio, esMesa, items, desdeVitrina }) {
+    const vacio = { pesos: 0, enEnvio: false, codigo: null, porcentaje: null, etiqueta: null, fila: null }
     if (!normalizarCodigoLocal(codigo)) return vacio
 
     const r = esMesa
       ? { ok: false, motivo: 'Los códigos de descuento valen para pedidos con envío o para retirar.' }
-      : (await this.evaluarCodigoDelLocal({ codigo, restaurant, comida, items, desdeVitrina })) ?? { ok: false, motivo: 'Ese código no existe.' }
+      : (await this.evaluarCodigoDelLocal({ codigo, restaurant, comida, envio, items, desdeVitrina })) ?? { ok: false, motivo: 'Ese código no existe.' }
     if (!r.ok) {
       const error = new Error(r.motivo)
       error.code = 'CUPON_INVALIDO'
@@ -2097,7 +2104,9 @@ export class SupabaseOrderRepository {
     return {
       pesos: r.pesos,
       codigo: r.fila.codigo,
-      porcentaje: Number(r.fila.porcentaje),
+      // Solo si es un %: es lo que se lee al lado del descuento en el panel.
+      porcentaje: beneficioDelCodigo(r.fila).tipo === 'porcentaje' ? beneficioDelCodigo(r.fila).valor : null,
+      enEnvio: beneficioDelCodigo(r.fila).tipo === 'envio_gratis',
       etiqueta: etiquetaDelCodigo(r.fila),
       fila: r.fila,
     }

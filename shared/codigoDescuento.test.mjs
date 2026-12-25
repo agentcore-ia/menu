@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  ESPERA_DEL_PAGO_MS, descuentoDelCodigo, etiquetaDelCodigo, motivoCodigoNoAplica, normalizarCodigoLocal, seLibero,
+  ESPERA_DEL_PAGO_MS, descuentoDelCodigo, faltaParaElBeneficio, soloEnElMenuDelLocal, tituloDelCodigo, etiquetaDelCodigo, motivoCodigoNoAplica, normalizarCodigoLocal, seLibero,
 } from './codigoDescuento.js'
 
 const AHORA = Date.parse('2026-11-14T18:00:00Z')
@@ -69,4 +69,51 @@ test('el descuento es el porcentaje de la comida, redondeado', () => {
 
 test('la etiqueta que lee el local', () => {
   assert.equal(etiquetaDelCodigo(vigente), 'Código ABCD2345 (10%)')
+})
+
+const con = (beneficio) => ({ codigo: 'ABCD2345', porcentaje: null, beneficio })
+const muzza = { id: 'm', nombre: 'Muzzarella' }
+const napo = { id: 'n', nombre: 'Napolitana' }
+
+test('monto, con compra minima', () => {
+  const f = con({ tipo: 'monto', valor: 2000, minimo: 10000 })
+  assert.equal(descuentoDelCodigo(f, 12000), 2000)
+  assert.equal(descuentoDelCodigo(f, 9000), 0)
+  assert.match(faltaParaElBeneficio(f, { comida: 9000 }), /1.000 más/)
+  assert.match(etiquetaDelCodigo(f), /2.000 de descuento/)
+})
+
+test('envio gratis: descuenta el envio y no la comida; para retirar no vale', () => {
+  const f = con({ tipo: 'envio_gratis' })
+  assert.equal(descuentoDelCodigo(f, 12000, { envio: 1800 }), 1800)
+  assert.equal(descuentoDelCodigo(f, 12000, { envio: 0 }), 0)
+  assert.match(faltaParaElBeneficio(f, { comida: 12000, envio: 0 }), /domicilio/)
+  assert.equal(etiquetaDelCodigo(f), 'Código ABCD2345 (Envío gratis)')
+})
+
+test('2x1: una sola unidad gratis, la mas barata de las elegidas', () => {
+  const f = con({ tipo: '2x1', productos: [muzza, napo] })
+  const item = (productId, unitPrice, quantity) => ({ productId, unitPrice, quantity })
+  assert.equal(descuentoDelCodigo(f, 18000, { items: [item('m', 8000, 1), item('n', 10000, 1)] }), 8000)
+  assert.equal(descuentoDelCodigo(f, 80000, { items: [item('m', 8000, 10)] }), 8000)
+  assert.equal(descuentoDelCodigo(f, 10000, { items: [item('m', 8000, 1), item('coca', 2000, 1)] }), 0)
+  assert.match(faltaParaElBeneficio(f, { comida: 8000, items: [item('m', 8000, 1)] }), /dos de Muzzarella o Napolitana/)
+  assert.equal(tituloDelCodigo(f), '2x1 en Muzzarella o Napolitana')
+})
+
+test('producto de regalo: tiene que estar en el pedido y no puede ser lo unico', () => {
+  const f = con({ tipo: 'producto', productos: [{ id: 'f', nombre: 'Flan' }] })
+  const flan = { productId: 'f', unitPrice: 3000, quantity: 2 }
+  assert.equal(descuentoDelCodigo(f, 14000, { items: [flan] }), 3000)
+  assert.equal(descuentoDelCodigo(f, 3000, { items: [{ ...flan, quantity: 1 }] }), 0)
+  assert.equal(descuentoDelCodigo(f, 8000, { items: [] }), 0)
+})
+
+test('un beneficio que no se conoce no descuenta nada', () => {
+  assert.equal(descuentoDelCodigo(con({ tipo: 'raro', valor: 50 }), 10000), 0)
+})
+
+test('los del circuito no valen en capta.ar; los de campañas, como siempre', () => {
+  assert.equal(soloEnElMenuDelLocal({ origen: 'circuito_oferta' }), true)
+  assert.equal(soloEnElMenuDelLocal({ origen: 'reactivation' }), false)
 })

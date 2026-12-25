@@ -9502,7 +9502,8 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
 
   const envioPendiente = !isTableOrder && orderForm.deliveryType === 'delivery' && deliveryZonesEnabled && deliveryQuote?.allowed !== true
   // Desde la app hace falta el celular y el envio resuelto (los cupones de Capta dependen de eso). En
-  // el menu del local solo hay codigos del local: un porcentaje de la comida, no necesita nada mas.
+  // el menu del local solo hay codigos del local: si a uno le falta algo (la direccion, para el de envio
+  // gratis), el servidor contesta que falta y se vuelve a mirar cuando cambia el pedido.
   const revisarCupon = Boolean(
     !tienePromoLanzamiento && cuponSolicitado && hasOrderItems && !isTableOrder && (!desdeLaVitrina || (celularDelPedido && !envioPendiente)),
   )
@@ -9597,7 +9598,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
   }, [mostrarBarraCapta])
 
   const descuentoCupon = cuponAplicado?.pesos ?? 0
-  const cuponEnEnvio = cuponAplicado?.tipo === 'envio_gratis' ? descuentoCupon : 0
+  const cuponEnEnvio = cuponAplicado?.tipo === 'envio_gratis' || cuponAplicado?.enEnvio ? descuentoCupon : 0
   const cuponEnComida = descuentoCupon - cuponEnEnvio
 
   // Cuanto puede usar en ESTE pedido: lo miran las dos puntas con la misma
