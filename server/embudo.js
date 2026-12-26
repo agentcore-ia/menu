@@ -8,6 +8,7 @@
 // Nunca rompe nada: si falla, el menu y el pedido siguen como siempre. Lo lee el panel de Capta
 // (Dashboard-agentcore /api/admin/conversion).
 import { canalValido } from '../shared/canalDeAdquisicion.js'
+import { filaDeLanding } from './medidorLanding.js'
 
 const PASOS = new Set(['visita', 'carrito', 'checkout'])
 const ID = /^[A-Za-z0-9_-]{8,64}$/
@@ -48,9 +49,9 @@ async function idDelLocal(config, cuenta) {
   return id
 }
 
-async function insertar(config, fila) {
+async function insertar(config, fila, tabla = 'embudo_eventos') {
   // Repetido (mismo paso en la misma sesion): la base lo rechaza con 409 y se ignora.
-  const res = await fetch(`${config.supabaseUrl}/rest/v1/embudo_eventos`, {
+  const res = await fetch(`${config.supabaseUrl}/rest/v1/${tabla}`, {
     method: 'POST',
     headers: { ...cabeceras(config), Prefer: 'return=minimal' },
     body: JSON.stringify(fila),
@@ -74,6 +75,13 @@ export async function embudo(req, res, config) {
     let cuerpo = req.body
     // sendBeacon/keepalive pueden llegar como texto.
     if (typeof cuerpo === 'string') cuerpo = JSON.parse(cuerpo || '{}')
+    // La landing para restaurantes (somos.capta.ar) usa la misma puerta, con su tabla.
+    if (cuerpo?.sitio === 'landing') {
+      const fila = req.method === 'POST' ? filaDeLanding(cuerpo, { origen: req.headers?.origin, userAgent: String(req.headers?.['user-agent'] || '') }) : null
+      if (fila) await insertar(config, fila, 'landing_eventos')
+      res.status(204).end()
+      return
+    }
     const evento = String(cuerpo?.evento || '')
     const a = atribucionLimpia(cuerpo?.atribucion)
     if (req.method === 'POST' && PASOS.has(evento) && a) {
