@@ -2298,7 +2298,7 @@ export default function CaptaDeliveryApp() {
         ) : null}
 
         <p className="cd-pie">
-          <a href="/privacidad">Privacidad</a> · <a href="/eliminar-datos">Eliminar mis datos</a>
+          <a href="/terminos">Términos</a> · <a href="/privacidad">Privacidad</a> · <a href="/eliminar-datos">Eliminar mis datos</a>
         </p>
       </main>
 
