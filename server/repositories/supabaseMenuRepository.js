@@ -984,6 +984,8 @@ export class SupabaseMenuRepository {
     }
 
     return {
+      // El primero de la lista del admin es el "Destacado de hoy" de la pantalla principal.
+      destacadoId: fijos[0] ? String(fijos[0].id) : null,
       productos: elegidos.map((p) => {
         const local = localPorId.get(p.restaurant_id)
         return {

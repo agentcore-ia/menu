@@ -471,7 +471,7 @@ function InicioDinamico({ ciudad, sliders, agendaOferta, ofertaProgramada }) {
     const consultar = () => fetch(`/api/delivery/explora?ciudad=${encodeURIComponent(ciudad || '')}`, { signal: abortar.signal })
       .then(r => r.ok ? r.json() : { productos: [] })
       .then(d => {
-        if (!abortar.signal.aborted) setDatos({ ciudad, productos: Array.isArray(d.productos) ? d.productos : [] })
+        if (!abortar.signal.aborted) setDatos({ ciudad, productos: Array.isArray(d.productos) ? d.productos : [], destacadoId: d.destacadoId ?? null })
       }).catch(() => {})
     void consultar()
     const reloj = window.setInterval(() => {
@@ -486,7 +486,7 @@ function InicioDinamico({ ciudad, sliders, agendaOferta, ofertaProgramada }) {
 
   const franja = franjaPrevia || momento.franja
   const { oferta, destacado, recomendaciones } = seleccionarInicio({
-    productos: datos?.ciudad === ciudad ? datos.productos : [], sliders, dia: momento.dia + diaPrevia, franja, agendaOferta, ofertaProgramada,
+    productos: datos?.ciudad === ciudad ? datos.productos : [], destacadoId: datos?.ciudad === ciudad ? datos.destacadoId : null, sliders, dia: momento.dia + diaPrevia, franja, agendaOferta, ofertaProgramada,
   })
   if (!destacado) return null
   const titulo = oferta ? 'Oferta del día' : 'Destacado de hoy'

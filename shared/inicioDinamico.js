@@ -27,7 +27,7 @@ function rotar(productos, indice) {
   return [...lista.slice(inicio), ...lista.slice(0, inicio)]
 }
 
-export function seleccionarInicio({ productos, sliders, dia, franja, agendaOferta = null, ofertaProgramada = null }) {
+export function seleccionarInicio({ productos, sliders, dia, franja, agendaOferta = null, ofertaProgramada = null, destacadoId = null }) {
   const ofertas = [...new Map(sliders.flatMap(s => s.productos)
     .filter(p => comprable(p) && Number(p.precioHabitual) > Number(p.precio))
     .map(p => [String(p.id), p])).values()]
@@ -48,7 +48,9 @@ export function seleccionarInicio({ productos, sliders, dia, franja, agendaOfert
   const otros = candidatos.filter(p => !patron?.test(normal(p)))
   const indice = dia + Math.max(0, Object.keys(FRANJAS_INICIO).indexOf(franja))
   const ordenados = [...rotar(preferidos, indice), ...rotar(otros, indice)]
-  const destacado = oferta || ordenados[0] || null
+  // El que fijó el admin (primero de Plataforma > Destacados) le gana a la rotación, no a la oferta del día.
+  const fijado = destacadoId ? productos.find(p => String(p.id) === String(destacadoId) && comprable(p)) : null
+  const destacado = oferta || fijado || ordenados[0] || null
   const locales = new Set()
   const recomendaciones = []
   for (const p of ordenados) {
