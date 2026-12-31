@@ -806,7 +806,9 @@ export class SupabaseMenuRepository {
           !sinStock.has(p.id) &&
           Number(p.price) > 0 &&
           !ocultosPorId.get(p.restaurant_id)?.has(String(p.id)) &&
-          !ADDON_CATEGORY_PATTERN.test(normalizeMenuCategoryKey(p.category)) &&
+          // En un supermercado los aderezos se venden como productos individuales.
+          (localPorId.get(p.restaurant_id)?.categoria === 'super' ||
+            !ADDON_CATEGORY_PATTERN.test(normalizeMenuCategoryKey(p.category))) &&
           productoDisponibleHoy(p),
       )
       productosDeLaVitrina = { at: Date.now(), datos: { vendibles, localPorId } }
