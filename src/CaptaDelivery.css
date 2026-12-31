@@ -3889,20 +3889,8 @@ body {
   background: transparent;
 }
 
-.cd-navidad-luces {
-  width: 100vw;
-  margin-inline: calc(50% - 50vw);
-  pointer-events: none;
-}
-
 body:has(.cd-app) {
   overflow-x: clip;
-}
-
-.cd-navidad-luces img {
-  display: block;
-  width: 100%;
-  height: auto;
 }
 
 .cd-ofertas-navidad .cd-navidad-cabecera {
