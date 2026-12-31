@@ -43,6 +43,7 @@ export class SupabaseOrderRepository {
 
   /** Si capta.ar ya toma pedidos. Sin la fila, o si no se puede leer, no. */
   async appTomaPedidos(cuenta, { soloPrueba = false } = {}) {
+    if (pausaDeLaApp(Date.now(), cuenta)) return false
     try {
       const filas = await this.request(`/capta_ajustes?clave=eq.${CLAVE_AJUSTE_APP}&select=valor`)
       const valor = filas?.[0]?.valor
@@ -73,7 +74,7 @@ export class SupabaseOrderRepository {
     })
     validarBeneficiosDelPedido(payload, deLaApp)
     if (deLaApp && !(await this.appTomaPedidos(leido.slug))) {
-      const error = new Error(mensajeAppCerrada())
+      const error = new Error(mensajeAppCerrada(Date.now(), leido.slug))
       error.code = 'ORDER_TAKING_PAUSED'
       error.statusCode = 409
       error.ordering = { configured: true, isOpen: false, paused: true, message: error.message }
@@ -179,7 +180,7 @@ export class SupabaseOrderRepository {
       }
       // Tampoco se programa para adentro de un cierre general.
       const turno = Date.parse(r.programadoPara)
-      const cierreDelProgramado = (deLaApp && pausaDeLaApp(turno)) || (conCaptaDelivery && pausaGeneral(turno))
+      const cierreDelProgramado = (deLaApp && pausaDeLaApp(turno, leido.slug)) || (conCaptaDelivery && pausaGeneral(turno))
       if (cierreDelProgramado) {
         const error = new Error(cierreDelProgramado.mensaje)
         error.code = 'SCHEDULE_NOT_AVAILABLE'

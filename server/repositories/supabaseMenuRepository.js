@@ -695,7 +695,7 @@ export class SupabaseMenuRepository {
         const presentacion = presentacionPorId.get(r.id) ?? {}
         const estado = getBusinessOpenStatus(r.horarios)
         // "No toma pedidos por ahora" es lo mismo que cerrado para el cliente.
-        const pausado = ajustes.orderTakingPaused === true || Boolean(pausaDeLaApp())
+        const pausado = ajustes.orderTakingPaused === true || Boolean(pausaDeLaApp(Date.now(), r.slug))
         const categoria = categoriaDeVitrina({
           captaCategoria: ajustes.captaCategoria,
           rubro: ajustes.rubro,

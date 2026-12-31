@@ -9710,7 +9710,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
   // Pausa manual del local (por ejemplo, un temporal): el servidor la manda en menu.ordering y gana
   // sobre los horarios. Sin esto el menu se veia abierto y recien al enviar el pedido avisaba.
   const orderingStatus = appSinPedidos
-    ? { configured: true, isOpen: false, paused: true, titulo: tituloAppCerrada(), message: mensajeAppCerrada(), nextOpenText: '', scheduleText: '' }
+    ? { configured: true, isOpen: false, paused: true, titulo: tituloAppCerrada(Date.now(), accountId), message: mensajeAppCerrada(Date.now(), accountId), nextOpenText: '', scheduleText: '' }
     : !demo && mesaId == null && menu?.businessHours?._settings?.deliveryCapta === true && pausaGeneral(currentTime)
     ? { configured: true, isOpen: false, paused: true, titulo: pausaGeneral(currentTime).titulo, message: pausaGeneral(currentTime).mensaje, nextOpenText: '', scheduleText: '' }
     : menu?.ordering?.paused === true
