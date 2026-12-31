@@ -23,11 +23,20 @@ export const PAUSAS_APP = [
     desde: Date.parse('2026-12-31T20:00:00-03:00'),
     hasta: Date.parse('2027-01-01T06:00:00-03:00'),
     titulo: 'Cerrado por Año Nuevo',
-    mensaje: 'Desde las 6:00 del 1 de enero volvemos a tomar pedidos según el horario de cada negocio. ¡Feliz Año Nuevo!',
+    mensaje: 'El 1 de enero vuelven Milkey y Troka desde las 6:00 y los demás negocios desde las 18:00, según sus horarios. ¡Feliz Año Nuevo!',
   },
 ]
 
-export function pausaDeLaApp(ahora = Date.now()) {
+export const cierreParcial = {
+  desde: Date.parse('2027-01-01T06:00:00-03:00'),
+  hasta: Date.parse('2027-01-01T18:00:00-03:00'),
+  titulo: 'Cerrado por Año Nuevo',
+  mensaje: 'Este negocio vuelve a su horario habitual el 1 de enero a partir de las 18:00.',
+}
+
+export function pausaDeLaApp(ahora = Date.now(), cuenta) {
+  if (cuenta && ahora >= cierreParcial.desde && ahora < cierreParcial.hasta &&
+      !['milkey-helados', 'troka'].includes(cuenta)) return cierreParcial
   return PAUSAS_APP.find((p) => ahora >= p.desde && ahora < p.hasta) ?? null
 }
 
@@ -54,12 +63,12 @@ export function appHabilitada(valor, ahora = Date.now()) {
 }
 
 /** Lo que se le muestra al cliente cuando la app no toma pedidos. */
-export function mensajeAppCerrada(ahora = Date.now()) {
-  return pausaDeLaApp(ahora)?.mensaje ?? MENSAJE_APP_SIN_LANZAR
+export function mensajeAppCerrada(ahora = Date.now(), cuenta) {
+  return pausaDeLaApp(ahora, cuenta)?.mensaje ?? MENSAJE_APP_SIN_LANZAR
 }
 
-export function tituloAppCerrada(ahora = Date.now()) {
-  return pausaDeLaApp(ahora)?.titulo ?? 'Muy pronto'
+export function tituloAppCerrada(ahora = Date.now(), cuenta) {
+  return pausaDeLaApp(ahora, cuenta)?.titulo ?? 'Muy pronto'
 }
 
 // Excepción explícita administrada en la base para cuentas de prueba. El servidor
