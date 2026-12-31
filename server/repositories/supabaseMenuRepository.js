@@ -1,3 +1,4 @@
+import { pausaDeLaApp } from '../../shared/appCapta.js'
 import { normalizarSliders, preciosDeSliders, precioConOferta, productoVisibleEnCanal, limitesDeLanzamiento } from '../../shared/slidersCapta.js'
 import { leerAgendaOferta, ofertaDiariaVigente, RUTA_AGENDA_OFERTAS } from '../../shared/ofertaDiaria.js'
 import { envioLoPagaElLocal, montoEnvioGratis } from '../../shared/envioDelLocal.js'
@@ -694,7 +695,7 @@ export class SupabaseMenuRepository {
         const presentacion = presentacionPorId.get(r.id) ?? {}
         const estado = getBusinessOpenStatus(r.horarios)
         // "No toma pedidos por ahora" es lo mismo que cerrado para el cliente.
-        const pausado = ajustes.orderTakingPaused === true
+        const pausado = ajustes.orderTakingPaused === true || Boolean(pausaDeLaApp())
         const categoria = categoriaDeVitrina({
           captaCategoria: ajustes.captaCategoria,
           rubro: ajustes.rubro,

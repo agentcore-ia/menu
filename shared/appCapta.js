@@ -19,7 +19,12 @@ export function appEnPrelanzamiento(ahora = Date.now()) {
 // mandados; el menu propio de cada local no cambia. Las cuentas de prueba siguen andando.
 export const PAUSAS_APP = [
   // { desde: Date.parse('AAAA-MM-DDTHH:MM:00-03:00'), hasta: ..., titulo: '...', mensaje: '...' },
-  // Nochebuena 2026 (24/12 20 hs a 25/12 15 hs): se levanto antes, a pedido.
+  {
+    desde: Date.parse('2026-12-31T20:00:00-03:00'),
+    hasta: Date.parse('2027-01-01T06:00:00-03:00'),
+    titulo: 'Cerrado por Año Nuevo',
+    mensaje: 'Desde las 6:00 del 1 de enero volvemos a tomar pedidos según el horario de cada negocio. ¡Feliz Año Nuevo!',
+  },
 ]
 
 export function pausaDeLaApp(ahora = Date.now()) {
@@ -60,7 +65,7 @@ export function tituloAppCerrada(ahora = Date.now()) {
 // Excepción explícita administrada en la base para cuentas de prueba. El servidor
 // compara el slug del restaurante leído, nunca un indicador enviado en el pedido.
 export function cuentaDePruebaHabilitada(valor, cuenta, ahora = Date.now()) {
-  return !appEnPrelanzamiento(ahora) && typeof cuenta === 'string'
+  return !pausaDeLaApp(ahora) && !appEnPrelanzamiento(ahora) && typeof cuenta === 'string'
     && /^[a-z0-9][a-z0-9-]{0,99}$/.test(cuenta)
     && Array.isArray(valor?.cuentasDePrueba) && valor.cuentasDePrueba.includes(cuenta)
 }
