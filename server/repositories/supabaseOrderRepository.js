@@ -3,7 +3,7 @@ import { leerAgendaOferta, ofertaDiariaVigente, RUTA_AGENDA_OFERTAS } from '../.
 import { createMenuRepository } from './menuRepository.js'
 import { localPagaElEnvio } from '../../shared/envioDelLocal.js'
 import { registrarPedidoEnEmbudo } from '../embudo.js'
-import { appHabilitada, cuentaDePruebaHabilitada, CLAVE_AJUSTE_APP, esPedidoDeLaApp, mensajeAppCerrada } from '../../shared/appCapta.js'
+import { pausaDeLaApp, appHabilitada, cuentaDePruebaHabilitada, CLAVE_AJUSTE_APP, esPedidoDeLaApp, mensajeAppCerrada } from '../../shared/appCapta.js'
 import {
   calculateEarnedPoints,
   isMissingSupabaseRelationError,
@@ -178,7 +178,8 @@ export class SupabaseOrderRepository {
         throw error
       }
       // Tampoco se programa para adentro de un cierre general.
-      const cierreDelProgramado = conCaptaDelivery ? pausaGeneral(Date.parse(r.programadoPara)) : null
+      const turno = Date.parse(r.programadoPara)
+      const cierreDelProgramado = (deLaApp && pausaDeLaApp(turno)) || (conCaptaDelivery && pausaGeneral(turno))
       if (cierreDelProgramado) {
         const error = new Error(cierreDelProgramado.mensaje)
         error.code = 'SCHEDULE_NOT_AVAILABLE'

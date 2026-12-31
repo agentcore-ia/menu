@@ -36,7 +36,7 @@ import { FormularioMandado } from './MandadoCapta.jsx'
 import { leerEnCurso } from './mandadoEnCurso.js'
 import { VisorSeguimiento } from './VisorSeguimiento.jsx'
 import { useAppSinPedidos } from './estadoDeLaApp.js'
-import { mensajeAppCerrada, pausaDeLaApp } from '../shared/appCapta.js'
+import { mensajeAppCerrada, pausaDeLaApp, PAUSAS_APP } from '../shared/appCapta.js'
 import { actualizarPedidos, consultarPedidosGuardados, resumenesDePedidosGuardados, unirPedidosDeCuentaYDispositivo } from './pedidoActivo.js'
 import { cerrarPedidosVencidos } from '../shared/pedidoVencido.js'
 import { Ingresar, NombreDeLaCuenta, VueltaDeRedes } from './CuentaCapta.jsx'
@@ -149,7 +149,19 @@ function useVitrina() {
     setIntento((n) => n + 1)
   }, [])
 
-  return { ...estado, recargar }
+  useEffect(() => {
+    const ahora = Date.now()
+    const timers = PAUSAS_APP.flatMap(({ desde, hasta }) => [desde, hasta])
+      .filter(t => t > ahora && t - ahora < 2147483647)
+      .map(t => window.setTimeout(recargar, t - ahora))
+    return () => timers.forEach(id => window.clearTimeout(id))
+  }, [recargar])
+
+  const cierre = pausaDeLaApp()
+  const locales = useMemo(() => cierre
+    ? estado.locales.map(l => ({ ...l, abierto: false, programable: false }))
+    : estado.locales, [estado.locales, cierre])
+  return { ...estado, locales, recargar }
 }
 
 /**
