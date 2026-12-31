@@ -3959,3 +3959,16 @@ body:has(.cd-app) {
 .cd-producto-sin-foto { display: grid; place-items: center; width: 100%; height: 100%; background: #fff0e4; color: #c64b15; }
 .cd-producto-sin-foto .cd-icono { font-size: 54px; }
 .cd-oferta-agotada{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;background:rgba(20,20,20,.55);color:#fff;font-size:18px;font-weight:900;letter-spacing:.12em;border-radius:inherit}.cd-explora-card[aria-disabled=true]{cursor:default}
+
+.cd-super { scroll-margin-top: 110px; margin-block: 20px; }
+.cd-super .cd-titulo-seccion { display:flex; align-items:center; justify-content:space-between; padding:0 16px 12px; }
+.cd-super .cd-titulo-seccion a { display:flex; align-items:center; color:#c13d00; font-size:14px; font-weight:700; text-decoration:none }
+.cd-super .cd-carrusel { margin:0; width:100%; box-sizing:border-box; display:flex; overflow-x:auto; gap:12px; padding:0 16px 6px; scroll-snap-type:x proximity; scroll-padding:16px; }
+.super-item { display:flex; flex:0 0 clamp(144px,39vw,174px); flex-direction:column; padding:12px; border:1px solid #eee6df; background:white; border-radius:18px; color:#231b17; text-decoration:none; scroll-snap-align:start; box-shadow:0 2px 5px #56321708; }
+.super-item > img { width:100%; height:120px; object-fit:contain; margin-bottom:8px }
+.super-item strong { font-size:21px; letter-spacing:-.6px }
+.super-item b { font-size:14px; line-height:1.2; margin:4px 0; }
+.super-item small { color:#70665e; font-size:13px; margin-bottom:10px }
+.super-item > span { margin-top:auto; border-top:1px solid #f2eeea; padding-top:8px; display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600 }
+.super-item > span > :first-child { width:22px; height:22px; border-radius:50%; overflow:hidden }
+.super-item:hover { border-color:#ff9e68 }

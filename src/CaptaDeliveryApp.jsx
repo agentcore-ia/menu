@@ -441,6 +441,70 @@ function useSlidersDelInicio(ciudad, activo) {
   return datos.ciudad === ciudad ? datos : { sliders: [], agendaOferta: null }
 }
 
+const presentacionesSuper = {
+  "95f46f08-2af4-4cb5-bdb2-fcb8a510a37d": {
+    "nombre": "Yerba Playadito",
+    "unidad": "1 kg"
+  },
+  "55c38b50-0cdd-4895-8f42-88f1a4c0a6fa": {
+    "nombre": "Galletitas Oreo",
+    "unidad": "118 g"
+  },
+  "86475d82-ef06-4e0f-9f5e-117b29285ccb": {
+    "nombre": "Coca-Cola Original",
+    "unidad": "354 ml"
+  },
+  "4d401848-b06b-41b3-91cd-b902fb6030c5": {
+    "nombre": "Cacao Nesquik",
+    "unidad": "360 g"
+  },
+  "946ebccb-b578-41a2-b216-1ee66acdcdf6": {
+    "nombre": "Manteca La Serenísima",
+    "unidad": "100 g"
+  },
+  "b71f7fd2-0e6e-4a2b-af27-3a6306268c06": {
+    "nombre": "Arroz Gallo Oro",
+    "unidad": "1 kg"
+  },
+  "9dadbf55-d1a8-4e2e-91be-6e8bee71bdf2": {
+    "nombre": "Aceite de girasol Cañuelas",
+    "unidad": "900 ml"
+  },
+  "3668876f-625a-40db-b138-0c8dc6ecf479": {
+    "nombre": "Cereal Nesquik",
+    "unidad": "210 g"
+  }
+}
+
+function Supermercado({ slider, locales }) {
+  if (!slider?.productos.length) return null
+  const slug = slider.productos[0].local.slug
+  const mismoLocal = slider.productos.every(p => p.local.slug === slug)
+  return (
+    <section id="super" aria-label={slider.titulo} className="cd-tira cd-super">
+      <div className="cd-titulo-seccion">
+        <h2>{slider.titulo}</h2>
+        {mismoLocal && <a href={'/' + slug + '?vitrina=1'}>Ver todo <Icono nombre="chevron_right" /></a>}
+      </div>
+      <div className="cd-carrusel">
+        {slider.productos.map(p => {
+          const local = locales.find(l => l.slug === p.local.slug) || p.local
+          const ficha = presentacionesSuper[p.id]
+          return (
+            <a key={p.id} className="super-item" href={'/' + local.slug + '?vitrina=1&producto=' + p.id}>
+              {p.foto && <img alt={p.nombre} src={p.foto} referrerPolicy="no-referrer" loading="lazy" />}
+              <strong>{pesos(p.precio)}</strong>
+              <b>{ficha?.nombre || p.nombre}</b>
+              {ficha && <small>{ficha.unidad}</small>}
+              <span><MiniLogo local={local} />{local.abierto ? local.nombre : local.nombre + ' · Cerrado'}</span>
+            </a>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
 function SlidersDelInicio({ sliders }) {
   return sliders.map((s) => (
     <section className={`cd-tira cd-explora cd-ofertas${s.id === 'navidad' ? ' cd-ofertas-navidad' : ''}`} key={s.id} aria-label={s.titulo}>
@@ -2081,9 +2145,11 @@ export default function CaptaDeliveryApp() {
 
             {seccionVitrina('categorias') ? <Categorias onElegir={abrirGrupo} onVerTodas={() => setHoja('categorias')} /> : null}
 
+            {!cargando ? <Supermercado slider={slidersInicio.find(s => s.id === 'supermercado')} locales={deLaCiudad} /> : null}
+
             {!cargando ? <InicioDinamico key={ciudad} ciudad={ciudad} sliders={slidersInicio} agendaOferta={agendaOferta} ofertaProgramada={ofertaProgramada} /> : null}
 
-            {!cargando ? <SlidersDelInicio sliders={slidersInicio.filter(s => s.id !== 'navidad')} /> : null}
+            {!cargando ? <SlidersDelInicio sliders={slidersInicio.filter(s => s.id !== 'navidad' && s.id !== 'supermercado')} /> : null}
 
             <section className="cd-seccion cd-locales-inicio" aria-label="Comercios">
               <div className="cd-seccion-cabeza">
