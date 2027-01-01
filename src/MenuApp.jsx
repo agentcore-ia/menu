@@ -8358,7 +8358,7 @@ function disponiblesPrimero(items) {
   return [...items].sort((a, b) => Number(a.availableForOrder === false) - Number(b.availableForOrder === false))
 }
 
-// En un supermercado (prop `fotosPrimero`), dentro de cada categoria van primero los que
+// En los catalogos con carruseles (supermercado, kiosco), dentro de cada categoria van primero los que
 // tienen foto. Lo que no hay en stock sigue yendo al final, tenga foto o no.
 function conFotoPrimero(items) {
   return disponiblesPrimero([...items].sort((a, b) => Number(Boolean(b.hasCustomImage)) - Number(Boolean(a.hasCustomImage))))
@@ -8367,7 +8367,6 @@ function conFotoPrimero(items) {
 function CaptaCarta({
   categories,
   carruseles = false,
-  fotosPrimero = false,
   bloqueSuperior = null,
   searchValue,
   searchQuery,
@@ -8386,7 +8385,7 @@ function CaptaCarta({
   const [limiteCategoria, setLimiteCategoria] = useState(FILAS_POR_CATEGORIA)
   const categoriaCompleta = carruseles && secciones.find(c => c.id === categoriaAbierta)
   const fila = { onOpenDish, onAddItem, renderProductMedia }
-  const ordenar = fotosPrimero ? conFotoPrimero : disponiblesPrimero
+  const ordenar = carruseles ? conFotoPrimero : disponiblesPrimero
   const esGrande = secciones.reduce((total, c) => total + c.items.length, 0) > CATALOGO_GRANDE
 
   const irA = (id) => {
@@ -11760,7 +11759,6 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                 {vistaCapta || carruselesCatalogo ? (
                   <CaptaCarta
                     carruseles={carruselesCatalogo}
-                    fotosPrimero={menu?.categoriaCatalogo === 'super'}
                     categories={
                       templateId === 'gelato'
                         ? (configHeladeria.carta
