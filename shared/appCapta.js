@@ -36,7 +36,7 @@ export const cierreParcial = {
 
 export function pausaDeLaApp(ahora = Date.now(), cuenta) {
   if (cuenta && ahora >= cierreParcial.desde && ahora < cierreParcial.hasta &&
-      !['milkey-helados', 'troka'].includes(cuenta)) return cierreParcial
+      !['milkey-helados', 'troka', 'kiosco-9-de-julio'].includes(cuenta)) return cierreParcial
   return PAUSAS_APP.find((p) => ahora >= p.desde && ahora < p.hasta) ?? null
 }
 
