@@ -9642,8 +9642,8 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
   // sobre los horarios. Sin esto el menu se veia abierto y recien al enviar el pedido avisaba.
   const orderingStatus = appSinPedidos
     ? { configured: true, isOpen: false, paused: true, titulo: tituloAppCerrada(Date.now(), accountId), message: mensajeAppCerrada(Date.now(), accountId), nextOpenText: '', scheduleText: '' }
-    : !demo && mesaId == null && menu?.businessHours?._settings?.deliveryCapta === true && pausaGeneral(currentTime)
-    ? { configured: true, isOpen: false, paused: true, titulo: pausaGeneral(currentTime).titulo, message: pausaGeneral(currentTime).mensaje, nextOpenText: '', scheduleText: '' }
+    : !demo && mesaId == null && menu?.businessHours?._settings?.deliveryCapta === true && pausaGeneral(currentTime, accountId)
+    ? { configured: true, isOpen: false, paused: true, titulo: pausaGeneral(currentTime, accountId).titulo, message: pausaGeneral(currentTime, accountId).mensaje, nextOpenText: '', scheduleText: '' }
     : menu?.ordering?.paused === true
     ? { configured: true, isOpen: false, paused: true, message: menu.ordering.message || '', nextOpenText: '', scheduleText: '' }
     : menu?.businessHours

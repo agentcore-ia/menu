@@ -37,6 +37,7 @@ import { leerEnCurso } from './mandadoEnCurso.js'
 import { VisorSeguimiento } from './VisorSeguimiento.jsx'
 import { useAppSinPedidos } from './estadoDeLaApp.js'
 import { mensajeAppCerrada, pausaDeLaApp, PAUSAS_APP, cierreParcial } from '../shared/appCapta.js'
+import { CIERRES_DE_UN_LOCAL, cierreDelLocal } from '../shared/cierreGeneral.js'
 import { actualizarPedidos, consultarPedidosGuardados, resumenesDePedidosGuardados, unirPedidosDeCuentaYDispositivo } from './pedidoActivo.js'
 import { cerrarPedidosVencidos } from '../shared/pedidoVencido.js'
 import { Ingresar, NombreDeLaCuenta, VueltaDeRedes } from './CuentaCapta.jsx'
@@ -152,7 +153,7 @@ function useVitrina() {
 
   useEffect(() => {
     const ahora = Date.now()
-    const timers = [...PAUSAS_APP, cierreParcial].flatMap(({ desde, hasta }) => [desde, hasta])
+    const timers = [...PAUSAS_APP, ...CIERRES_DE_UN_LOCAL, cierreParcial].flatMap(({ desde, hasta }) => [desde, hasta])
       .filter(t => t > ahora && t - ahora < 2147483647)
       .map(t => window.setTimeout(recargar, t - ahora))
     return () => timers.forEach(id => window.clearTimeout(id))
@@ -255,7 +256,7 @@ function MiniLogo({ local }) {
 
 /** Que puede hacer ahora con ese local, en pocas palabras. */
 function estadoCorto(local) {
-  if (local.abierto || pausaDeLaApp(Date.now(), local.slug)) return local.tiempo ? `Abierto · ${local.tiempo}` : 'Abierto'
+  if (local.abierto || (pausaDeLaApp(Date.now(), local.slug) && !cierreDelLocal(Date.now(), local.slug))) return local.tiempo ? `Abierto · ${local.tiempo}` : 'Abierto'
   // Cerrado es "Cerrado", sin mas (decision del usuario, 3/12): ni horario ni "podés programar".
   return 'Cerrado'
 }

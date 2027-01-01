@@ -9,7 +9,24 @@ export const PAUSAS_GENERALES = [
   // Nochebuena 2026 (24/12 20 hs a 25/12 15 hs): se levanto antes, a pedido.
 ]
 
-export function pausaGeneral(ahora = Date.now()) {
+// Cierres de un solo local por un rato, sin tocar su horario de siempre. Valen en capta.ar y en
+// su propio menu.
+export const CIERRES_DE_UN_LOCAL = [
+  {
+    cuenta: 'milkey-helados',
+    desde: Date.parse('2027-01-01T14:00:00-03:00'),
+    hasta: Date.parse('2027-01-01T18:00:00-03:00'),
+    titulo: 'Cerrado hasta las 18:00',
+    mensaje: 'Podés ver el menú y los precios. Hoy volvemos a tomar pedidos a las 18:00.',
+  },
+]
+
+export function cierreDelLocal(ahora = Date.now(), cuenta) {
   const t = typeof ahora === 'number' ? ahora : new Date(ahora).getTime()
-  return PAUSAS_GENERALES.find((p) => t >= p.desde && t < p.hasta) ?? null
+  return CIERRES_DE_UN_LOCAL.find((p) => p.cuenta === cuenta && t >= p.desde && t < p.hasta) ?? null
+}
+
+export function pausaGeneral(ahora = Date.now(), cuenta) {
+  const t = typeof ahora === 'number' ? ahora : new Date(ahora).getTime()
+  return cierreDelLocal(t, cuenta) ?? PAUSAS_GENERALES.find((p) => t >= p.desde && t < p.hasta) ?? null
 }

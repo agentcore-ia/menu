@@ -1,3 +1,5 @@
+import { cierreDelLocal } from './cierreGeneral.js'
+
 // capta.ar (la app Capta Delivery) y sus pedidos: se pueden cerrar hasta que el dueño la lance.
 //
 // Quedan CERRADOS mientras capta_ajustes, clave 'app_pedidos', no diga { habilitado: true }
@@ -35,6 +37,8 @@ export const cierreParcial = {
 }
 
 export function pausaDeLaApp(ahora = Date.now(), cuenta) {
+  const propio = cierreDelLocal(ahora, cuenta)
+  if (propio) return propio
   if (cuenta && ahora >= cierreParcial.desde && ahora < cierreParcial.hasta &&
       !['milkey-helados', 'troka', 'kiosco-9-de-julio'].includes(cuenta)) return cierreParcial
   return PAUSAS_APP.find((p) => ahora >= p.desde && ahora < p.hasta) ?? null
