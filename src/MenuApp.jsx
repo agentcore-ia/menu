@@ -8304,10 +8304,13 @@ function CaptaCabecera({ nombre, logo, portada, proporcionPortada, ficha, conVol
   )
 }
 
-function CaptaFila({ item, onOpenDish, onAddItem, renderProductMedia }) {
+// `marcarSinFoto`: en un carrusel donde otros productos tienen foto, el que no tiene lleva un recuadro
+// neutro en su lugar, asi todas las tarjetas quedan parejas.
+function CaptaFila({ item, onOpenDish, onAddItem, renderProductMedia, marcarSinFoto = false }) {
   const sinStock = item.availableForOrder === false
+  const conRecuadro = Boolean(item.hasCustomImage || marcarSinFoto)
   return (
-    <article className={`cu-fila ${sinStock ? 'sin-stock' : ''}`}>
+    <article className={`cu-fila ${sinStock ? 'sin-stock' : ''} ${conRecuadro ? '' : 'sin-foto'}`}>
       <button type="button" className="cu-fila-texto" onClick={() => onOpenDish(item)}>
         <h3>{conCortes(item.name)}</h3>
         {item.description ? <p>{item.description}</p> : null}
@@ -8321,11 +8324,18 @@ function CaptaFila({ item, onOpenDish, onAddItem, renderProductMedia }) {
           <button type="button" className="cu-foto" onClick={() => onOpenDish(item)} aria-label={`Ver ${item.name}`}>
             {renderProductMedia(item)}
           </button>
+        ) : marcarSinFoto ? (
+          <span className="cu-foto cu-foto-vacia" aria-hidden="true" onClick={() => onOpenDish(item)}>
+            <svg viewBox="0 0 24 24" width="34" height="34">
+              <path d="M6 8h12l1 12H5L6 8Z" />
+              <path d="M9 10V7a3 3 0 0 1 6 0v3" />
+            </svg>
+          </span>
         ) : null}
         {sinStock ? null : (
           <button
             type="button"
-            className={`cu-agregar ${item.hasCustomImage ? 'sobre-foto' : ''}`}
+            className={`cu-agregar ${conRecuadro ? 'sobre-foto' : ''}`}
             onClick={() => onAddItem(item)}
             aria-label={`Agregar ${item.name}`}
           >
@@ -8348,9 +8358,16 @@ function disponiblesPrimero(items) {
   return [...items].sort((a, b) => Number(a.availableForOrder === false) - Number(b.availableForOrder === false))
 }
 
+// En un supermercado (prop `fotosPrimero`), dentro de cada categoria van primero los que
+// tienen foto. Lo que no hay en stock sigue yendo al final, tenga foto o no.
+function conFotoPrimero(items) {
+  return disponiblesPrimero([...items].sort((a, b) => Number(Boolean(b.hasCustomImage)) - Number(Boolean(a.hasCustomImage))))
+}
+
 function CaptaCarta({
   categories,
   carruseles = false,
+  fotosPrimero = false,
   bloqueSuperior = null,
   searchValue,
   searchQuery,
@@ -8369,6 +8386,7 @@ function CaptaCarta({
   const [limiteCategoria, setLimiteCategoria] = useState(FILAS_POR_CATEGORIA)
   const categoriaCompleta = carruseles && secciones.find(c => c.id === categoriaAbierta)
   const fila = { onOpenDish, onAddItem, renderProductMedia }
+  const ordenar = fotosPrimero ? conFotoPrimero : disponiblesPrimero
   const esGrande = secciones.reduce((total, c) => total + c.items.length, 0) > CATALOGO_GRANDE
 
   const irA = (id) => {
@@ -8462,7 +8480,7 @@ function CaptaCarta({
             <h2 id={`cu-titulo-${categoriaCompleta.id}`} tabIndex={-1}>{categoriaCompleta.label}</h2>
             <button type="button" onClick={() => irA('')}>Volver a categorías</button>
           </div>
-          {disponiblesPrimero(categoriaCompleta.items).slice(0, limiteCategoria).map(item => (
+          {ordenar(categoriaCompleta.items).slice(0, limiteCategoria).map(item => (
             <CaptaFila key={item.id} item={item} {...fila} />
           ))}
           {categoriaCompleta.items.length > limiteCategoria ? (
@@ -8472,19 +8490,23 @@ function CaptaCarta({
           ) : null}
         </section>
       ) : carruseles ? (
-        secciones.map(c => (
+        secciones.map(c => {
+          const visibles = ordenar(c.items).slice(0, PRODUCTOS_POR_CARRUSEL)
+          const algunaFoto = visibles.some(item => item.hasCustomImage)
+          return (
           <section key={c.id} className="cu-seccion" aria-labelledby={`cu-titulo-${c.id}`}>
             <div className="cu-catalogo-encabezado">
               <h2 id={`cu-titulo-${c.id}`}>{c.label}</h2>
               <button type="button" aria-label={`Ver todo en ${c.label}`} onClick={() => irA(c.id)}>Ver todo</button>
             </div>
             <div className="cu-carrusel-productos" role="group" aria-label={`Productos de ${c.label}`} tabIndex={c.items.length > 1 ? 0 : undefined}>
-              {disponiblesPrimero(c.items).slice(0, PRODUCTOS_POR_CARRUSEL).map(item => (
-                <CaptaFila key={item.id} item={item} {...fila} />
+              {visibles.map(item => (
+                <CaptaFila key={item.id} item={item} {...fila} marcarSinFoto={algunaFoto} />
               ))}
             </div>
           </section>
-        ))
+          )
+        })
       ) : (
         secciones.map((c) => (
           <section key={c.id} id={`cu-cat-${c.id}`} className="cu-seccion">
@@ -11738,6 +11760,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                 {vistaCapta || carruselesCatalogo ? (
                   <CaptaCarta
                     carruseles={carruselesCatalogo}
+                    fotosPrimero={menu?.categoriaCatalogo === 'super'}
                     categories={
                       templateId === 'gelato'
                         ? (configHeladeria.carta

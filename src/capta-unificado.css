@@ -489,6 +489,41 @@
   padding-top: 3px;
 }
 
+/* Producto sin foto entre otros que si tienen: recuadro neutro del mismo tamaño. */
+.cu-foto-vacia {
+  display: grid;
+  place-items: center;
+  color: #b4b4bd;
+}
+
+.cu-carta .cu-foto-vacia svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Categoria entera sin fotos: tarjeta baja, nombre arriba y abajo el precio con el +. */
+.cu-carrusel-productos .cu-fila.sin-foto {
+  position: relative;
+  min-height: 112px;
+  padding: 12px;
+}
+
+.cu-carrusel-productos .sin-foto .cu-fila-lado {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+}
+
+.cu-carrusel-productos .sin-foto .cu-fila-texto strong {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 40px 0 0;
+}
+
 :not(.template-capta) > .content-panel .cu-catalogo-carruseles {
   --cu-naranja: #c43d16;
   --cu-tinta: #17181c;
