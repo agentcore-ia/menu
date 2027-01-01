@@ -1378,6 +1378,12 @@ function getLoadingTemplate(accountId) {
     return 'craft'
   }
 
+  // Brasa Smash Burger usa la pantalla de carga de Capta: la "BRASA burger co." de abajo es la de la
+  // plantilla de ejemplo, no su marca.
+  if (key.includes('brasa-smash')) {
+    return 'default'
+  }
+
   if (
     key.includes('burger') ||
     key.includes('burguer') ||
