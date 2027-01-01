@@ -5689,13 +5689,6 @@ html.menu-pantalla-encima body {
   line-height: 1.42;
 }
 
-.host-detail-copy .host-detail-note {
-  margin: 0.85rem 0 0;
-  color: var(--host-muted-color);
-  font-size: 0.94rem;
-  line-height: 1.55;
-}
-
 .host-detail-price-stack {
   display: flex;
   align-items: center;

@@ -2618,35 +2618,6 @@ function KikaDetailHeroVisual({ dish, presentation }) {
   )
 }
 
-function getProductKind(dish) {
-  const category = `${dish.categoryLabel ?? ''} ${dish.badge ?? ''}`.toLowerCase()
-  const fallback = `${dish.name ?? ''} ${dish.description ?? ''}`.toLowerCase()
-
-  if (/pizza/.test(category)) return 'pizza'
-  if (/empanada/.test(category)) return 'empanada'
-  if (/(bebida|drink)/.test(category)) return 'bebida'
-  if (/(postre|torta|helado|brownie|flan)/.test(category)) return 'postre'
-  if (/(pasta|fideo|raviol|sorrentino|noqui)/.test(category)) return 'pasta'
-  if (/(hamburguesa|burger)/.test(category)) return 'hamburguesa'
-  if (/(carne|pollo|milanesa)/.test(category)) return 'carne'
-  if (/(ensalada|veggie|vegetal|falafel|hummus)/.test(category)) return 'vegetal'
-
-  if (/(pizza|muzza|mozzarella|fugazza|napolitana)/.test(fallback)) return 'pizza'
-  if (/empanada/.test(fallback)) return 'empanada'
-  if (/(bebida|agua|gaseosa|jugo|limonada|cerveza|vino|cafe|\bte\b)/.test(fallback)) {
-    return 'bebida'
-  }
-  if (/(pasta|fideo|raviol|sorrentino|noqui)/.test(fallback)) return 'pasta'
-  if (/(postre|torta|helado|brownie|flan)/.test(fallback)) return 'postre'
-  if (/(ensalada|veggie|vegetal|falafel|hummus)/.test(fallback)) return 'vegetal'
-  if (/(burger|hamburguesa)/.test(fallback)) return 'hamburguesa'
-  if (/(carne|bife|filete|lomo|milanesa|pollo)/.test(fallback)) {
-    return 'carne'
-  }
-
-  return 'comida'
-}
-
 function normalizeOptionEntry(option) {
   if (typeof option === 'string') {
     return {
@@ -3186,37 +3157,6 @@ function areSelectionsValid(groups, selections) {
     (group.kind !== 'cantidades' || group.cantidadObjetivo > 0)
     && isSelectionValid(group, selections[group.id])
   ))
-}
-
-function getDetailNote(dish) {
-  const kind = getProductKind(dish)
-  const text = `${dish.categoryLabel ?? ''} ${dish.name ?? ''} ${dish.description ?? ''}`.toLowerCase()
-
-  if (/(bucket|box|combo|duo|familiar|individual|maxi)/.test(text)) {
-    return 'Vamos a enviar tu combo con la guarnición y las salsas que elijas.'
-  }
-
-  if (kind === 'carne') {
-    return 'Vamos a enviar tu punto de cocción y los acompañamientos tal como los elegiste.'
-  }
-
-  if (kind === 'hamburguesa') {
-    return 'Vamos a preparar tu burger con el punto, combo y extras que elegiste.'
-  }
-
-  if (kind === 'bebida') {
-    return 'Tu preferencia de temperatura y extras se suma al pedido.'
-  }
-
-  if (kind === 'pizza') {
-    return 'Vamos a preparar tu pizza con el tamaño, la masa y extras que elegiste.'
-  }
-
-  if (kind === 'empanada') {
-    return 'Vamos a enviar tus empanadas con la salsa y cocción elegidas.'
-  }
-
-  return 'Las preferencias que elijas se guardan en el detalle del pedido.'
 }
 
 function buildWhatsappNumberPreview(phone) {
@@ -12779,9 +12719,6 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                     <div className="host-detail-copy">
                       <h2>{String(selectedDish.name ?? '').toUpperCase()}</h2>
                       <p className="host-detail-summary">{selectedDish.description}</p>
-                  {presentation.theme?.ocultarNotaDetalle || vistaCapta ? null : (
-                        <p className="host-detail-note">{getDetailNote(selectedDish)}</p>
-                      )}
                     </div>
 
                     <div className="host-detail-price-stack">
@@ -13119,14 +13056,6 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                   {!detailSelectionsValid ? (
                     <p className="detail-note">Completa los opcionales obligatorios antes de agregar este producto.</p>
                   ) : null}
-
-                  {/* La nota promete cosas que el local puede no ofrecer
-                      ("tu punto de coccion", "la masa que elegiste"): se arma
-                      adivinando el rubro por el nombre del plato, no por lo que
-                      el producto tiene cargado. */}
-                  {presentation.theme?.ocultarNotaDetalle ? null : (
-                    <p className="detail-note">{getDetailNote(selectedDish)}</p>
-                  )}
 
                   <div className="option-group recommendation-group">
                     <h3>También te puede gustar</h3>
