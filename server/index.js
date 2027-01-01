@@ -148,6 +148,14 @@ app.post('/api/embudo', express.text({ type: 'text/plain' }), (req, res) => embu
 
 // Buscar productos en todos los locales de la vitrina.
 app.get('/api/delivery/buscar', async (req, res) => {
+  if (req.query.ids) {
+    try {
+      res.json(await repository.productosGuardados(req.query.ids))
+    } catch {
+      res.status(503).json({ error: 'GUARDADOS_NO_DISPONIBLES' })
+    }
+    return
+  }
   try {
     res.json(await repository.buscarEnVitrina(req.query.q, req.query.ciudad))
   } catch {

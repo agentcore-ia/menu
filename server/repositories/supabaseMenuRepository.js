@@ -26,6 +26,7 @@ import {
 } from '../../shared/vitrinaCapta.js'
 import { aceptaProgramados, anticipoDelLocal, turnosParaProgramar } from '../../shared/pedidoProgramado.js'
 import { buscarProductos, normalizarTexto } from '../../shared/busquedaProductos.js'
+import { idsDeProductos } from '../../shared/favoritosProductos.js'
 import { opcionesMesaQr } from '../../shared/mesaQr.js'
 
 // Los productos de la vitrina para buscar, guardados un minuto: mientras el
@@ -827,8 +828,29 @@ export class SupabaseMenuRepository {
       rubro: (p) => localPorId.get(p.restaurant_id)?.categoria || '',
     })
 
-    return {
-      productos: encontrados.map((p) => {
+    return { productos: this.presentarProductos(encontrados, localPorId, ofertas) }
+  }
+
+  /**
+   * Los productos que el cliente marco con el corazon ("Guardados"), con el precio y el estado de hoy.
+   * Lo que ya no se puede pedir (sin stock, oculto, local fuera de la vitrina) no vuelve: la pantalla
+   * avisa cuantos faltan.
+   */
+  async productosGuardados(ids) {
+    const pedidos = idsDeProductos(String(ids ?? '').split(','))
+    if (!pedidos.length) return { productos: [] }
+    await this.buscarEnVitrina('xx') // deja listo el catalogo de la vitrina
+    const datos = productosDeLaVitrina.datos
+    if (!datos) throw new Error('CATALOGO_NO_DISPONIBLE')
+    const sliders = (await this.cargarConfigVitrina()).sliders
+    const ofertas = preciosDeSliders(sliders, ofertaDiariaVigente(await this.cargarAgendaOferta()))
+    const porId = new Map(datos.vendibles.map((p) => [String(p.id).toLowerCase(), p]))
+    const encontrados = pedidos.map((id) => porId.get(id)).filter((p) => p && productoVisibleEnCanal(p, { app: true, sliders }))
+    return { productos: this.presentarProductos(encontrados, datos.localPorId, ofertas) }
+  }
+
+  presentarProductos(productos, localPorId, ofertas) {
+    return productos.map((p) => {
         const local = localPorId.get(p.restaurant_id)
         return {
           id: p.id,
@@ -849,8 +871,7 @@ export class SupabaseMenuRepository {
             color: local.color,
           },
         }
-      }),
-    }
+      })
   }
 
   /**

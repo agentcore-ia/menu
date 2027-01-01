@@ -51,6 +51,7 @@ import { ESPERA_MS, guardarCierreInvitacion, leerCierreInvitacion, puedeInvitar 
 import { leerVueltaDeRed } from '../shared/ingresoRedes.js'
 import { entradaVisible, vitrinaLista } from './splashCapta.js'
 import { leerUltimosPedidos, resumenDelPedido } from '../shared/volverAPedir.js'
+import { quitarFavoritos, todosLosFavoritos } from '../shared/favoritosProductos.js'
 import { coincideConElRubro, normalizarTexto, palabrasDeLaBusqueda } from '../shared/busquedaProductos.js'
 import { eventoMeta, iniciarPixelMeta } from './pixelMeta.js'
 import './CaptaDelivery.css'
@@ -1098,7 +1099,7 @@ function ListaDeLocales({ locales, favoritos, onFavorito }) {
 }
 
 /** Un producto encontrado en la busqueda: tocarlo abre su ficha en el menu del local. */
-function ProductoEncontrado({ p }) {
+function ProductoEncontrado({ p, conLocal = true }) {
   const [sinFoto, setSinFoto] = useState(false)
   const local = p.local
   const estado = local.abierto ? local.tiempo || 'Abierto' : 'Cerrado'
@@ -1115,11 +1116,81 @@ function ProductoEncontrado({ p }) {
         <strong>{p.nombre}</strong>
         {p.descripcion ? <small className="cd-producto-desc">{p.descripcion}</small> : null}
         <small className="cd-producto-local">
-          {local.nombre} · {estado}
+          {conLocal ? `${local.nombre} · ${estado}` : estado}
         </small>
       </span>
       <span className="cd-producto-precio">{pesos(p.precio)}</span>
     </a>
+  )
+}
+
+/** Los productos marcados con el corazon en los menus, juntos por comercio. */
+function ProductosGuardados({ ids, onQuitar }) {
+  const [estado, setEstado] = useState({ clave: '', productos: [], error: false })
+  const [intento, setIntento] = useState(0)
+  const clave = `${ids.join(',')}|${intento}`
+
+  useEffect(() => {
+    if (!ids.length) return undefined
+    let vivo = true
+    fetch(`/api/delivery/buscar?ids=${encodeURIComponent(ids.join(','))}`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('sin respuesta'))))
+      .then((datos) => {
+        if (vivo) setEstado({ clave, productos: Array.isArray(datos?.productos) ? datos.productos : [], error: false })
+      })
+      .catch(() => {
+        if (vivo) setEstado((previo) => ({ ...previo, clave, error: true }))
+      })
+    return () => {
+      vivo = false
+    }
+    // La clave resume los ids y el reintento.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clave])
+
+  if (!ids.length) return null
+  const listo = estado.clave === clave
+  // Al sacar uno, los demas siguen en pantalla mientras se vuelve a consultar.
+  const visibles = estado.productos.filter((p) => ids.includes(String(p.id).toLowerCase()))
+  const faltan = listo && !estado.error ? ids.filter((id) => !visibles.some((p) => String(p.id).toLowerCase() === id)) : []
+  const porLocal = new Map()
+  for (const p of visibles) porLocal.set(p.local.slug, [...(porLocal.get(p.local.slug) ?? []), p])
+
+  return (
+    <section className="cd-guardados" aria-label="Productos guardados">
+      <div className="cd-seccion-cabeza cd-seccion-suave">
+        <h2>Productos</h2>
+        {visibles.length ? <span className="cd-cuenta">{visibles.length}</span> : null}
+      </div>
+      {!listo && !visibles.length ? <p className="cd-hoja-texto">Buscando tus productos…</p> : null}
+      {listo && estado.error ? (
+        <p className="cd-hoja-texto">
+          No pudimos cargar tus productos.{' '}
+          <button type="button" className="cd-guardados-accion" onClick={() => setIntento((n) => n + 1)}>Reintentar</button>
+        </p>
+      ) : null}
+      {[...porLocal.values()].map((productos) => (
+        <div key={productos[0].local.slug} className="cd-guardados-local">
+          <h3><a href={`/${encodeURIComponent(productos[0].local.slug)}?vitrina=1`}>{productos[0].local.nombre}</a></h3>
+          <div className="cd-lista-productos">
+            {productos.map((p) => (
+              <div key={p.id} className="cd-guardado">
+                <ProductoEncontrado p={p} conLocal={false} />
+                <button type="button" className="cd-guardado-quitar" onClick={() => onQuitar([p.id])} aria-label={`Sacar ${p.nombre} de guardados`}>
+                  <Icono nombre="favorite" relleno />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+      {faltan.length ? (
+        <p className="cd-hoja-texto">
+          {faltan.length === 1 ? 'Un producto que guardaste no está disponible ahora.' : `${faltan.length} productos que guardaste no están disponibles ahora.`}{' '}
+          <button type="button" className="cd-guardados-accion" onClick={() => onQuitar(faltan)}>{faltan.length === 1 ? 'Sacarlo' : 'Sacarlos'}</button>
+        </p>
+      ) : null}
+    </section>
   )
 }
 
@@ -1601,6 +1672,18 @@ export default function CaptaDeliveryApp() {
     const guardados = leerPreferencia(CLAVE_FAVORITOS, [])
     return Array.isArray(guardados) ? guardados : []
   })
+  const [productosGuardados, setProductosGuardados] = useState(() => todosLosFavoritos(almacenDelNavegador()))
+  // Al volver de un menu con "atras", el navegador puede mostrar la pagina como estaba.
+  useEffect(() => {
+    const releer = () => setProductosGuardados(todosLosFavoritos(almacenDelNavegador()))
+    window.addEventListener('pageshow', releer)
+    return () => window.removeEventListener('pageshow', releer)
+  }, [])
+  const quitarProductosGuardados = (ids) => {
+    quitarFavoritos(almacenDelNavegador(), ids)
+    const fuera = new Set(ids.map((id) => String(id).toLowerCase()))
+    setProductosGuardados((previos) => previos.filter((id) => !fuera.has(id)))
+  }
   // inicio · todos ("Ver todos") · grupo (un cuadrado) · pedidos · guardados · perfil
   // La barra de abajo de un menu manda aca con ?vista=pedidos|guardados|perfil.
   const [vista, setVista] = useState(() => {
@@ -2223,7 +2306,7 @@ export default function CaptaDeliveryApp() {
               </button>
               <h1 className="cd-pagina-titulo">{tituloLista}</h1>
               {/* En una busqueda cada seccion (productos, locales) lleva su numero. */}
-              {!busqueda && enLista.length ? <span className="cd-cuenta">{enLista.length}</span> : null}
+              {!busqueda && enLista.length && vista !== 'guardados' ? <span className="cd-cuenta">{enLista.length}</span> : null}
             </div>
 
             {vista === 'grupo' && subcategorias.length > 1 ? (
@@ -2300,9 +2383,14 @@ export default function CaptaDeliveryApp() {
               </section>
             ) : null}
 
+            {vista === 'guardados' ? <ProductosGuardados ids={productosGuardados} onQuitar={quitarProductosGuardados} /> : null}
+            {vista === 'guardados' && productosGuardados.length && enLista.length ? (
+              <div className="cd-seccion-cabeza cd-seccion-suave"><h2>Comercios</h2></div>
+            ) : null}
+
             {cargando || (esBusqueda && tipoDeResultado === 'productos') ? null : enLista.length ? (
               <ListaDeLocales locales={enLista} favoritos={favoritos} onFavorito={alternarFavorito} />
-            ) : esBusqueda && categoriasDeLaBusqueda.length ? null : (
+            ) : (esBusqueda && categoriasDeLaBusqueda.length) || (vista === 'guardados' && productosGuardados.length) ? null : (
               <div className="cd-vacio">
                 {vista === 'grupo' && grupo ? (
                   <img className="cd-vacio-icono" src={imagenDeGrupo(grupo)} alt="" style={{ background: grupo.fondo }} />
@@ -2311,7 +2399,7 @@ export default function CaptaDeliveryApp() {
                 )}
                 <p>
                   {vista === 'guardados'
-                    ? 'Todavía no guardaste ningún local. Tocá el corazón de una tarjeta.'
+                    ? 'Todavía no guardaste nada. Tocá el corazón de un comercio o de un producto.'
                     : busqueda
                       ? `No encontramos nada con "${busqueda}".`
                       : grupo
@@ -2398,7 +2486,7 @@ export default function CaptaDeliveryApp() {
         </div>
       ) : null}
 
-      <BarraInferior vista={vista} guardados={favoritos.length} onVista={irA} onPuntos={() => setHoja('puntos')} puntosAbierto={hoja === 'puntos'} />
+      <BarraInferior vista={vista} guardados={favoritos.length + productosGuardados.length} onVista={irA} onPuntos={() => setHoja('puntos')} puntosAbierto={hoja === 'puntos'} />
 
       {hoja === 'ciudad' ? (
         <Hoja titulo="Elegí tu ciudad" onCerrar={() => setHoja(null)}>

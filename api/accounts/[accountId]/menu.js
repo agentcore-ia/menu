@@ -63,6 +63,20 @@ export default async function handler(req, res) {
   // de funciones y ya estaba justo. Es el mismo truco que ya se usa con
   // pay-card y con pago, que entran por orders.js. En el servidor local (
   // server/index.js) si es una ruta aparte.
+  // Los productos guardados con el corazon (/api/delivery/buscar?ids=...). Si falla se avisa con 503:
+  // una lista vacia significaria "ya no estan disponibles".
+  if (req.query.accion === 'buscar' && req.query.ids) {
+    try {
+      const datos = await repository.productosGuardados(req.query.ids)
+      res.setHeader('Cache-Control', 'private, max-age=30')
+      res.status(200).json(datos)
+    } catch {
+      res.setHeader('Cache-Control', 'no-store')
+      res.status(503).json({ error: 'GUARDADOS_NO_DISPONIBLES' })
+    }
+    return
+  }
+
   // Buscar productos en todos los locales (/api/delivery/buscar): mismo camino.
   if (req.query.accion === 'buscar') {
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=120')

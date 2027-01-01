@@ -41,7 +41,11 @@ export function createMenuRepository(config) {
       return repository.listarVitrinaCapta()
     },
 
-    // Buscar productos en todos los locales de la vitrina.
+    // Los productos marcados con el corazon, y la busqueda en todos los locales de la vitrina.
+    async productosGuardados(ids) {
+      if (typeof repository.productosGuardados !== 'function') return { productos: [] }
+      return repository.productosGuardados(ids)
+    },
     async buscarEnVitrina(q, ciudad) {
       if (typeof repository.buscarEnVitrina !== 'function') return { productos: [] }
       return repository.buscarEnVitrina(q, ciudad)

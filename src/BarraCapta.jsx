@@ -7,6 +7,7 @@
 //
 // Los iconos y los colores son los de la vitrina (src/CaptaDeliveryApp.jsx).
 // Las clases empiezan con cb-: la hoja de la vitrina no se carga en los menus.
+import { todosLosFavoritos } from '../shared/favoritosProductos.js'
 import './barra-capta.css'
 
 const CLAVE_FAVORITOS = 'capta-vitrina-favoritos'
@@ -47,7 +48,7 @@ function Icono({ nombre }) {
 function cuantosGuardados() {
   try {
     const lista = JSON.parse(window.localStorage?.getItem(CLAVE_FAVORITOS) || '[]')
-    return Array.isArray(lista) ? lista.length : 0
+    return (Array.isArray(lista) ? lista.length : 0) + todosLosFavoritos(window.localStorage).length
   } catch {
     return 0
   }

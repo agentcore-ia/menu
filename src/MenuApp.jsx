@@ -1,3 +1,5 @@
+import { guardarFavoritos, leerFavoritos } from '../shared/favoritosProductos.js'
+import FilaFavoritos from './FilaFavoritos.jsx'
 import { cuentaPuedeUsarBeneficios } from '../shared/beneficiosCuenta.js'
 import { useTrafico } from './useTrafico.js'
 import { MENSAJE_BENEFICIOS_NO_ACUMULABLES, validarBeneficiosDelPedido } from '../shared/beneficiosPedido.js'
@@ -3189,31 +3191,6 @@ function getFavoriteProductFromOrders(orders) {
   })
 
   return [...productTotals.values()].sort((first, second) => second.quantity - first.quantity)[0] ?? null
-}
-
-// Favoritos del cliente. Viven en SU telefono y por cuenta: marcar un pan en
-// la panaderia no tiene por que aparecer en la pizzeria de al lado. No van al
-// servidor porque no hay con que identificar a quien mira el menu: recien se
-// sabe quien es cuando deja el telefono al pedir.
-const CLAVE_FAVORITOS = 'capta:favoritos'
-
-function leerFavoritos(almacen, cuenta) {
-  try {
-    const crudo = almacen?.getItem(`${CLAVE_FAVORITOS}:${cuenta}`)
-    const lista = crudo ? JSON.parse(crudo) : []
-    return Array.isArray(lista) ? lista.filter(Boolean).map(String) : []
-  } catch {
-    return []
-  }
-}
-
-function guardarFavoritos(almacen, cuenta, lista) {
-  try {
-    almacen?.setItem(`${CLAVE_FAVORITOS}:${cuenta}`, JSON.stringify(lista))
-  } catch {
-    // Navegacion privada o almacenamiento bloqueado: los favoritos duran lo
-    // que la visita, que es mejor que romper el menu.
-  }
 }
 
 function openWhatsappOrderChat(url, targetWindow) {
@@ -8298,6 +8275,7 @@ function CaptaCarta({
   categories,
   carruseles = false,
   bloqueSuperior = null,
+  favoritos = null,
   searchValue,
   searchQuery,
   isSearchActive,
@@ -8390,6 +8368,8 @@ function CaptaCarta({
         )}
       </div>
       )}
+
+      {isSearchActive || categoriaCompleta ? null : favoritos}
 
       {isSearchActive ? (
         resultados.length ? (
@@ -10352,6 +10332,15 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
     })
   }
 
+  // El ultimo marcado primero. Lo que el local saco del menu no aparece.
+  const filaDeFavoritos = (
+    <FilaFavoritos
+      items={[...favoritos].reverse().map((id) => allItems.find((item) => String(item.id) === id)).filter(Boolean)}
+      onOpenDish={handleOpenDish}
+      renderProductMedia={renderProductMedia}
+    />
+  )
+
   function renderProductMedia(item) {
     if (!hasProductMedia(item)) {
       return null
@@ -11688,6 +11677,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
 
                 {vistaCapta || carruselesCatalogo ? (
                   <CaptaCarta
+                    favoritos={filaDeFavoritos}
                     carruseles={carruselesCatalogo}
                     categories={
                       templateId === 'gelato'
@@ -11723,6 +11713,8 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                     renderProductMedia={renderProductMedia}
                   />
                 ) : (
+                <>
+                {isSearchActive ? null : filaDeFavoritos}
                 <TemplateMenuCollection
                   accountId={accountId}
                   templateId={templateId}
@@ -11762,6 +11754,7 @@ export default function MenuApp({ demo = null, onDemoConfirmar } = {}) {
                   esFavorito={esFavorito}
                   alternarFavorito={alternarFavorito}
                 />
+                </>
                 )}
               </>
             ) : null}
