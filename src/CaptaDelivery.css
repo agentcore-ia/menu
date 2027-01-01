@@ -3703,6 +3703,11 @@ body {
   color: #b8b0a8;
 }
 
+/* "Cerrar sesión", despegado de la tarjeta de arriba. */
+.cd-perfil-lista + .cd-boton-borrar {
+  margin-top: 24px;
+}
+
 .cd-perfil-subtitulo {
   margin: 22px 2px 10px;
   color: var(--cd-tinta);
