@@ -30,7 +30,7 @@ const IMAGENES_DEL_REPO = {
   kika: { portada: '/kika/banner.png' },
   'la-argenta': { portada: '/la-argenta/portada.jpg', logo: '/la-argenta/logo.jpg' },
   fratello: { portada: '/fratello/portada.jpg', logo: '/fratello/logo.png' },
-  'kiosco-9-de-julio': { portada: '/kiosco-9-de-julio/portada-2.png', logo: '/kiosco-9-de-julio/icono.png?v=2' },
+  'kiosco-9-de-julio': { portada: '/kiosco-9-de-julio/portada-2.png', logo: '/kiosco-9-de-julio/icono.png?v=3' },
   'grupo-lea': { portada: '/grupo-lea/portada.jpg', logo: '/grupo-lea/icono-192.png' },
   'yo-helados': { portada: '/yo-helados/compartir.jpg', logo: '/yo-helados/icono-192.png' },
   'todo-empanadas': { logo: '/todo-empanadas/icono-192.png' },
