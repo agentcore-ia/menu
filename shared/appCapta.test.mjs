@@ -74,7 +74,7 @@ function repositorio(filas) {
     if (filas instanceof Error) throw filas
     return filas
   }
-  repo.fetchRestaurant = async () => ({ id: 'r1', horarios: {} })
+  repo.fetchRestaurant = async slug => ({ id: 'r1', slug, horarios: {} })
   return repo
 }
 
@@ -86,7 +86,8 @@ test('el servidor: sin fila, con la fila apagada o sin base, la app esta cerrada
   assert.equal(await repositorio([{ valor: { habilitado: true } }]).appTomaPedidos(), true)
 })
 
-test('el servidor rechaza el pedido de la app mientras este cerrada', async () => {
+test('el servidor rechaza el pedido de la app mientras este cerrada', async (t) => {
+  t.mock.method(Date, 'now', () => APERTURA_PEDIDOS_CAPTA)
   for (const payload of [{ desdeVitrina: true }, { hostDelPedido: 'capta.ar' }]) {
     await assert.rejects(
       () => repositorio([]).createOrder('dolce', payload),
@@ -109,4 +110,16 @@ test('el servidor no frena el menu propio del local ni la app ya habilitada', as
   await pasa(delLocal, { hostDelPedido: 'dolce.capta.ar' })
   assert.ok(!delLocal.consultas.some((c) => c.includes('capta_ajustes')), 'el menu del local ni consulta el ajuste')
   await pasa(repositorio([{ valor: { habilitado: true } }]), { desdeVitrina: true, hostDelPedido: 'capta.ar' })
+})
+
+test('Año Nuevo permite consultar la carta pero rechaza pedidos sin nombrar comercios', async (t) => {
+  for (const hora of ['02:00', '12:00']) {
+    const reloj = t.mock.method(Date, 'now', () => Date.parse('2027-01-01T' + hora + ':00-03:00'))
+    await assert.rejects(
+      () => repositorio([{ valor: { habilitado: true } }]).createOrder('dolce', { desdeVitrina: true }),
+      e => e.code === 'ORDER_TAKING_PAUSED' && e.statusCode === 409 &&
+        /ver el menú/.test(e.message) && !/milkey|troka/i.test(e.message),
+    )
+    reloj.mock.restore()
+  }
 })
