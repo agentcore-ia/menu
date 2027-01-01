@@ -1064,7 +1064,7 @@ function getAccountFaviconHref(accountId) {
     ['papparella', '/papparella/icono-192.png'],
     ['milkey', '/milkey-helados/icono-192.png'],
     ['moli-express', '/moli-express/icono-192.png'],
-    ['kiosco-9', '/kiosco-9-de-julio/icono-192.png'],
+    ['kiosco-9', '/kiosco-9-de-julio/icono-192.png?v=2'],
     ['waffle', '/punto-waffle/icono-192.png'],
     ['fratello', '/fratello/icono-192.png'],
     ['todo-empanadas', '/todo-empanadas/icono-192.png'],
@@ -1126,7 +1126,7 @@ function getAccountAppleTouchIconHref(accountId) {
     ['papparella', '/papparella/apple-touch-icon.png'],
     ['milkey', '/milkey-helados/apple-touch-icon.png'],
     ['moli-express', '/moli-express/apple-touch-icon.png'],
-    ['kiosco-9', '/kiosco-9-de-julio/apple-touch-icon.png'],
+    ['kiosco-9', '/kiosco-9-de-julio/apple-touch-icon.png?v=2'],
     ['waffle', '/punto-waffle/apple-touch-icon.png'],
     ['fratello', '/fratello/apple-touch-icon.png'],
     ['todo-empanadas', '/todo-empanadas/apple-touch-icon.png'],
@@ -5060,17 +5060,7 @@ function MenuLoadingScreen({ accountId }) {
       <div className="app-shell">
         <div className="phone-surface menu-loading-screen loading-kiosco">
           <div className="kiosco-loading" role="status" aria-live="polite" aria-label="Cargando menu de Kiosco 9 de Julio">
-            <div className="kiosco-loading-sello" aria-hidden="true">
-              <span className="kiosco-loading-arco" />
-              <span className="kiosco-loading-icono">
-                <IconCart />
-              </span>
-            </div>
-
-            <div className="kiosco-loading-marca">
-              <strong>Kiosco</strong>
-              <span>9 de Julio</span>
-            </div>
+            <img src="/kiosco-9-de-julio/logo.webp" alt="Kiosco 9 de Julio" width="700" height="700" />
 
             <p>Cargando productos</p>
 

@@ -20047,63 +20047,13 @@ html:has(.menu-modo-kiosco) #root {
   text-align: center;
 }
 
-.kiosco-loading-sello {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: clamp(7.5rem, 38vw, 9.5rem);
-  aspect-ratio: 1;
-}
-
-.kiosco-loading-arco {
-  position: absolute;
-  inset: 0;
-  border: 0.18rem solid rgba(242, 88, 27, 0.18);
-  border-top-color: #f2581b;
-  border-radius: 50%;
-  animation: kiosco-loading-girar 1.1s linear infinite;
-}
-
-.kiosco-loading-icono {
-  width: 58%;
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  color: #ffffff;
-  background: #f2581b;
-  box-shadow: 0 0.9rem 1.8rem rgba(242, 88, 27, 0.22);
+.kiosco-loading img {
+  display: block;
+  width: clamp(11rem, 56vw, 14rem);
+  height: auto;
+  border-radius: 1.6rem;
+  box-shadow: 0 0.9rem 1.8rem rgba(0, 0, 0, 0.22);
   animation: kiosco-loading-latir 1.8s ease-in-out infinite;
-}
-
-.kiosco-loading-icono svg {
-  width: 52%;
-  height: 52%;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.9;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.kiosco-loading-marca {
-  display: grid;
-  gap: 0.15rem;
-  font-family: var(--font-display);
-  line-height: 1;
-}
-
-.kiosco-loading-marca strong {
-  font-size: clamp(2rem, 10vw, 2.7rem);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.kiosco-loading-marca span {
-  color: #c2410c;
-  font-size: clamp(1.1rem, 5.4vw, 1.5rem);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
 }
 
 .kiosco-loading p {
@@ -20148,8 +20098,7 @@ html:has(.menu-modo-kiosco) #root {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kiosco-loading-arco,
-  .kiosco-loading-icono,
+  .kiosco-loading img,
   .kiosco-loading-progress span {
     animation: none;
   }
