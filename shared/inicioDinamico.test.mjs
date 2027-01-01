@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { momentoDelInicio, seleccionarInicio } from './inicioDinamico.js'
+import { momentoDelInicio, seleccionarInicio, vaConLaFranja } from './inicioDinamico.js'
 
 const producto = (id, nombre, cambios = {}) => ({
   id, nombre, precio: 1000, foto: '/producto.webp',
@@ -30,10 +30,36 @@ test('sin descuento hay un destacado regular y las recomendaciones respetan cate
   const helado = producto('c', 'Helado')
   const pizza = producto('d', 'Pizza')
   const cerrado = producto('e', 'Medialuna', { local: { slug: 'cerrado', abierto: false } })
-  const resultado = seleccionarInicio({ productos: [pizza, cerrado, helado, chipa, cafe], sliders: [], dia: 11, franja: 'merienda' })
+  const resultado = seleccionarInicio({ productos: [pizza], paraHoy: [cafe, cerrado, chipa, helado], sliders: [], dia: 11, franja: 'merienda' })
   assert.equal(resultado.oferta, false)
   assert.equal(resultado.destacado, cafe)
-  assert.deepEqual(resultado.recomendaciones, [chipa, helado, pizza])
+  assert.deepEqual(resultado.recomendaciones, [chipa, helado])
+})
+
+test('sin nada para el momento no se rellena con otra cosa', () => {
+  const entrada = { sliders: [], dia: 11, franja: 'almuerzo' }
+  assert.deepEqual(seleccionarInicio({ ...entrada, productos: [producto('a', '1 Kilo')] }).recomendaciones, [])
+  const kiosco = { local: { slug: 'kiosco', abierto: true } }
+  const lista = ['Tarta', 'Pebete', 'Milanesa'].map((n) => producto(n, n, kiosco))
+  assert.deepEqual(seleccionarInicio({ ...entrada, productos: [], paraHoy: lista }).recomendaciones, lista.slice(1))
+})
+
+test('cada producto va con su momento del día', () => {
+  const va = (nombre, categoria, rubro, franja) => vaConLaFranja({ nombre, categoria, rubro }, franja) > 0
+  for (const franja of ['almuerzo', 'cena']) {
+    assert.equal(va('1 Kilo', 'Helados', 'heladeria', franja), false)
+    assert.equal(va('Monster White', 'Energizantes', 'kiosco', franja), false)
+    assert.equal(va('Papas sabor pollo', 'Snacks', 'kiosco', franja), false)
+    assert.equal(va('Tapas para empanadas', 'Almacén', 'super', franja), false)
+    assert.equal(va('Coca Cola', 'Pizzas', 'pizzeria', franja), false)
+    assert.equal(va('Tarta de coco', 'Tartas', 'panaderia', franja), false)
+    assert.equal(va('Pan hamburguesa', 'Panes', 'cafeteria', franja), false)
+    assert.equal(va('Tarta de Pollo', 'Comida', 'kiosco', franja), true)
+    assert.equal(va('A caballo', 'Milanesas', 'comida', franja), true)
+  }
+  assert.equal(va('1 Kilo', 'Helados', 'heladeria', 'merienda'), true)
+  assert.equal(va('Café con leche', 'Cafetería', 'cafeteria', 'merienda'), true)
+  assert.equal(va('Muzzarella', 'Pizzas', 'pizzeria', 'merienda'), false)
 })
 
 test('la agenda elige el producto del día local y deja los días vacíos sin oferta', () => {

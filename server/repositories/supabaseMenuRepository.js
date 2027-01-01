@@ -1,3 +1,4 @@
+import { FRANJAS_INICIO, vaConLaFranja } from '../../shared/inicioDinamico.js'
 import { pausaDeLaApp } from '../../shared/appCapta.js'
 import { normalizarSliders, preciosDeSliders, precioConOferta, productoVisibleEnCanal, limitesDeLanzamiento } from '../../shared/slidersCapta.js'
 import { leerAgendaOferta, ofertaDiariaVigente, RUTA_AGENDA_OFERTAS } from '../../shared/ofertaDiaria.js'
@@ -1007,7 +1008,29 @@ export class SupabaseMenuRepository {
       }
     }
 
+    // "Para pedir hoy": de todo el menu, lo que va con cada momento del dia (shared/inicioDinamico.js).
+    // Primero lo del admin, despues lo mas tipico, mezclado por dia y a lo sumo 5 por comercio.
+    const paraHoy = {}
+    for (const franja of Object.keys(FRANJAS_INICIO)) {
+      const cuantos = new Map()
+      const lista = candidatos
+        .map((p) => ({ p, va: vaConLaFranja({ nombre: p.name, categoria: p.category, rubro: localPorId.get(p.restaurant_id).categoria }, franja) }))
+        .filter((x) => x.va > 0)
+        .sort((a, b) =>
+          Number(localPorId.get(b.p.restaurant_id).abierto) - Number(localPorId.get(a.p.restaurant_id).abierto) ||
+          Number(idsDelAdmin.includes(String(b.p.id))) - Number(idsDelAdmin.includes(String(a.p.id))) ||
+          b.va - a.va || mezcla(dia + a.p.id) - mezcla(dia + b.p.id))
+        .filter(({ p }) => {
+          const n = (cuantos.get(p.restaurant_id) ?? 0) + 1
+          cuantos.set(p.restaurant_id, n)
+          return n <= 5
+        })
+        .map((x) => x.p)
+      paraHoy[franja] = this.presentarProductos(lista.slice(0, 30), localPorId, ofertas)
+    }
+
     return {
+      paraHoy,
       // El primero de la lista del admin es el "Destacado de hoy" de la pantalla principal.
       destacadoId: fijos[0] ? String(fijos[0].id) : null,
       productos: elegidos.map((p) => {
