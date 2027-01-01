@@ -23,7 +23,7 @@ export const PAUSAS_APP = [
     desde: Date.parse('2026-12-31T20:00:00-03:00'),
     hasta: Date.parse('2027-01-01T06:00:00-03:00'),
     titulo: 'Cerrado por Año Nuevo',
-    mensaje: 'El 1 de enero vuelven Milkey y Troka desde las 6:00 y los demás negocios desde las 18:00, según sus horarios. ¡Feliz Año Nuevo!',
+    mensaje: 'Podés ver el menú y los precios. Por ahora no se pueden hacer pedidos. ¡Feliz Año Nuevo!',
   },
 ]
 
@@ -31,7 +31,7 @@ export const cierreParcial = {
   desde: Date.parse('2027-01-01T06:00:00-03:00'),
   hasta: Date.parse('2027-01-01T18:00:00-03:00'),
   titulo: 'Cerrado por Año Nuevo',
-  mensaje: 'Este negocio vuelve a su horario habitual el 1 de enero a partir de las 18:00.',
+  mensaje: 'Podés ver el menú y los precios. Desde las 18:00 vuelven a regir los horarios habituales.',
 }
 
 export function pausaDeLaApp(ahora = Date.now(), cuenta) {

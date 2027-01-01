@@ -254,7 +254,7 @@ function MiniLogo({ local }) {
 
 /** Que puede hacer ahora con ese local, en pocas palabras. */
 function estadoCorto(local) {
-  if (local.abierto) return local.tiempo ? `Abierto · ${local.tiempo}` : 'Abierto'
+  if (local.abierto || pausaDeLaApp(Date.now(), local.slug)) return local.tiempo ? `Abierto · ${local.tiempo}` : 'Abierto'
   // Cerrado es "Cerrado", sin mas (decision del usuario, 3/12): ni horario ni "podés programar".
   return 'Cerrado'
 }
@@ -1722,7 +1722,7 @@ export default function CaptaDeliveryApp() {
     setBeneficioElegido(elegido)
     guardarBeneficioElegido(elegido)
     if (destinos.length) {
-      if (sinPedidos) {
+      if (sinPedidos && !pausaDeLaApp()) {
         setHoja('lanzamiento')
       } else if (destinos.length === 1) {
         window.location.assign(`/${encodeURIComponent(destinos[0].slug)}?vitrina=1`)
@@ -2054,7 +2054,7 @@ export default function CaptaDeliveryApp() {
 
   return (
     <div className="cd-app" onClickCapture={(evento) => {
-      if (!sinPedidos) return
+      if (!sinPedidos || pausaDeLaApp()) return
       const enlace = evento.target.closest?.('a[href]')
       if (!enlace) return
       const destino = new URL(enlace.href, window.location.href)
