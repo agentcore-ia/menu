@@ -12,25 +12,8 @@ export const PAUSAS_GENERALES = [
 // Cierres de un solo local por un rato, sin tocar su horario de siempre. Valen en capta.ar y en
 // su propio menu.
 export const CIERRES_DE_UN_LOCAL = [
-  // Año Nuevo: hoy no trabajan. Mañana a la mañana vuelven solos a su horario de siempre.
-  ...[
-    'babson', 'barrilete', 'boutique-cian', 'chicha', 'copetin-sandwich', 'craft-burguer', 'dallys',
-    'delivery-de-kiosco', 'dolce', 'grupo-lea', 'ipplis', 'la-cabana', 'la-chacha', 'moli-express',
-    'mr-pasteleria', 'panacea', 'pronto', 'racing', 'roll-y-va', 'sabor-a-pampa', 'todo-empanadas', 'yo-helados',
-  ].map((cuenta) => ({
-    cuenta,
-    desde: Date.parse('2027-01-01T18:00:00-03:00'),
-    hasta: Date.parse('2027-01-02T06:00:00-03:00'),
-    titulo: 'Cerrado por Año Nuevo',
-    mensaje: 'Podés ver el menú y los precios. Hoy no tomamos pedidos. ¡Feliz Año Nuevo!',
-  })),
-  {
-    cuenta: 'milkey-helados',
-    desde: Date.parse('2027-01-01T14:00:00-03:00'),
-    hasta: Date.parse('2027-01-01T18:00:00-03:00'),
-    titulo: 'Cerrado hasta las 18:00',
-    mensaje: 'Podés ver el menú y los precios. Hoy volvemos a tomar pedidos a las 18:00.',
-  },
+  // { cuenta: 'slug', desde: Date.parse('AAAA-MM-DDTHH:MM:00-03:00'), hasta: ..., titulo: '...', mensaje: '...' },
+  // Año Nuevo 2027 (1/1 18 hs a 2/1 6 hs): se levanto antes, a pedido.
 ]
 
 export function cierreDelLocal(ahora = Date.now(), cuenta) {
