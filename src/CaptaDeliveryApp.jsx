@@ -2265,7 +2265,7 @@ export default function CaptaDeliveryApp() {
                 </div>
               </section>
             ) : (
-              <Carrusel key={ciudad} ciudad={ciudad} promos={conPromo} locales={deLaCiudad} />
+              <Carrusel key={`carrusel-${ciudad}`} ciudad={ciudad} promos={conPromo} locales={deLaCiudad} />
             )}
 
 
@@ -2275,7 +2275,7 @@ export default function CaptaDeliveryApp() {
 
             {!cargando ? <Supermercado slider={slidersInicio.find(s => s.id === 'supermercado')} locales={deLaCiudad} /> : null}
 
-            {!cargando ? <InicioDinamico key={ciudad} ciudad={ciudad} sliders={slidersInicio} agendaOferta={agendaOferta} ofertaProgramada={ofertaProgramada} /> : null}
+            {!cargando ? <InicioDinamico key={`inicio-dinamico-${ciudad}`} ciudad={ciudad} sliders={slidersInicio} agendaOferta={agendaOferta} ofertaProgramada={ofertaProgramada} /> : null}
 
             {!cargando ? <SlidersDelInicio sliders={slidersInicio.filter(s => s.id !== 'supermercado')} /> : null}
 
