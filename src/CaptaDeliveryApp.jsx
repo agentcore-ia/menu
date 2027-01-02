@@ -509,19 +509,15 @@ function Supermercado({ slider, locales }) {
 
 function SlidersDelInicio({ sliders }) {
   return sliders.map((s) => (
-    <section className={`cd-tira cd-explora cd-ofertas${s.id === 'navidad' ? ' cd-ofertas-navidad' : ''}`} key={s.id} aria-label={s.titulo}>
-      <div className={`cd-titulo-seccion${s.id === 'navidad' ? ' cd-navidad-cabecera' : ''}`}>
+    <section className="cd-tira cd-explora cd-ofertas" key={s.id} aria-label={s.titulo}>
+      <div className="cd-titulo-seccion">
         <h2>{s.titulo}</h2>
-        {s.id !== 'navidad' || s.productos.some(p => p.precioHabitual) ? (
-          <span className="cd-ofertas-etiqueta">{s.productos.some((p) => p.precioHabitual) ? 'Solo en Capta' : 'Para vos'}</span>
-        ) : null}
+        <span className="cd-ofertas-etiqueta">{s.productos.some((p) => p.precioHabitual) ? 'Solo en Capta' : 'Para vos'}</span>
       </div>
       <div className="cd-carrusel">{s.productos.map((p) => (
         <ProductoExplora
           key={p.id}
-          p={s.id === 'navidad' && p.id === 'ada78563-2cb7-43f7-8c8f-14904d916f53'
-            ? { ...p, foto: '/capta/navidad/troka-fin-de-ano-marron.webp' }
-            : p}
+          p={p}
           permitirSinFoto
         />
       ))}</div>
@@ -870,6 +866,13 @@ function claveDeCiudad(ciudad) {
   return ciudadPareja(ciudad).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 }
 
+const CLAVE_ULTIMO_DESTACADO = 'capta-ultimo-destacado-chivilcoy'
+const meriendasDeChivilcoy = [
+  ['dolce', [['dolce', 'Cheesecake de frutos rojos de Dolce']]],
+  ['mr-pasteleria', [['mr-pasteleria', 'Cookie triple chocolate de MR Pastelería']]],
+  ['boutique-cian', [['boutique-cian', 'Roll de canela de Boutique Cian']]],
+]
+
 const destacadosDeChivilcoy = [
   ['bruderpizza', [['calabresa', 'Súper Calabresa de Bruder'], ['matambre', 'Empanada XXL de matambre a la pizza de Bruder']]],
   ['babson', [['lomo', 'Lomo Babson'], ['milanesa', 'Milanesa napolitana de Babson']]],
@@ -884,17 +887,36 @@ function bannersDeChivilcoy({ franja }, locales, sorteo) {
     src: '/capta/slider/' + (cena ? 'cena' : 'merienda') + '.webp',
     alt: cena ? '¿Qué cenamos hoy?' : '¿Qué merendamos hoy?',
   }]
-  const disponibles = destacadosDeChivilcoy.filter(([slug]) => locales.some(local => local.slug === slug))
+  const destacados = franja === 'merienda' ? meriendasDeChivilcoy : destacadosDeChivilcoy
+  const disponibles = destacados.filter(([slug]) => locales.some(local => local.slug === slug))
   if (disponibles.length) {
-    const [slug, productos] = disponibles[Math.floor(sorteo.local * disponibles.length)]
+    const candidatos = disponibles.length > 1
+      ? disponibles.filter(([slug]) => slug !== sorteo.anterior)
+      : disponibles
+    const [slug, productos] = candidatos[Math.floor(sorteo.local * candidatos.length)]
     const [archivo, nombre] = productos[Math.floor(sorteo.producto * productos.length)]
-    banners.push({ src: '/capta/slider/' + archivo + '.webp', alt: nombre + '. Abrir la carta', link: '/' + slug + '?vitrina=1' })
+    banners.push({ slug, src: '/capta/slider/' + archivo + '.webp', alt: nombre + '. Abrir la carta', link: '/' + slug + '?vitrina=1' })
   }
   return banners
 }
 
+function nuevoSorteo() {
+  return {
+    anterior: leerPreferencia(CLAVE_ULTIMO_DESTACADO),
+    local: Math.random(),
+    producto: Math.random(),
+  }
+}
+
 function Carrusel({ ciudad, promos, locales }) {
-  const [sorteo] = useState(() => ({ local: Math.random(), producto: Math.random() }))
+  const [sorteo, setSorteo] = useState(nuevoSorteo)
+  useEffect(() => {
+    const alVolver = evento => {
+      if (evento.persisted) setSorteo(nuevoSorteo())
+    }
+    window.addEventListener('pageshow', alVolver)
+    return () => window.removeEventListener('pageshow', alVolver)
+  }, [])
   const [momento, setMomento] = useState(momentoDelInicio)
   useEffect(() => {
     const actualizar = () => setMomento(momentoDelInicio())
@@ -921,6 +943,11 @@ function Carrusel({ ciudad, promos, locales }) {
     const sanas = lista.filter((s) => !rotas.includes(s.id))
     return sanas.some((s) => s.tipo === 'imagen') ? sanas : [{ id: 'dibujado', tipo: 'dibujado' }, ...sanas]
   }, [clave, promos, rotas, momento, locales, sorteo])
+
+  const destacado = slides.find(slide => slide.slug)?.slug
+  useEffect(() => {
+    if (destacado) guardarPreferencia(CLAVE_ULTIMO_DESTACADO, destacado)
+  }, [destacado])
 
   const total = slides.length
   const indiceActual = actual.ciudad === clave ? Math.min(total - 1, actual.indice) : 0
@@ -2238,10 +2265,9 @@ export default function CaptaDeliveryApp() {
                 </div>
               </section>
             ) : (
-              <Carrusel ciudad={ciudad} promos={conPromo} locales={deLaCiudad} />
+              <Carrusel key={ciudad} ciudad={ciudad} promos={conPromo} locales={deLaCiudad} />
             )}
 
-            {!cargando ? <SlidersDelInicio sliders={slidersInicio.filter(s => s.id === 'navidad')} /> : null}
 
             {seccionVitrina('beneficios') ? <BeneficiosParaVos cupones={cupones} locales={locales} elegido={beneficioElegido} onElegir={elegirBeneficio} /> : null}
 
@@ -2251,7 +2277,7 @@ export default function CaptaDeliveryApp() {
 
             {!cargando ? <InicioDinamico key={ciudad} ciudad={ciudad} sliders={slidersInicio} agendaOferta={agendaOferta} ofertaProgramada={ofertaProgramada} /> : null}
 
-            {!cargando ? <SlidersDelInicio sliders={slidersInicio.filter(s => s.id !== 'navidad' && s.id !== 'supermercado')} /> : null}
+            {!cargando ? <SlidersDelInicio sliders={slidersInicio.filter(s => s.id !== 'supermercado')} /> : null}
 
             <section className="cd-seccion cd-locales-inicio" aria-label="Comercios">
               <div className="cd-seccion-cabeza">

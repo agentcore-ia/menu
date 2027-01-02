@@ -7,6 +7,7 @@ export function normalizarSliders(crudo) {
   const vistos = new Set()
   return (Array.isArray(crudo) ? crudo : SLIDERS_INICIALES).slice(0, 12).flatMap((s) => {
     const id = String(s?.id ?? '').slice(0, 40)
+    if (id === 'navidad') return [] // Campaña de fin de año finalizada.
     const titulo = String(s?.titulo ?? '').replace(/\s+/g, ' ').trim().slice(0, 60)
     if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(id) || !titulo || vistos.has(id)) return []
     vistos.add(id)
