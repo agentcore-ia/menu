@@ -878,7 +878,7 @@ const destacadosDeChivilcoy = [
   ['tio-moe', [['tio-moe', 'La Bart de Tío Moe']]],
 ]
 
-function bannersDeChivilcoy({ dia, franja }, locales) {
+function bannersDeChivilcoy({ franja }, locales, sorteo) {
   const cena = franja === 'cena'
   const banners = [{
     src: '/capta/slider/' + (cena ? 'cena' : 'merienda') + '.webp',
@@ -886,15 +886,15 @@ function bannersDeChivilcoy({ dia, franja }, locales) {
   }]
   const disponibles = destacadosDeChivilcoy.filter(([slug]) => locales.some(local => local.slug === slug))
   if (disponibles.length) {
-    const [slug, productos] = disponibles[dia % disponibles.length]
-    const vuelta = Math.floor(dia / disponibles.length)
-    const [archivo, nombre] = productos[vuelta % productos.length]
+    const [slug, productos] = disponibles[Math.floor(sorteo.local * disponibles.length)]
+    const [archivo, nombre] = productos[Math.floor(sorteo.producto * productos.length)]
     banners.push({ src: '/capta/slider/' + archivo + '.webp', alt: nombre + '. Abrir la carta', link: '/' + slug + '?vitrina=1' })
   }
   return banners
 }
 
 function Carrusel({ ciudad, promos, locales }) {
+  const [sorteo] = useState(() => ({ local: Math.random(), producto: Math.random() }))
   const [momento, setMomento] = useState(momentoDelInicio)
   useEffect(() => {
     const actualizar = () => setMomento(momentoDelInicio())
@@ -913,14 +913,14 @@ function Carrusel({ ciudad, promos, locales }) {
 
   const slides = useMemo(() => {
     const imagenes = clave === 'chivilcoy'
-      ? bannersDeChivilcoy(momento, locales)
+      ? bannersDeChivilcoy(momento, locales, sorteo)
       : (bannersVitrina() || []).filter(b => b.activo).map(b => ({ src: b.imagen, alt: b.alt || 'Capta Delivery', link: b.link }))
     const lista = imagenes.map((imagen) => ({ id: imagen.src, tipo: 'imagen', ...imagen }))
     // Chivilcoy muestra los banners configurados para el inicio.
     if (clave !== 'chivilcoy' && seccionVitrina('promos')) for (const local of promos.slice(0, 3)) lista.push({ id: `promo-${local.slug}`, tipo: 'promo', local })
     const sanas = lista.filter((s) => !rotas.includes(s.id))
     return sanas.some((s) => s.tipo === 'imagen') ? sanas : [{ id: 'dibujado', tipo: 'dibujado' }, ...sanas]
-  }, [clave, promos, rotas, momento, locales])
+  }, [clave, promos, rotas, momento, locales, sorteo])
 
   const total = slides.length
   const indiceActual = actual.ciudad === clave ? Math.min(total - 1, actual.indice) : 0
