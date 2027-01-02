@@ -870,21 +870,41 @@ function claveDeCiudad(ciudad) {
   return ciudadPareja(ciudad).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 }
 
-const IMAGENES_DE_CIUDAD = {
-  chivilcoy: [
-    { src: '/capta/fiestas-capta.webp', alt: 'Estas Fiestas, pedí con Capta. Tus favoritos llegan con espíritu festivo.' },
-    { src: '/capta/lanzamiento-capta.webp', alt: '¡Llegó Capta! Tus negocios favoritos, en una sola app.' },
-    { src: '/capta/lanzamiento-beneficios.webp', alt: 'Arrancamos con beneficios. Descubrí las ofertas de lanzamiento.' },
-  ],
+const destacadosDeChivilcoy = [
+  ['bruderpizza', [['calabresa', 'Súper Calabresa de Bruder'], ['matambre', 'Empanada XXL de matambre a la pizza de Bruder']]],
+  ['babson', [['lomo', 'Lomo Babson'], ['milanesa', 'Milanesa napolitana de Babson']]],
+  ['rebel', [['rebel', 'Cheese Rebel de Rebel']]],
+  ['la-argenta', [['la-argenta', 'Empanada de carne a cuchillo de La Argenta']]],
+  ['tio-moe', [['tio-moe', 'La Bart de Tío Moe']]],
+]
+
+function bannersDeChivilcoy({ dia, franja }, locales) {
+  const cena = franja === 'cena'
+  const banners = [{
+    src: '/capta/slider/' + (cena ? 'cena' : 'merienda') + '.webp',
+    alt: cena ? '¿Qué cenamos hoy?' : '¿Qué merendamos hoy?',
+  }]
+  const disponibles = destacadosDeChivilcoy.filter(([slug]) => locales.some(local => local.slug === slug))
+  if (disponibles.length) {
+    const [slug, productos] = disponibles[dia % disponibles.length]
+    const vuelta = Math.floor(dia / disponibles.length)
+    const [archivo, nombre] = productos[vuelta % productos.length]
+    banners.push({ src: '/capta/slider/' + archivo + '.webp', alt: nombre + '. Abrir la carta', link: '/' + slug + '?vitrina=1' })
+  }
+  return banners
 }
 
-/**
- * El carrusel de arriba. Cada ciudad puede tener su foto principal
- * (public/capta/hero-<ciudad>.webp) y su banner (banner-<ciudad>.webp); despues
- * van las promos del dia. Una imagen que no existe se saca sola; si no queda
- * ninguna, se dibuja el banner con el nombre de la ciudad.
- */
-function Carrusel({ ciudad, promos }) {
+function Carrusel({ ciudad, promos, locales }) {
+  const [momento, setMomento] = useState(momentoDelInicio)
+  useEffect(() => {
+    const actualizar = () => setMomento(momentoDelInicio())
+    const reloj = window.setInterval(actualizar, 30000)
+    document.addEventListener('visibilitychange', actualizar)
+    return () => {
+      window.clearInterval(reloj)
+      document.removeEventListener('visibilitychange', actualizar)
+    }
+  }, [])
   const clave = claveDeCiudad(ciudad)
   const [rotas, setRotas] = useState([])
   const [actual, setActual] = useState({ ciudad: '', indice: 0 })
@@ -892,17 +912,15 @@ function Carrusel({ ciudad, promos }) {
   const tocandoRef = useRef(false)
 
   const slides = useMemo(() => {
-    // Si el admin cargo banners en el panel, esos reemplazan a los de fabrica de la ciudad.
-    const delAdmin = bannersVitrina()
-    const imagenes = delAdmin
-      ? delAdmin.filter((b) => b.activo).map((b) => ({ src: b.imagen, alt: b.alt || 'Capta Delivery', link: b.link }))
-      : IMAGENES_DE_CIUDAD[clave] || []
+    const imagenes = clave === 'chivilcoy'
+      ? bannersDeChivilcoy(momento, locales)
+      : (bannersVitrina() || []).filter(b => b.activo).map(b => ({ src: b.imagen, alt: b.alt || 'Capta Delivery', link: b.link }))
     const lista = imagenes.map((imagen) => ({ id: imagen.src, tipo: 'imagen', ...imagen }))
     // Chivilcoy muestra los banners configurados para el inicio.
     if (clave !== 'chivilcoy' && seccionVitrina('promos')) for (const local of promos.slice(0, 3)) lista.push({ id: `promo-${local.slug}`, tipo: 'promo', local })
     const sanas = lista.filter((s) => !rotas.includes(s.id))
     return sanas.some((s) => s.tipo === 'imagen') ? sanas : [{ id: 'dibujado', tipo: 'dibujado' }, ...sanas]
-  }, [clave, promos, rotas])
+  }, [clave, promos, rotas, momento, locales])
 
   const total = slides.length
   const indiceActual = actual.ciudad === clave ? Math.min(total - 1, actual.indice) : 0
@@ -2220,7 +2238,7 @@ export default function CaptaDeliveryApp() {
                 </div>
               </section>
             ) : (
-              <Carrusel ciudad={ciudad} promos={conPromo} />
+              <Carrusel ciudad={ciudad} promos={conPromo} locales={deLaCiudad} />
             )}
 
             {!cargando ? <SlidersDelInicio sliders={slidersInicio.filter(s => s.id === 'navidad')} /> : null}
