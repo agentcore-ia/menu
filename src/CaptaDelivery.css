@@ -3986,3 +3986,61 @@ body:has(.cd-app) {
 .cd-guardado .cd-producto { flex: 1; min-width: 0; border: 0; }
 .cd-guardado-quitar { flex: 0 0 44px; display: grid; place-items: center; min-height: 44px; border: 0; background: transparent; color: #e2465b; cursor: pointer; }
 .cd-guardados-accion { padding: 6px 2px; border: 0; background: transparent; color: #c13d00; font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; }
+
+/* ---------- barra superior: "capta" en naranja, ciudad en una linea y buscador gris calido ----------
+   La palabra es un dibujo (capta-texto.svg) calcado de la referencia; el resto va en Figtree. */
+.cd-marca-texto {
+  display: block;
+  width: 79px;
+  height: auto;
+}
+
+.cd-cabecera:has(.cd-marca-texto) {
+  align-items: center;
+  padding: 12px 4px 10px;
+}
+
+.cd-cabecera:has(.cd-marca-texto) .cd-ciudad {
+  align-items: center;
+  max-width: 62%;
+  min-height: 36px;
+  gap: 8px;
+  padding: 4px 0;
+  font-family: 'Figtree', 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+.cd-cabecera:has(.cd-marca-texto) .cd-ciudad > .cd-icono:first-child {
+  margin: 0;
+  color: #e54f0a;
+}
+
+.cd-cabecera:has(.cd-marca-texto) .cd-ciudad strong {
+  gap: 5px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.cd-cabecera:has(.cd-marca-texto) .cd-ciudad strong .cd-icono {
+  color: #e54f0a;
+  font-size: 20px;
+}
+
+.cd-accesos .cd-buscador {
+  height: 42px;
+  border: 0;
+  border-radius: 13px;
+  background: #f6ede3;
+  box-shadow: none;
+}
+
+.cd-accesos .cd-buscador input {
+  font-family: 'Figtree', 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 16px !important;
+  font-weight: 500;
+}
+
+.cd-accesos .cd-buscador input::placeholder {
+  color: #7d746b;
+  opacity: 1;
+}

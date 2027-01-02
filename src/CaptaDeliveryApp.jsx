@@ -2194,11 +2194,7 @@ export default function CaptaDeliveryApp() {
     }}>
       <header className="cd-cabecera">
         <a className="cd-marca" href="/pedi" aria-label="Capta Delivery">
-          <img className="cd-marca-logo" src="/capta/marca/mascota-v2.webp" alt="" width="56" height="56" />
-          <span>
-            <strong>Capta</strong>
-            <em>Delivery</em>
-          </span>
+          <img className="cd-marca-texto" src="/capta/marca/capta-texto.svg" alt="" width="79" height="27" />
         </a>
 
         {ciudades.length ? (
@@ -2209,7 +2205,6 @@ export default function CaptaDeliveryApp() {
                 {ciudad || 'Elegí tu ciudad'}
                 <Icono nombre="expand_more" />
               </strong>
-              <small>Tu ciudad, más cerca</small>
             </span>
           </button>
         ) : null}

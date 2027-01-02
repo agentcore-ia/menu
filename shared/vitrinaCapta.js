@@ -76,7 +76,7 @@ let IDS = new Set(CATEGORIAS.map((c) => c.id))
 export const TEXTOS_BASE = {
   explora: 'Explorá',
   categorias: 'Categorías',
-  buscador: 'Buscá qué pedir',
+  buscador: 'Buscar productos o comercios',
   promoHoy: 'Promo de hoy',
 }
 export const SECCIONES_BASE = { explora: true, categorias: true, promos: true, banners: true, beneficios: true, repetir: true, promosHoy: true }
